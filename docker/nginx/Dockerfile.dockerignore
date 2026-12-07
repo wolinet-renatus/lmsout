@@ -5,7 +5,8 @@
 docker/.env.docker
 node_modules
 vendor
-services/out-rustfs
+services/out-rustfs/*
+!services/out-rustfs/branding
 storage/app/backups/*
 storage/app/private/*
 storage/app/tmp/*

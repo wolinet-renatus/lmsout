@@ -8,6 +8,7 @@ services:
     restart: unless-stopped
     ports:
       - "${OUT_HTTP_PORT:-8080}:80"
+      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"
     volumes:
       - lmsout_public_storage:/var/www/html/public/storage:ro
     depends_on:
@@ -165,7 +166,8 @@ services:
     restart: unless-stopped
     ports:
       - "${RUSTFS_API_PORT:-9000}:9000"
-      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"
+    expose:
+      - "9001"
     environment:
       RUSTFS_VOLUMES: "/data"
       RUSTFS_ADDRESS: ":9000"

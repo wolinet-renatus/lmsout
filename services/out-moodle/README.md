@@ -1,67 +1,89 @@
 <p align="center">
-  <img src="theme/outboost/pix/logo.png" alt="OUT Moodle — The Open University of Tanzania" width="110" />
+  <a href="../../README.md" title="The Open University of Tanzania — OUT LMS">
+    <img src="theme/outboost/pix/logo.png" alt="OUT Moodle Logo — The Open University of Tanzania" width="120" />
+  </a>
 </p>
 
-<h1 align="center">OUT Moodle — Interactive OER, H5P, SCORM &amp; LTI 1.3 Engine</h1>
+<h1 align="center">OUT Moodle — The Open University of Tanzania (OUT) OER, SCORM &amp; H5P Engine</h1>
 
 <p align="center">
-  <strong>Open University of Tanzania (OUT) — IEMT Institutional Learning Activity Runtime</strong><br/>
-  <em>Developed &amp; Integrated by <strong>Wolinet Technology</strong> · <code>* @author Renatus Bernardo</code> · Governed by the <a href="COPYING.txt">Wolinet Licence</a> &amp; GNU GPL v3</em>
+  <strong>Customized Institutional Moodle 4.5.17 Runtime for Unified Digital &amp; Blended Learning (<code>LMSOUT</code>)</strong><br/>
+  <em>Developed &amp; Maintained by <strong>Wolinet Technology</strong> · <code>* @author Renatus Bernardo</code> · <a href="../../LICENSE">Wolinet Licence</a> &amp; GNU GPL v3</em>
 </p>
 
 <p align="center">
-  <a href="OUT_MODIFICATIONS.md">OUT Modifications</a> |
-  <a href="UPGRADING.md">Upgrading Guide</a> |
-  <a href="CONTRIBUTING.md">Contributing &amp; Standards</a> |
-  <a href="version.php">Release Version</a> |
-  <a href="../../README.md">LMSOUT Root Monorepo</a> |
-  <a href="COPYING.txt">License (Wolinet / GPL-3.0)</a>
+  <a href="OUT_MODIFICATIONS.md">OUT Modifications</a> ·
+  <a href="UPGRADING.md">Upgrading Guide</a> ·
+  <a href="CONTRIBUTING.md">Engineering Standards</a> ·
+  <a href="version.php">Version Metadata</a> ·
+  <a href="COPYING.txt">Wolinet &amp; GPL-3.0 License</a>
 </p>
 
 ---
 
-## Overview
+**OUT Moodle (`out-moodle`)** is the institutional interactive activity, OER repository, SCORM 1.2/2004, H5P microlearning, Moodle quiz-bank, and LTI 1.3 execution engine within the unified **LMSOUT (`OUT LMS`)** monorepo for **The Open University of Tanzania (OUT — IEMT)**, engineered by **Wolinet Technology** (`* @author Renatus Bernardo`).
 
-**OUT Moodle (`out-moodle`)** is the customized **Moodle 4.5.17** interactive activity, OER, SCORM 1.2/2004, H5P, quiz-bank, and LTI 1.3 execution engine embedded inside the **LMSOUT (`OUT LMS`)** monorepo for **The Open University of Tanzania (OUT — IEMT)** and engineered by **Wolinet Technology** (`* @author Renatus Bernardo`).
-
-Rather than duplicating mature SCORM/H5P/Moodle XML engines inside Laravel, **LMSOUT** serves as the institutional portal, admission/GePG billing ledger, branch governance layer, and student UI, while seamlessly launching students and tutors into **OUT Moodle** over signed **HMAC-SHA256 SSO** (`local_outsso`) and offloading binary course assets into **OUT RustFS** (`out-moodle-objects`).
+**OUT Moodle** works hand-in-hand with the **LMSOUT** Laravel portal and **OUT RustFS** sovereign vault so educators, coordinators, tutors across all 17 regional centers, and learners operate within one unified, OUT-branded academic ecosystem.
 
 ---
 
-## Institutional Architecture & Custom Modules
+## Institutional Documentation & Brand Assets
 
-| Component | Path | Responsibility |
+- **Brand Identity & Icons**:
+  - Colors: **OUT Navy `#013BA6`**, **OUT Sky `#228DDD`**, **OUT Gold `#F4ED2D`**
+  - Theme Logo & Compact Emblem: [`theme/outboost/pix/logo.png`](theme/outboost/pix/logo.png) & [`theme/outboost/pix/logo-compact.png`](theme/outboost/pix/logo-compact.png)
+  - Browser Favicon: [`theme/outboost/pix/favicon.ico`](theme/outboost/pix/favicon.ico)
+- **System Documentation**:
+  - Unified Architecture & SRS: [`../../README.md`](../../README.md) & [`../../SRS-LMSOUT-UNIFIED.md`](../../SRS-LMSOUT-UNIFIED.md)
+  - Institutional Customizations Log: [`OUT_MODIFICATIONS.md`](OUT_MODIFICATIONS.md)
+  - Upgrade & Schema Maintenance Guide: [`UPGRADING.md`](UPGRADING.md)
+  - Developer & Coding Standards: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+
+---
+
+## Key Institutional Modules
+
+| Component | Path | Purpose in OUT LMS (`LMSOUT`) |
 | :--- | :--- | :--- |
-| **OUT Boost Theme** | [`theme/outboost/`](theme/outboost/) | Institutional child theme enforcing OUT Navy (`#013BA6`), Sky (`#228DDD`), Gold (`#F4ED2D`), OUT logo (`pix/logo.png`), and OUT favicon (`pix/favicon.ico`) |
-| **Signed SSO Plugin** | [`local/outsso/`](local/outsso/) | Validates signed HMAC-SHA256 launch tokens from `LMSOUT`, provisions/synchronizes user profiles, enforces role-aware enrolment (`student` vs. `editingteacher`), and prevents open-redirect vulnerabilities |
-| **Sovereign S3 Storage** | `admin/tool/objectfs` | Pinned Catalyst `tool_objectfs` (`v2026102101`) preconfigured via [`docker/entrypoint.sh`](docker/entrypoint.sh) against private bucket `out-moodle-objects` inside `out-rustfs` |
-| **REST & Completion Sync** | [`docker/entrypoint.sh`](docker/entrypoint.sh) | Enables Moodle REST web services (`core_course_get_courses`, `core_course_get_contents`, quiz/grade sync) and pushes signed completion webhooks back to `LMSOUT` |
-| **Container Runtime** | [`Dockerfile.out`](Dockerfile.out) | PHP 8.3 FPM + Redis MUC session/application caching + MariaDB `moodle_db` + automated cron container packaging |
+| **OUT Boost Theme** | [`theme/outboost/`](theme/outboost/) | Child theme extending `theme_boost` with OUT visual tokens, login branding (`The Open University of Tanzania (OUT) — IEMT OER & Virtual Labs`), logo, and favicon |
+| **Signed SSO Bridge** | [`local/outsso/`](local/outsso/) | Validates HMAC-SHA256 launch payloads from `LMSOUT`, auto-provisions/updates accounts, assigns role-aware context (`student` vs. `editingteacher`), and blocks open redirects |
+| **RustFS Object Storage** | `admin/tool/objectfs` | Bundles pinned Catalyst `tool_objectfs` (`v2026102101`) preconfigured via [`docker/entrypoint.sh`](docker/entrypoint.sh) against private bucket `out-moodle-objects` in `out-rustfs` |
+| **REST & Completion Sync** | [`docker/entrypoint.sh`](docker/entrypoint.sh) | Enables Moodle REST web services and feeds quiz/SCORM/H5P completion events back into `LMSOUT` (`EcosystemController`) |
 
 ---
 
-## Quick Verification & Stack Integration
+## Community & Institutional Governance
+
+**OUT Moodle** is governed and maintained internally for **The Open University of Tanzania (OUT — Institute of Educational and Management Technologies)** by **Wolinet Technology** (`* @author Renatus Bernardo`):
+
+- **Portal Administration & Coordinator Workflows**: Course enrollments, admissions, GePG billing, timetables, and certificates are orchestrated from `LMSOUT` (`http://localhost:8080`).
+- **Interactive Authoring & Quiz Banks**: Tutors import `.xml` / `.gift` banks or launch directly from the `LMSOUT` Course Builder into OUT Moodle as `editingteacher`.
+- **Engineering & Security Inquiries**: Route internal enhancements, upgrades, and defect reports via **Wolinet Technology** following [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+---
+
+## Installation & Unified Container Hosting
+
+**OUT Moodle** is pre-packaged in [`Dockerfile.out`](Dockerfile.out) (PHP 8.3 FPM + Redis MUC session cache + MariaDB `moodle_db` + `tool_objectfs`) and orchestrated over the internal `out-bridge` network via [`../../docker/docker-compose.yml`](../../docker/docker-compose.yml).
 
 ```bash
-# Syntax-verify OUT theme, SSO plugin, version metadata, and Docker configuration
+# Lint all institutional OUT Moodle files
 php -l services/out-moodle/version.php
 php -l services/out-moodle/local/outsso/launch.php
 php -l services/out-moodle/theme/outboost/lib.php
 php -l services/out-moodle/docker/config.docker.php
 
-# Rebuild and start out-moodle alongside out-edge & out-rustfs
+# Build & boot OUT Moodle with out-edge & out-db
 docker compose --env-file docker/.env.docker -f docker/docker-compose.yml up --build -d out-moodle out-edge
 ```
 
-Access via `out-edge`:
-- **LMSOUT Portal:** `http://localhost:8080`
-- **OUT Moodle Runtime:** `http://moodle.localhost:8080`
+- **Portal Entry**: `http://localhost:8080` (`LMSOUT`)
+- **OUT Moodle Virtual Host**: `http://moodle.localhost:8080`
 
 ---
 
-## Authorship & Licensing (`Wolinet Licence`)
+## License (`Wolinet Licence` & GNU GPL v3)
 
-- **Developed & Maintained By:** **Wolinet Technology**
-- **Lead Author:** Renatus Bernardo (`* @author Renatus Bernardo`)
-- **Institutional Beneficiary:** The Open University of Tanzania (OUT) — IEMT
-- **License Terms:** Governed by the **Wolinet Licence** for custom themes (`theme/outboost`), SSO integration (`local/outsso`), and unified stack configuration ([root LICENSE](../../LICENSE)), with Moodle core and derivative PHP modules licensed under the **GNU General Public License v3.0 or later** ([COPYING.txt](COPYING.txt)).
+All institutional themes (`theme/outboost/`), SSO interoperability plugins (`local/outsso/`), container configurations (`docker/`, `Dockerfile.out`), OUT icons, and documentation are developed by **Wolinet Technology** (`* @author Renatus Bernardo`) and governed by the **[Wolinet Licence](../../LICENSE)** for **The Open University of Tanzania (OUT)**.
+
+Derived Moodle `4.5.17` core and third-party GPL modules remain governed by the **GNU General Public License v3.0 or later** ([COPYING.txt](COPYING.txt)).

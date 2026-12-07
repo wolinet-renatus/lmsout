@@ -43,8 +43,10 @@ COPY docker/lmsout/php.ini /usr/local/etc/php/conf.d/99-lmsout.ini
 COPY docker/lmsout/supervisord.conf /etc/supervisord.conf
 COPY docker/lmsout/entrypoint.sh /usr/local/bin/lmsout-entrypoint.sh
 
-RUN chmod +x /usr/local/bin/lmsout-entrypoint.sh && \
-    mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs storage/app/public storage/app/private storage/app/tmp storage/app/backups bootstrap/cache && \
+RUN rm -f bootstrap/cache/*.php && \
+    composer dump-autoload --no-dev --optimize --no-scripts && \
+    chmod +x /usr/local/bin/lmsout-entrypoint.sh && \
+    mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs storage/app/public storage/app/private storage/app/tmp storage/app/backups bootstrap/cache && \
     chown -R www-data:www-data storage bootstrap/cache
 
 EXPOSE 9000

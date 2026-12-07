@@ -6,6 +6,7 @@ docker/.env.docker
 node_modules
 vendor
 services
+bootstrap/cache/*.php
 storage/app/backups/*
 storage/app/private/*
 storage/app/tmp/*
