@@ -37,7 +37,7 @@ Status legend: **✅ Active in OUT Stack** — configured and verified in `LMSOU
 | **S3 Core API & Multipart Uploads** | ✅ Active | Private lecture video ingestion (`out-media-raw`) and S3 SDK uploads via `RustFsMediaService` |
 | **Bucket Versioning** | ✅ Active | Enabled automatically on `out-backups` (`bootstrap/versioning/out-backups.json`) for disaster recovery |
 | **Public Access Block Governance** | ✅ Active | Strictly enforces `block_public_acls`, `ignore_public_acls`, `block_public_policy`, and `restrict_public_buckets` |
-| **Web Management Console (`/rustfs/console/`)** | ✅ Active | OUT-branded UI (`#013BA6`, `#228DDD`, `#F4ED2D`, OUT logo & favicons) via `out-edge` at `:9001` & `:8080/rustfs/console` |
+| **Web Management Console (`/out/console/`)** | ✅ Active | OUT-branded UI (`#013BA6`, `#228DDD`, `#F4ED2D`, OUT logo & favicons) via `out-edge` at `:9001` & `:8080/out/console` |
 | **Adaptive HLS Media Delivery** | ✅ Active | Serves FFmpeg `360p`/`480p`/`720p` segments (`out-media-hls`) privately via Nginx `X-Accel-Redirect` (`/_rustfs-internal/`) |
 | **OUT Moodle `tool_objectfs` Store** | ✅ Active | Stores offloaded OER, H5P, SCORM, and course binary files inside `out-moodle-objects` |
 | **Non-Root Container Hardening** | ✅ Active | Runs strictly as non-root `rustfs:rustfs` (`10001:10001`) with `af-east-tz-1` region identity |
@@ -97,7 +97,7 @@ curl -fsS http://127.0.0.1:9000/health/ready
 
 ### 3. Accessing OUT Sovereign Object Vault Console
 
-- **OUT-Branded Console URL**: `http://localhost:9001/rustfs/console/auth/login/` *(or `http://localhost:8080/rustfs/console/auth/login/`)*
+- **OUT-Branded Console URL**: `http://localhost:9001/out/console/auth/login/` *(or `http://localhost:8080/out/console/auth/login/`)*
 - **S3 API Endpoint**: `http://127.0.0.1:9000` *(internal `out-bridge`: `http://out-rustfs:9000`)*
 - **Default Credentials**: Configured via `RUSTFS_ACCESS_KEY` and `RUSTFS_SECRET_KEY` in `docker/.env.docker` (`outvaultadmin` / `OutVaultSovereign2026!` in local dev template; **rotate for production!**).
 

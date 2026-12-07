@@ -199,6 +199,7 @@ ENV RUSTFS_VOLUMES="/data" \
     RUSTFS_ADDRESS=":9000" \
     RUSTFS_CONSOLE_ENABLE="true" \
     RUSTFS_CONSOLE_ADDRESS=":9001" \
+    RUSTFS_CONSOLE_PREFIX="/out/console" \
     RUSTFS_REGION="af-east-tz-1" \
     RUST_LOG="warn" \
     RUSTFS_USERNAME="rustfs" \

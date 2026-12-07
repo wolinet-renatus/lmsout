@@ -1,0 +1,113 @@
+:root {
+  --out-navy: #013BA6;
+  --out-navy-deep: #011f5c;
+  --out-sky: #228DDD;
+  --out-gold: #F4ED2D;
+  --primary: #013BA6 !important;
+  --primary-foreground: #ffffff !important;
+  --ring: #228DDD !important;
+  --brand: #013BA6 !important;
+  --sidebar-primary: #013BA6 !important;
+  --sidebar-primary-foreground: #ffffff !important;
+}
+
+.dark {
+  --primary: #228DDD !important;
+  --primary-foreground: #ffffff !important;
+  --ring: #F4ED2D !important;
+  --brand: #F4ED2D !important;
+  --sidebar-primary: #228DDD !important;
+  --sidebar-primary-foreground: #ffffff !important;
+}
+
+.out-vault-topbar {
+  background: linear-gradient(90deg, #01256b 0%, #013BA6 55%, #228DDD 100%);
+  color: #ffffff;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2px solid #F4ED2D;
+  letter-spacing: 0.02em;
+  position: relative;
+  z-index: 9999;
+}
+
+.out-vault-topbar .out-vault-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.out-vault-topbar img {
+  height: 22px;
+  width: auto;
+  border-radius: 4px;
+  background: #ffffff;
+  padding: 1px 4px;
+}
+
+.out-vault-topbar .out-vault-badge {
+  background: rgba(244, 237, 45, 0.16);
+  border: 1px solid rgba(244, 237, 45, 0.55);
+  color: #F4ED2D;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11px;
+}
+
+body.console-ui button[type="submit"],
+body.console-ui .bg-primary {
+  background-color: #013BA6 !important;
+  color: #ffffff !important;
+  border-color: #013BA6 !important;
+}
+
+body.console-ui button[type="submit"]:hover {
+  background-color: #228DDD !important;
+  border-color: #228DDD !important;
+}
+
+@media (min-width: 1024px) {
+  body.console-ui .grid.lg\:grid-cols-\[1\.05fr_1fr\] > div:first-child,
+  body.console-ui .out-login-hero-cover {
+    background: linear-gradient(155deg, rgba(1, 31, 92, 0.88) 0%, rgba(1, 59, 166, 0.82) 55%, rgba(22, 114, 194, 0.86) 100%),
+                url("/out/console/out-vault-cover.png") center/cover no-repeat !important;
+    color: #ffffff !important;
+    border-inline-end: 3px solid #F4ED2D !important;
+  }
+
+  body.console-ui .grid.lg\:grid-cols-\[1\.05fr_1fr\] > div:first-child *,
+  body.console-ui .out-login-hero-cover * {
+    color: #ffffff !important;
+  }
+
+  body.console-ui .grid.lg\:grid-cols-\[1\.05fr_1fr\] > div:first-child p.tracking-widest,
+  body.console-ui .out-login-hero-cover p.tracking-widest {
+    color: #F4ED2D !important;
+  }
+
+  body.console-ui .grid.lg\:grid-cols-\[1\.05fr_1fr\] > div:first-child a,
+  body.console-ui .out-login-hero-cover a {
+    background: rgba(244, 237, 45, 0.16);
+    border: 1px solid rgba(244, 237, 45, 0.65);
+    border-radius: 8px;
+    padding: 8px 14px;
+    color: #F4ED2D !important;
+    text-decoration: none !important;
+  }
+
+  body.console-ui .grid.lg\:grid-cols-\[1\.05fr_1fr\] > div:first-child a:hover,
+  body.console-ui .out-login-hero-cover a:hover {
+    background: #F4ED2D !important;
+    color: #01256b !important;
+  }
+
+  body.console-ui .grid.lg\:grid-cols-\[1\.05fr_1fr\] > div:first-child a:hover *,
+  body.console-ui .out-login-hero-cover a:hover * {
+    color: #01256b !important;
+  }
+}

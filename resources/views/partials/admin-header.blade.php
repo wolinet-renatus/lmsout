@@ -6,7 +6,7 @@
   <meta content="width=device-width, initial-scale=1, maximum-scale=1, shrink-to-fit=no" name="viewport">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <meta name="app-url" content="{{ rtrim(url('/'), '/') }}">
-  <meta name="author" content="OUT LMS — Wolinet">
+  <meta name="author" content="LMS OUT — The Open University of Tanzania (OUT)">
   <meta name="application-name" content="{{ site_name() }}">
   <meta name="theme-color" content="#013ba6">
   <title>@yield('title') | {{ site_name() }} Admin</title>

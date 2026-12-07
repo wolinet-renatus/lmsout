@@ -9,4 +9,4 @@
  */
 
 $string['pluginname'] = 'OUT Boost (Open University of Tanzania)';
-$string['choosereadme'] = 'Official Open University of Tanzania (OUT) Boost child theme developed by Wolinet Technology for OER and LTI 1.3 delivery.';
+$string['choosereadme'] = 'Official Open University of Tanzania (OUT) Boost child theme for LMS OUT OER, H5P, SCORM, and LTI 1.3 delivery.';

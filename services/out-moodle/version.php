@@ -23,6 +23,6 @@ defined('MOODLE_INTERNAL') || die();
 $version  = 2024100717.00;              // 20241007      = branching date YYYYMMDD - do not modify!
                                         //         RR    = release increments - 00 in DEV branches.
                                         //           .XX = incremental changes.
-$release  = '4.5.17 — OUT Moodle (Wolinet Technology · 20261207)'; // Human-friendly institutional version name
+$release  = '4.5.17 — LMS OUT Moodle (Build: 20261207)'; // Human-friendly institutional version name
 $branch   = '405';                      // This version's branch.
 $maturity = MATURITY_STABLE;            // This version's maturity level.
