@@ -192,6 +192,45 @@ class QuestionBankController extends Controller
     }
 
     /**
+     * Import questions from Moodle XML or GIFT export (SRS R10.6).
+     */
+    public function importMoodle(
+        Request $request,
+        QuestionBank $questionBank,
+        \App\Services\MoodleXmlImporterService $importer
+    ): RedirectResponse|JsonResponse {
+        $this->authorizeBank($questionBank, $request->user());
+
+        $data = $request->validate([
+            'moodle_file' => ['nullable', 'file', 'mimes:xml,txt,gift', 'max:5120'],
+            'moodle_content' => ['nullable', 'string', 'max:1048576'],
+            'format' => ['nullable', 'in:auto,xml,gift'],
+        ]);
+
+        $rawContent = '';
+        if ($request->hasFile('moodle_file')) {
+            $rawContent = (string) file_get_contents($request->file('moodle_file')->getRealPath());
+        } elseif (! empty($data['moodle_content'])) {
+            $rawContent = (string) $data['moodle_content'];
+        }
+
+        if (trim($rawContent) === '') {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'Upload a Moodle XML/GIFT file or paste content.'], 422);
+            }
+            return back()->withErrors(['moodle_file' => 'Upload a Moodle XML/GIFT file or paste content.']);
+        }
+
+        $result = $importer->importIntoBank($questionBank, $rawContent, $data['format'] ?? 'auto');
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true] + $result);
+        }
+
+        return back()->with('success', "Imported {$result['imported']} question(s) from Moodle {$result['format']} format.");
+    }
+
+    /**
      * Random paper.
      */
     public function randomPaper(Request $request, QuestionBank $questionBank): JsonResponse

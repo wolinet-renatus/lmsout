@@ -62,6 +62,7 @@ Route::middleware(['auth', 'role:student'])->prefix('student')->name('student.')
     Route::get('/courses/{courseId}/access', [StudentCourseController::class, 'show'])->name('courses.access');
     Route::post('/courses/{courseId}/lesson/load', [StudentCourseController::class, 'loadLesson'])->name('courses.lesson.load');
     Route::post('/courses/{courseId}/lesson/complete', [StudentCourseController::class, 'markComplete'])->name('courses.lesson.complete');
+    Route::post('/courses/{courseId}/lessons/{lessonId}/moodle-sync', [\App\Http\Controllers\Api\EcosystemController::class, 'syncMoodleCompletion'])->name('courses.lesson.moodle_sync');
     Route::post('/courses/{courseId}/lesson/progress', [StudentCourseController::class, 'updateProgress'])->name('courses.lesson.progress');
     Route::post('/courses/{courseId}/quiz/{quizId}/load', [StudentCourseController::class, 'loadQuiz'])->name('courses.quiz.load');
     Route::post('/courses/{courseId}/quiz/{quizId}/submit', [StudentCourseController::class, 'submitQuiz'])->name('courses.quiz.submit');

@@ -1,0 +1,216 @@
+# syntax=docker/dockerfile:1.7
+# Copyright (c) 2026 Wolinet Technology
+# * @author Renatus Bernardo
+# Institutional Deployment: The Open University of Tanzania (OUT) — IEMT
+#
+# Governed by the Wolinet Licence (../../LICENSE & ./LICENSE),
+# preserving Apache License 2.0 terms for upstream RustFS core binaries/crates.
+
+ARG RUSTFS_BUILD_MODE=prebuilt
+ARG RUSTFS_RELEASE=latest
+ARG RUSTFS_BUILD_FEATURES=""
+ARG RC_RELEASE=latest
+ARG CARGO_JOBS=4
+
+# ---------------------------------------------------------------------------
+# Stage 1A (Default): Fast Verified Prebuilt Static Binary (`prebuilt`)
+# ---------------------------------------------------------------------------
+FROM debian:trixie-slim AS prebuilt
+
+ARG TARGETARCH
+ARG TARGETPLATFORM
+ARG RUSTFS_RELEASE
+ARG RC_RELEASE
+
+RUN set -eux; \
+    export DEBIAN_FRONTEND=noninteractive; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends ca-certificates curl jq unzip; \
+    rm -rf /var/lib/apt/lists/*
+WORKDIR /build
+
+COPY scripts/download_rc.sh /usr/local/bin/download_rc.sh
+
+RUN set -eux; \
+    arch="${TARGETARCH:-}"; \
+    if [ -z "${arch}" ]; then \
+      case "${TARGETPLATFORM:-$(uname -m)}" in \
+        *arm64*|aarch64) arch="arm64" ;; \
+        *) arch="amd64" ;; \
+      esac; \
+    fi; \
+    case "${arch}" in \
+      amd64)  ARCH_SUBSTR="x86_64-musl"  ;; \
+      arm64)  ARCH_SUBSTR="aarch64-musl" ;; \
+      *) echo "Unsupported TARGETARCH=${arch}" >&2; exit 1 ;; \
+    esac; \
+    if [ "${RUSTFS_RELEASE}" = "latest" ]; then \
+      RELEASE_JSON="$(curl -fsSL https://api.github.com/repos/rustfs/rustfs/releases | jq -c '.[0]')"; \
+      TAG="$(printf '%s' "$RELEASE_JSON" | jq -r '.tag_name // empty')"; \
+    else \
+      TAG="${RUSTFS_RELEASE}"; \
+      RELEASE_JSON="$(curl -fsSL "https://api.github.com/repos/rustfs/rustfs/releases/tags/$TAG" 2>/dev/null || true)"; \
+      if [ -z "$RELEASE_JSON" ]; then \
+        ALT_TAG="${TAG#v}"; \
+        [ "${ALT_TAG}" = "${TAG}" ] && ALT_TAG="v${TAG}"; \
+        RELEASE_JSON="$(curl -fsSL "https://api.github.com/repos/rustfs/rustfs/releases/tags/$ALT_TAG")"; \
+        TAG="$ALT_TAG"; \
+      fi; \
+    fi; \
+    ASSET_JSON="$(printf '%s' "$RELEASE_JSON" | jq -c --arg arch "$ARCH_SUBSTR" '.assets[] | select((.name | contains($arch)) and (.name | endswith(".zip"))) | {name: .name, url: .browser_download_url, digest: .digest}' | head -n 1)"; \
+    URL="$(printf '%s' "$ASSET_JSON" | jq -r '.url // empty')"; \
+    DIGEST="$(printf '%s' "$ASSET_JSON" | jq -r '.digest // empty')"; \
+    SHA256="$(printf '%s' "$DIGEST" | sed 's/^sha256://')"; \
+    [ -n "$URL" ] && [ -n "$SHA256" ] && [ "$SHA256" != "$DIGEST" ] || { echo "Missing verified RustFS asset for $ARCH_SUBSTR" >&2; exit 1; }; \
+    curl -fL "$URL" -o rustfs.zip; \
+    printf '%s  rustfs.zip\n' "$SHA256" | sha256sum -c -; \
+    unzip -q rustfs.zip -d /build; \
+    if [ ! -x /build/rustfs ]; then \
+      BIN_PATH="$(unzip -Z -1 rustfs.zip | grep -E '(^|/)rustfs$' | head -n 1 || true)"; \
+      [ -n "$BIN_PATH" ] && mkdir -p /build/.tmp && unzip -q rustfs.zip "$BIN_PATH" -d /build/.tmp && mv "/build/.tmp/$BIN_PATH" /build/rustfs; \
+    fi; \
+    chmod 0755 /build/rustfs; \
+    rm -rf rustfs.zip /build/.tmp; \
+    sh /usr/local/bin/download_rc.sh "${arch}" musl "${RC_RELEASE}" /build/rc; \
+    chmod 0755 /build/rc
+
+# ---------------------------------------------------------------------------
+# Stage 1B (Opt-in): Full Rust Workspace Compilation (`source`)
+# ---------------------------------------------------------------------------
+FROM rust:1.100-trixie AS source
+
+ARG TARGETPLATFORM
+ARG BUILDPLATFORM
+ARG TARGETARCH
+ARG RUSTFS_BUILD_FEATURES
+ARG RC_RELEASE
+ARG CARGO_JOBS
+
+RUN set -eux; \
+    export DEBIAN_FRONTEND=noninteractive; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+      build-essential ca-certificates curl jq pkg-config \
+      libssl-dev lld protobuf-compiler libprotobuf-dev \
+      flatbuffers-compiler python3 unzip; \
+    if [ "${TARGETPLATFORM:-}" != "${BUILDPLATFORM:-}" ] && [ "${TARGETARCH:-}" = "arm64" ]; then \
+      apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu; \
+      rustup target add aarch64-unknown-linux-gnu; \
+    fi; \
+    rm -rf /var/lib/apt/lists/*
+
+ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
+    CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc \
+    CXX_aarch64_unknown_linux_gnu=aarch64-linux-gnu-g++ \
+    CARGO_TARGET_DIR=/usr/src/rustfs/target/docker-build \
+    CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse \
+    CARGO_INCREMENTAL=0 \
+    CARGO_PROFILE_RELEASE_LTO=off \
+    CARGO_PROFILE_RELEASE_CODEGEN_UNITS=4 \
+    CARGO_PROFILE_RELEASE_DEBUG=false \
+    CARGO_PROFILE_RELEASE_SPLIT_DEBUGINFO=off \
+    CARGO_PROFILE_RELEASE_STRIP=symbols
+
+WORKDIR /usr/src/rustfs
+COPY . .
+
+RUN if [ ! -f rustfs/static/index.html ]; then sh ./scripts/static.sh; fi && \
+    python3 ./branding/apply_out_branding.py
+
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    --mount=type=cache,target=/usr/src/rustfs/target/docker-build \
+    cargo run -p rustfs-protos --features codegen --bin gproto
+
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    --mount=type=cache,target=/usr/src/rustfs/target/docker-build \
+    set -eux; \
+    mkdir -p /build; \
+    features_flag=""; \
+    if [ -n "${RUSTFS_BUILD_FEATURES}" ]; then \
+      features_flag="--features ${RUSTFS_BUILD_FEATURES}"; \
+    fi; \
+    if [ "${TARGETPLATFORM:-}" != "${BUILDPLATFORM:-}" ] && [ "${TARGETARCH:-}" = "arm64" ]; then \
+      cargo rustc --release --locked --target aarch64-unknown-linux-gnu -p rustfs --lib ${features_flag} -j 2 -- -C codegen-units=64 -C opt-level=2; \
+      cargo rustc --release --locked --target aarch64-unknown-linux-gnu -p rustfs --bin rustfs ${features_flag} -j 1 -- -C link-arg=-fuse-ld=lld -C link-arg=-Wl,--threads=2 -C codegen-units=32 -C opt-level=2; \
+      install -m 0755 "${CARGO_TARGET_DIR}/aarch64-unknown-linux-gnu/release/rustfs" /build/rustfs; \
+    else \
+      cargo rustc --release --locked -p rustfs --lib ${features_flag} -j 2 -- -C codegen-units=64 -C opt-level=2; \
+      cargo rustc --release --locked -p rustfs --bin rustfs ${features_flag} -j 1 -- -C link-arg=-fuse-ld=lld -C link-arg=-Wl,--threads=2 -C codegen-units=32 -C opt-level=2; \
+      install -m 0755 "${CARGO_TARGET_DIR}/release/rustfs" /build/rustfs; \
+    fi
+
+RUN set -eu; \
+    rc_arch="${TARGETARCH:-}"; \
+    if [ -z "${rc_arch}" ]; then \
+      case "${TARGETPLATFORM:-$(uname -m)}" in \
+        *arm64*|aarch64) rc_arch=arm64 ;; \
+        *) rc_arch=amd64 ;; \
+      esac; \
+    fi; \
+    sh /usr/src/rustfs/scripts/download_rc.sh "${rc_arch}" musl "${RC_RELEASE}" /build/rc
+
+FROM ${RUSTFS_BUILD_MODE} AS build
+
+# ---------------------------------------------------------------------------
+# Stage 2: Minimal Hardened OUT RustFS Sovereign Runtime
+# ---------------------------------------------------------------------------
+FROM debian:trixie-slim
+
+ARG BUILD_DATE
+ARG VCS_REF
+
+LABEL org.opencontainers.image.title="OUT Sovereign Object Vault (OUT RustFS)" \
+      org.opencontainers.image.description="Open University of Tanzania (IEMT) branded S3-compatible RustFS object vault for LMSOUT and OUT Moodle" \
+      org.opencontainers.image.vendor="Wolinet Technology (for The Open University of Tanzania — OUT)" \
+      org.opencontainers.image.authors="Renatus Bernardo <renatus@wolinet.com>" \
+      org.opencontainers.image.source="https://github.com/wolinet-renatus/lmsout" \
+      org.opencontainers.image.licenses="Proprietary — Wolinet Licence (Apache-2.0 core)" \
+      org.opencontainers.image.created="${BUILD_DATE}" \
+      org.opencontainers.image.revision="${VCS_REF}"
+
+RUN set -eux; \
+    export DEBIAN_FRONTEND=noninteractive; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends ca-certificates curl jq tzdata coreutils; \
+    rm -rf /var/lib/apt/lists/*; \
+    groupadd -g 10001 rustfs; \
+    useradd -u 10001 -g rustfs -M -s /usr/sbin/nologin rustfs
+
+WORKDIR /app
+
+RUN mkdir -p /data/.rustfs/events /data/.rustfs/audit /logs /opt/rustfs /etc/rustfs/branding && \
+    ln -s /data/.rustfs/events /opt/rustfs/events && \
+    ln -s /data/.rustfs/audit /opt/rustfs/audit && \
+    chown -R rustfs:rustfs /data /logs /app && \
+    chmod 0750 /data /logs
+
+COPY --from=build /build/rustfs /usr/bin/rustfs
+COPY --from=build /build/rc /usr/bin/rc
+COPY entrypoint.sh /etc/rustfs/entrypoint.sh
+COPY bootstrap/ /etc/rustfs/bootstrap/
+COPY branding/ /etc/rustfs/branding/
+
+RUN chmod +x /usr/bin/rustfs /usr/bin/rc /etc/rustfs/entrypoint.sh && \
+    ln -s /etc/rustfs/entrypoint.sh /entrypoint.sh
+
+ENV RUSTFS_VOLUMES="/data" \
+    RUSTFS_ADDRESS=":9000" \
+    RUSTFS_CONSOLE_ENABLE="true" \
+    RUSTFS_CONSOLE_ADDRESS=":9001" \
+    RUSTFS_REGION="af-east-tz-1" \
+    RUST_LOG="warn" \
+    RUSTFS_USERNAME="rustfs" \
+    RUSTFS_GROUPNAME="rustfs" \
+    RUSTFS_UID="10001" \
+    RUSTFS_GID="10001"
+
+EXPOSE 9000 9001
+VOLUME ["/data"]
+
+HEALTHCHECK --interval=20s --timeout=5s --start-period=25s --retries=5 \
+    CMD curl -fsS http://127.0.0.1:9000/health/ready || exit 1
+
+ENTRYPOINT ["/etc/rustfs/entrypoint.sh"]
+CMD ["/usr/bin/rustfs"]

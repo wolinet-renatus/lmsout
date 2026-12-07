@@ -1,5 +1,13 @@
 <?php
 
+/**
+ * OUT LMS — OUT Moodle REST & Signed HMAC-SHA256 SSO Bridge Service.
+ *
+ * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
+ * @author    Renatus Bernardo
+ * @license   Wolinet Licence
+ */
+
 namespace App\Services;
 
 use App\Models\Lesson;
@@ -254,5 +262,66 @@ class MoodleBridgeService
         $sig = hash_hmac('sha256', $encoded, $cfg['shared_secret']);
 
         return $cfg['wwwroot'] . '/local/outsso/launch.php?token=' . urlencode($encoded) . '&sig=' . urlencode($sig);
+    }
+
+    /**
+     * Verify HMAC-SHA256 webhook signature coming from OUT Moodle completion hook.
+     */
+    public function verifyCompletionWebhookSignature(string $rawPayload, string $signature): bool
+    {
+        $cfg = $this->getConfig();
+        if ($cfg['shared_secret'] === '' || $signature === '') {
+            return false;
+        }
+
+        $expected = hash_hmac('sha256', $rawPayload, $cfg['shared_secret']);
+
+        return hash_equals($expected, $signature);
+    }
+
+    /**
+     * Record Moodle SCORM/H5P/Quiz completion & score into LMSOUT LessonProgress.
+     */
+    public function recordMoodleCompletion(
+        User $user,
+        Lesson $lesson,
+        ?float $score = null,
+        bool $completed = true
+    ): \App\Models\LessonProgress {
+        $lesson->loadMissing('topic');
+        $courseId = (int) ($lesson->topic->course_id ?? 0);
+
+        $enrollment = $courseId > 0
+            ? \App\Models\Enrollment::where('user_id', $user->id)
+                ->where('course_id', $courseId)
+                ->whereIn('status', ['approved', 'completed'])
+                ->latest('id')
+                ->first()
+            : null;
+
+        $progress = \App\Models\LessonProgress::firstOrNew([
+            'user_id' => $user->id,
+            'lesson_id' => $lesson->id,
+        ]);
+
+        $progress->enrollment_id = $progress->enrollment_id ?: $enrollment?->id;
+        $progress->last_accessed_at = now();
+        if ($score !== null) {
+            $progress->moodle_score = round($score, 2);
+        }
+
+        if ($completed) {
+            $progress->is_completed = true;
+            $progress->progress_percentage = 100;
+            $progress->completed_at = $progress->completed_at ?: now();
+            $progress->moodle_completed_at = now();
+        } elseif (! $progress->exists) {
+            $progress->is_completed = false;
+            $progress->progress_percentage = $score !== null ? min(99, max(10, (int) round($score))) : 25;
+        }
+
+        $progress->save();
+
+        return $progress->fresh();
     }
 }

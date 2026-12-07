@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/assets/front/img/logo/logo.png" alt="OUT LMS — The Open University of Tanzania" width="110" />
+</p>
+
 # THE OPEN UNIVERSITY OF TANZANIA (OUT)
 
 ## THE INSTITUTE OF EDUCATIONAL AND MANAGEMENT TECHNOLOGIES (IEMT)
@@ -8,13 +12,15 @@
 
 | Document Attribute | Details |
 | :--- | :--- |
-| **Project Title** | Unified Learning Management & Short Courses Management Information System (`LMSOUT` / Edux) |
-| **Organization** | The Open University of Tanzania (OUT) — IEMT |
-| **Baseline Reference** | `SCMIS SRS v1.0` (1st February, 2023 — Beatus Winifrid Mbunda, Evodius Albart, Mahfoudh Katakweba) merged with `OUT LMS v3.0.0` (Maintained by Wolinet) |
+| **Project Title** | Unified Learning Management & Short Courses Management Information System (`LMSOUT` / OUT LMS) |
+| **Client Organization** | The Open University of Tanzania (OUT) — IEMT |
+| **Developed By** | **Wolinet Technology** (`* @author Renatus Bernardo`) |
+| **License** | **Wolinet Licence** — Institutional & Proprietary Software License ([LICENSE](LICENSE)) |
+| **Baseline Reference** | `SCMIS SRS v1.0` (1st February, 2023) unified with **OUT LMS v3.0.0**, **OUT Moodle 4.5**, and **OUT RustFS Vault** by **Wolinet Technology** (`Renatus Bernardo`) |
 | **System Version** | `3.0.0` (`VersionUpdateSeeder::NEW_VERSION`) |
-| **Runtime Stack** | PHP `8.3 / 8.4 / 8.5`, Laravel Framework `^13.0`, MySQL `8+`, Vite `^7.0`, Tailwind CSS `^4.0`, Bootstrap 4/5 |
+| **Runtime Stack** | PHP `8.3 / 8.4 / 8.5`, Laravel `^13.0`, OUT Moodle `4.5.17`, OUT RustFS (S3 + HLS), MariaDB `10.11` / MySQL `8+`, Redis `7`, Nginx, Vite `^7.0`, Tailwind CSS `^4.0`, Bootstrap `4/5` |
 | **Master Unified SRS** | [SRS-LMSOUT-UNIFIED.md](SRS-LMSOUT-UNIFIED.md) / Word `.docx`: [SRS-LMSOUT-UNIFIED.docx](SRS-LMSOUT-UNIFIED.docx) |
-| **Updated Date** | 16th November, 2026 |
+| **Updated Date** | 7th December, 2026 |
 
 ---
 
@@ -31,6 +37,8 @@
 9. [Database Schema & Domain Models](#9-database-schema--domain-models)
 10. [REST API Specification](#10-rest-api-specification)
 11. [Operations, Backups & Automated Test Verification](#11-operations-backups--automated-test-verification)
+12. [Unified Monorepo Project Structure & Folder Tree](#12-unified-monorepo-project-structure--folder-tree)
+13. [Unified Docker Bridge Stack, Service Customizations & CI/CD](#13-unified-docker-bridge-stack-service-customizations--cicd)
 
 ---
 
@@ -200,10 +208,10 @@ To prevent long scrolling and keep data immediately actionable across **Admin**,
   - **Instructor Dashboard (`/instructor/dashboard`)**: Filters and paginates **My Active Courses** (`courses_page`) and **Recent Activity** (`activity_page`).
 
 ### 6.3 Clean Grouped Sidebars & Top-Right Account Navigation
-- **Admin Sidebar (`partials/admin-sidebar.blade.php`)**: Permission-gated collapsible groups (`Courses & Curriculum`, `Users & Admissions`, `Campus Operations`, `Finance & Revenue`, `Reports & Analytics`) plus direct `Dashboard` link and clean `System Settings` entry. Account identity, **Edit Profile**, and **Logout** live exclusively in the top-right navbar dropdown ([admin-header.blade.php](file:///Applications/MAMP/htdocs/edux/resources/views/partials/admin-header.blade.php)).
+- **Admin Sidebar (`partials/admin-sidebar.blade.php`)**: Permission-gated collapsible groups (`Courses & Curriculum`, `Users & Admissions`, `Campus Operations`, `Finance & Revenue`, `Reports & Analytics`) plus direct `Dashboard` link and clean `System Settings` entry. Account identity, **Edit Profile**, and **Logout** live exclusively in the top-right navbar dropdown ([admin-header.blade.php](resources/views/partials/admin-header.blade.php)).
 - **Reusable System Settings Sub-Sidebar (`partials/system-settings-sidebar.blade.php` + `layouts/admin.blade.php`)**: Groups `Platform Configuration`, `Staff & Role Management`, `Account Deletions`, `Language Manager`, collapsible `Frontend & CMS`, `Push Notifications`, `Newsletter`, `Reminder Templates`, `Audit & Security Logs`, `System Maintenance`, `Backup Management`, `System Updater`, and `Online Help` cleanly inside a dedicated settings workspace card.
 - **Admin Profile Auto-Resize (`Admin\ProfileController`)**: Supports instant client canvas preview and server-side GD / Intervention Image resizing with presets (`square_400`, `square_200`, `portrait_400x500`, `original`, or `custom` `cover`/`fit`/`exact` dimensions) and photo removal.
-- **Student & Instructor Sidebars**: Collapsible Bootstrap 5 submenu groups in [student/partials/sidebar.blade.php](file:///Applications/MAMP/htdocs/edux/resources/views/student/partials/sidebar.blade.php) (`My Learning`, `Campus Life`, `Billing & Fees`, `Support & Tools`) and [instructor/partials/sidebar.blade.php](file:///Applications/MAMP/htdocs/edux/resources/views/instructor/partials/sidebar.blade.php) (`Courses & Catalog`, `Teaching & Classes`, `Communication`, `Reports & Payouts`), paired with [portal-header.blade.php](file:///Applications/MAMP/htdocs/edux/resources/views/partials/portal-header.blade.php) top-right Profile & Sign Out dropdown.
+- **Student & Instructor Sidebars**: Collapsible Bootstrap 5 submenu groups in [student/partials/sidebar.blade.php](resources/views/student/partials/sidebar.blade.php) (`My Learning`, `Campus Life`, `Billing & Fees`, `Support & Tools`) and [instructor/partials/sidebar.blade.php](resources/views/instructor/partials/sidebar.blade.php) (`Courses & Catalog`, `Teaching & Classes`, `Communication`, `Reports & Payouts`), paired with [portal-header.blade.php](resources/views/partials/portal-header.blade.php) top-right Profile & Sign Out dropdown.
 
 ---
 
@@ -290,8 +298,159 @@ Token-authenticated routes via **Laravel Sanctum** (`auth:sanctum`, rate-limited
   - `tests/Feature/CampusUnifiedWorkflowTest.php` — verifies online vs. F2F checkout rules, quarter installment splits, revenue share & invoice sync, timetable conflict detection, attendance & certificate clearance, SRS lockout enforcement, QR verification, and Campus REST API parity.
 
 ```bash
-# Run full unified SCMS + LMS parity & RBAC test suite
-DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=8889 DB_DATABASE=edux \
-DB_USERNAME=root DB_PASSWORD=root DB_SOCKET=/Applications/MAMP/tmp/mysql/mysql.sock \
-php artisan test tests/Feature/ScmsFullParityAndRbacTest.php tests/Feature/CampusUnifiedWorkflowTest.php
+# Run full unified SCMS + LMS parity, billing, course access, and ecosystem test suites
+DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=8889 DB_DATABASE=lmsout \
+DB_USERNAME=root DB_PASSWORD=root \
+php artisan test \
+  tests/Feature/CampusUnifiedWorkflowTest.php \
+  tests/Feature/ScmsFullParityAndRbacTest.php \
+  tests/Feature/CurrencyExchangeSwitchTest.php \
+  tests/Feature/PesapalIntegrationTest.php \
+  tests/Feature/StudentCourseAccessTest.php \
+  tests/Feature/EcosystemIntegrationTest.php
 ```
+
+---
+
+## 12. Unified Monorepo Project Structure & Folder Tree
+
+All three platforms (**LMSOUT Laravel 13**, **OUT Moodle 4.5**, and **OUT RustFS**) live inside one self-contained `lmsout` repository so source customizations, branding, Dockerfiles, Compose orchestration, and CI/CD pipelines stay synchronized under one codebase:
+
+```text
+lmsout/
+├── .github/
+│   └── workflows/
+│       ├── ci.yml                              # PHP syntax lint, Vite build, MySQL migrate/seed & 6 Feature suites
+│       ├── deploy.yml                          # Production SSH deployment pipeline
+│       └── docker-publish.yml                  # Unified GHCR matrix build for all 5 container images
+├── app/
+│   ├── Http/
+│   │   ├── Controllers/
+│   │   │   ├── Admin/                          # Campus, billing, RBAC, audit, settings, OUT Ecosystem UI
+│   │   │   ├── Api/                            # Sanctum REST API + EcosystemController (HLS / Moodle / Health)
+│   │   │   ├── Instructor/                     # Course Builder (RustFS upload + Moodle picker), rosters, payouts
+│   │   │   └── Student/                        # Learning player (HLS + Moodle SSO), invoices, timetable
+│   │   └── Middleware/                         # EnforceSrsSecurity, RBAC, branch isolation
+│   ├── Jobs/
+│   │   └── TranscodeLessonVideoToHlsJob.php    # FFmpeg adaptive HLS transcoding -> out-media-hls
+│   ├── Models/                                 # Course, Lesson, Enrollment, Invoice, Payment, User, etc.
+│   └── Services/
+│       ├── MoodleBridgeService.php             # Moodle REST API + signed HMAC-SHA256 SSO URL generator
+│       ├── RustFsMediaService.php              # S3 private upload, HLS delivery, signed internal streaming
+│       ├── PesapalService.php                  # Pesapal v3 native checkout + IPN
+│       └── ...                                 # RevenueShareService, QrCodeService, CampusAttendanceService
+├── config/
+│   ├── filesystems.php                         # rustfs_media, rustfs_hls, rustfs_backups S3 disks
+│   └── out_ecosystem.php                       # OUT RustFS + FFmpeg + OUT Moodle integration config
+├── database/
+│   ├── migrations/                             # Core + SCMS + 2026_12_07 RustFS/HLS/Moodle bridge columns
+│   └── seeders/                                # Roles/permissions, 17 OUT branches/labs, showcase data
+├── deploy/
+│   ├── deploy.sh                               # Zero-downtime CyberPanel / bare-metal pull & migrate script
+│   ├── docker-deploy.sh                        # Single-command Docker Compose deployment (--pull / --build)
+│   ├── first-time-server-setup.sh              # Initial bare-metal VPS bootstrap
+│   └── README.md
+├── docker/
+│   ├── .env.docker.example                     # Unified stack environment template
+│   ├── docker-compose.yml                      # 7-container out-bridge stack (172.28.0.0/16)
+│   ├── db/
+│   │   ├── Dockerfile                          # MariaDB 10.11 with baked dual-schema bootstrap
+│   │   └── init.sql                            # Initializes lmsout_db & moodle_db
+│   ├── lmsout/
+│   │   ├── Dockerfile                          # PHP 8.3 FPM + FFmpeg + Supervisor + Vite assets
+│   │   ├── entrypoint.sh
+│   │   ├── php.ini
+│   │   └── supervisord.conf                    # Media/HLS queue workers + Laravel scheduler
+│   └── nginx/
+│       ├── Dockerfile                          # Nginx 1.27 edge + LMSOUT Vite + OUT Moodle static assets
+│       ├── Dockerfile.dockerignore             # Keeps out-rustfs excluded from edge build context
+│       └── default.conf                        # Routes LMSOUT, OUT Moodle, RustFS S3 & /_rustfs-internal/
+├── public/                                     # Built public assets & entry index.php
+├── resources/
+│   └── views/                                  # Blade UI (admin ecosystem settings, builder, HLS/SSO player)
+├── routes/                                     # web.php, admin.php, instructor.php, student.php, api.php
+├── services/
+│   ├── out-moodle/                             # Full OUT-branded Moodle 4.5 source tree (GPL-3.0)
+│   │   ├── Dockerfile.out                      # PHP 8.3 FPM + pinned Catalyst tool_objectfs (v2026102101)
+│   │   ├── .dockerignore
+│   │   ├── OUT_MODIFICATIONS.md
+│   │   ├── docker/
+│   │   │   ├── config.docker.php               # MariaDB, Redis MUC, outboost theme, S3 objectfs hook
+│   │   │   ├── entrypoint.sh                   # Auto-install, REST WS enablement, tool_objectfs S3 setup
+│   │   │   └── php.ini
+│   │   ├── local/outsso/                       # Signed HMAC-SHA256 SSO plugin (role-aware student/teacher)
+│   │   │   ├── lang/en/local_outsso.php
+│   │   │   ├── launch.php
+│   │   │   └── version.php
+│   │   └── theme/outboost/                     # OUT navy (#013BA6), sky (#228DDD) & gold (#F4ED2D) theme
+│   │       ├── config.php
+│   │       ├── lang/en/theme_outboost.php
+│   │       ├── lib.php
+│   │       ├── pix/logo.png
+│   │       └── version.php
+│   └── out-rustfs/                             # Full OUT-branded RustFS S3 source tree (Apache-2.0)
+│       ├── Dockerfile.out                      # Clean Rust 1.100 -> Debian trixie-slim non-root build
+│       ├── .dockerignore
+│       ├── OUT_MODIFICATIONS.md
+│       ├── bootstrap/                          # Private bucket provisioning & versioning JSON policies
+│       │   ├── buckets.json                    # out-media-raw, out-media-hls, out-moodle-objects, out-backups
+│       │   ├── public-access-block.json
+│       │   └── versioning/out-backups.json
+│       ├── branding/
+│       │   ├── apply_out_branding.py           # Injects OUT topbar, logo & title observer into console HTML
+│       │   └── out-logo.png
+│       ├── crates/ & rustfs/                   # Core RustFS workspace + static Next.js console export
+│       └── entrypoint.sh
+├── tests/                                      # PHPUnit Feature test suites (Campus, RBAC, Pesapal, Ecosystem)
+├── .dockerignore                               # Excludes services/ from lmsout-app & out-db build contexts
+├── README.md
+└── SRS-LMSOUT-UNIFIED.md / .docx
+```
+
+---
+
+## 13. Unified Docker Bridge Stack, Service Customizations & CI/CD
+
+### 13.1 Container Services (`docker/docker-compose.yml` on `out-bridge`)
+
+| Container | Image / Build Context | Purpose & Internal Hostname |
+| :--- | :--- | :--- |
+| **`out-edge`** | `docker/nginx/Dockerfile` (`lmsout-web`) | Unified Nginx reverse proxy serving LMSOUT (`localhost:8080`), OUT Moodle (`moodle.localhost:8080`), OUT RustFS (`vault.localhost:8080`), and internal `/_rustfs-internal/` `X-Accel-Redirect` video/HLS streaming |
+| **`lmsout-app`** | `docker/lmsout/Dockerfile` (`lmsout-app`) | PHP 8.3 FPM Laravel 13 core runtime (`http://lmsout-app:9000`) |
+| **`lmsout-worker`** | `docker/lmsout/Dockerfile` (`lmsout-app`) | `supervisord` running FFmpeg adaptive HLS transcoding queue workers (`media`, `default`) and `schedule:work` |
+| **`out-moodle`** | `services/out-moodle/Dockerfile.out` | OUT-branded Moodle 4.5 PHP-FPM runtime with `theme_outboost`, `local_outsso`, Redis sessions, and Catalyst `tool_objectfs` (`v2026102101`) backed by RustFS |
+| **`out-rustfs`** | `services/out-rustfs/Dockerfile.out` | Sovereign S3 object storage (`:9000`) and OUT-branded console (`:9001`) with bootstrapped private buckets |
+| **`out-db`** | `docker/db/Dockerfile` (`out-db`) | MariaDB 10.11 storing both `lmsout_db` and `moodle_db` |
+| **`out-redis`** | `redis:7-alpine` | Session, cache, queue broker (`lmsout`), and Moodle MUC/session storage |
+
+### 13.2 Customizing Services & Rebuilding Clean Images
+
+1. **Customize OUT Moodle Branding or SSO**:
+   - Theme styles, icons & colors: [services/out-moodle/theme/outboost/lib.php](services/out-moodle/theme/outboost/lib.php), `pix/logo.png`, & `pix/favicon.ico`
+   - Signed SSO behavior & role mapping: [services/out-moodle/local/outsso/launch.php](services/out-moodle/local/outsso/launch.php)
+   - Rebuild & restart: `docker compose --env-file docker/.env.docker -f docker/docker-compose.yml up --build -d out-moodle out-edge`
+2. **Customize OUT RustFS Console Branding or Bucket Policies**:
+   - Branding injector & icons: [services/out-rustfs/branding/apply_out_branding.py](services/out-rustfs/branding/apply_out_branding.py), `branding/out-logo.png`, & `branding/favicon.ico`
+   - Bucket declarations: [services/out-rustfs/bootstrap/buckets.json](services/out-rustfs/bootstrap/buckets.json)
+   - Re-apply static HTML branding locally before building: `python3 services/out-rustfs/branding/apply_out_branding.py`
+   - Rebuild & restart: `docker compose --env-file docker/.env.docker -f docker/docker-compose.yml up --build -d out-rustfs out-edge`
+3. **Unified Branding Tokens & Icons Across All Stacks**:
+   - Primary Palette: **OUT Navy `#013BA6`**, **OUT Sky `#228DDD`**, **OUT Gold `#F4ED2D`**
+   - Shared Logo & Icons: [public/assets/front/img/logo/logo.png](public/assets/front/img/logo/logo.png), [public/favicon.ico](public/favicon.ico), [public/apple-touch-icon.png](public/apple-touch-icon.png), synchronized across `lmsout`, `services/out-moodle/theme/outboost/pix/`, and `services/out-rustfs/branding/` + `rustfs/static/`.
+4. **Deploy Full Unified Stack**:
+   ```bash
+   # Build all unified services from this monorepo and run migrations/seeders
+   bash deploy/docker-deploy.sh --build --seed
+
+   # Or pull prebuilt GHCR images published by .github/workflows/docker-publish.yml
+   bash deploy/docker-deploy.sh --pull --seed
+   ```
+
+---
+
+## 14. Authorship & Licensing (`Wolinet Licence`)
+
+- **Developed By:** Wolinet Technology
+- **Lead Author:** Renatus Bernardo (`* @author Renatus Bernardo`)
+- **Institutional Beneficiary:** The Open University of Tanzania (OUT) — IEMT
+- **License Terms:** Governed by the **Wolinet Licence** ([LICENSE](LICENSE)), preserving upstream **MIT**, **Apache-2.0** ([services/out-rustfs/LICENSE](services/out-rustfs/LICENSE)), and **GNU GPL-3.0** ([services/out-moodle/COPYING.txt](services/out-moodle/COPYING.txt)) attributions where derived.

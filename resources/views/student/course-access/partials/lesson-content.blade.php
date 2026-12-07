@@ -136,19 +136,32 @@
 
                 @elseif ($videoData && ($videoData['is_moodle'] ?? false))
                     <div style="background: linear-gradient(135deg, #013BA6 0%, #228DDD 100%); border-radius: 16px; padding: 30px; color: #fff; margin-bottom: 24px; border-bottom: 4px solid #F4ED2D;">
-                        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
                             <span style="background:rgba(255,255,255,0.18);padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:0.04em;">
                                 <i class="fas fa-graduation-cap me-1"></i> OUT MOODLE OER / INTERACTIVE LAB
                             </span>
+                            @if (!empty($videoData['moodle_completed_at']))
+                                <span style="background:rgba(16,185,129,0.22);border:1px solid rgba(16,185,129,0.55);color:#d1fae5;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;">
+                                    <i class="fas fa-check-circle me-1"></i> Synced {{ $videoData['moodle_score'] !== null ? '· Score: ' . $videoData['moodle_score'] . '%' : '' }}
+                                </span>
+                            @endif
                         </div>
                         <h4 style="color:#fff;font-weight:800;margin-bottom:8px;">{{ $lesson->title }}</h4>
                         <p style="opacity:0.9;margin-bottom:20px;font-size:14px;">
-                            This unit connects directly to The Open University of Tanzania (OUT) Moodle OER &amp; SCORM/H5P environment using single sign-on.
+                            This unit connects directly to The Open University of Tanzania (OUT) Moodle OER &amp; SCORM/H5P environment using signed single sign-on.
                         </p>
-                        <a href="{{ $videoData['moodle_launch_url'] }}" target="_blank" rel="noopener"
-                           style="display:inline-flex;align-items:center;gap:8px;background:#F4ED2D;color:#013BA6;padding:12px 24px;border-radius:10px;font-weight:800;text-decoration:none;">
-                            <i class="fas fa-external-link-alt"></i> Launch in OUT Moodle
-                        </a>
+                        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                            <a href="{{ $videoData['moodle_launch_url'] }}" target="_blank" rel="noopener"
+                               style="display:inline-flex;align-items:center;gap:8px;background:#F4ED2D;color:#013BA6;padding:12px 24px;border-radius:10px;font-weight:800;text-decoration:none;">
+                                <i class="fas fa-external-link-alt"></i> Launch in OUT Moodle
+                            </a>
+                            <button type="button" id="btnSyncMoodleCompletion"
+                                data-sync-url="{{ route('student.courses.lesson.moodle_sync', ['courseId' => $course->id, 'lessonId' => $lesson->id]) }}"
+                                onclick="(async function(btn){btn.disabled=true;try{const r=await fetch(btn.dataset.syncUrl,{method:'POST',headers:{'X-CSRF-TOKEN':'{{ csrf_token() }}','Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({completed:true})});const d=await r.json();if(d.success){btn.innerHTML='<i class=\'fas fa-check me-1\'></i> Lab Synced';}else{btn.disabled=false;}}catch(e){btn.disabled=false;}})(this)"
+                                style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.4);color:#fff;padding:11px 18px;border-radius:10px;font-weight:700;cursor:pointer;">
+                                <i class="fas fa-sync-alt"></i> Mark Lab Completed
+                            </button>
+                        </div>
                     </div>
                 @else
                     {{-- Normal (non-live) lesson video --}}
@@ -217,7 +230,11 @@
                             @if (!$isExternalEmbed && empty($videoData['is_moodle']))
                                 <span class="badge {{ !empty($videoData['is_hls']) ? 'bg-success' : 'bg-primary' }}" style="font-size:11px;">
                                     <i class="fas fa-shield-alt me-1"></i>
-                                    {{ !empty($videoData['is_hls']) ? 'OUT Vault · Adaptive HLS' : 'OUT Sovereign Stream' }}
+                                    @if (!empty($videoData['is_hls']))
+                                        OUT Vault · Adaptive HLS ({{ !empty($videoData['hls_renditions']) ? implode('/', $videoData['hls_renditions']) : '360p/480p/720p' }})
+                                    @else
+                                        OUT Sovereign Stream
+                                    @endif
                                 </span>
                                 <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.lmsoutTogglePiP && window.lmsoutTogglePiP()" title="Picture-in-Picture">
                                     <i class="fas fa-clone me-1"></i> PiP

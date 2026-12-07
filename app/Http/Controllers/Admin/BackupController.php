@@ -83,6 +83,21 @@ class BackupController extends Controller
     }
 
     /**
+     * Mirror an existing local backup archive into private OUT RustFS out-backups bucket.
+     */
+    public function syncRustFs(string $fileName): RedirectResponse
+    {
+        $res = $this->backupService->mirrorToRustFs($fileName);
+        if (! empty($res['ok'])) {
+            ToastMagic::success($res['message']);
+        } else {
+            ToastMagic::error('RustFS backup sync failed: ' . ($res['message'] ?? 'Unknown error'));
+        }
+
+        return redirect()->route('admin.backups.index');
+    }
+
+    /**
      * Delete a backup file.
      */
     public function destroy(string $fileName): RedirectResponse

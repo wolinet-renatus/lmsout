@@ -43,8 +43,11 @@
                             <div class="card-header bg-light d-flex justify-content-between align-items-center">
                                 <h5 class="mb-0"><i class="fas fa-hdd text-primary mr-2"></i> OUT RustFS S3 Object Vault &amp; FFmpeg HLS</h5>
                                 <div class="d-flex align-items-center">
-                                    <button type="button" id="btnTestRustFs" class="btn btn-sm btn-outline-info mr-3">
+                                    <button type="button" id="btnTestRustFs" class="btn btn-sm btn-outline-info mr-2">
                                         <i class="fas fa-plug mr-1"></i> Test RustFS &amp; Buckets
+                                    </button>
+                                    <button type="button" id="btnBootstrapBuckets" class="btn btn-sm btn-outline-primary mr-3">
+                                        <i class="fas fa-lock mr-1"></i> Enforce 4 Private Buckets
                                     </button>
                                     <div class="custom-control custom-switch">
                                         <input type="checkbox" class="custom-control-input" id="rustfs_enabled" name="rustfs_enabled" value="1"
@@ -211,6 +214,104 @@
                     </div>
                 </form>
             </div>
+
+            {{-- Background Worker, FFmpeg HLS Queue & Scheduler Console --}}
+            <div class="card mt-4">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+                    <h4><i class="fas fa-film mr-2 text-primary"></i> Background Media Transcoder (<code>lmsout-worker</code>) &amp; Scheduler</h4>
+                    <div class="d-flex flex-wrap align-items-center">
+                        <span class="badge badge-success mr-2">HLS Ready: {{ $hlsCounts['ready'] ?? 0 }}</span>
+                        <span class="badge badge-warning mr-2">Queued / Processing: {{ $hlsCounts['processing'] ?? 0 }}</span>
+                        <span class="badge badge-danger mr-2">Failed: {{ $hlsCounts['failed'] ?? 0 }}</span>
+                        <span class="badge badge-primary">OUT Moodle Units: {{ $moodleLessonsCount ?? 0 }}</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center bg-light p-3 rounded mb-3">
+                        <div class="small text-muted mb-2 mb-md-0">
+                            <strong>Scheduled Automations (<code>schedule:work</code>):</strong>
+                            Live Class Alerts (5m) &bull; Overdue Installments (Daily 08:00) &bull; Certificate-Ready Tutor Alerts (Hourly) &bull; RustFS DB Vault Backup (Daily 02:30)
+                        </div>
+                        <div class="d-flex flex-wrap">
+                            <button type="button" class="btn btn-sm btn-outline-primary mr-2 js-run-scheduler" data-task="installments">
+                                <i class="fas fa-file-invoice-dollar mr-1"></i> Run Installment Reminders
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-success mr-2 js-run-scheduler" data-task="certificates">
+                                <i class="fas fa-certificate mr-1"></i> Run Certificate Alerts
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-dark js-run-scheduler" data-task="backup_vault">
+                                <i class="fas fa-cloud-upload-alt mr-1"></i> Backup DB to RustFS
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="schedulerRunResult" class="d-none mb-3"></div>
+
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Lesson</th>
+                                    <th>Course</th>
+                                    <th>Disk</th>
+                                    <th>HLS Status</th>
+                                    <th>Renditions</th>
+                                    <th class="text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($hlsLessons ?? [] as $hlsLesson)
+                                    @php
+                                        $status = $hlsLesson->hls_status ?: 'raw';
+                                        $badge = match ($status) {
+                                            'ready' => 'badge-success',
+                                            'processing', 'pending' => 'badge-warning',
+                                            'failed' => 'badge-danger',
+                                            default => 'badge-secondary',
+                                        };
+                                    @endphp
+                                    <tr>
+                                        <td>
+                                            <strong>{{ $hlsLesson->title }}</strong>
+                                            @if ($hlsLesson->hls_error)
+                                                <div class="small text-danger">{{ \Illuminate\Support\Str::limit($hlsLesson->hls_error, 80) }}</div>
+                                            @endif
+                                        </td>
+                                        <td>{{ $hlsLesson->topic?->course?->title ?? '-' }}</td>
+                                        <td><code>{{ $hlsLesson->storage_disk ?: 'public' }}</code></td>
+                                        <td><span class="badge {{ $badge }}" id="hls-badge-{{ $hlsLesson->id }}">{{ strtoupper($status) }}</span></td>
+                                        <td>
+                                            @if (!empty($hlsLesson->hls_renditions))
+                                                @foreach ($hlsLesson->hls_renditions as $res)
+                                                    <span class="badge badge-light border">{{ $res }}</span>
+                                                @endforeach
+                                            @else
+                                                <span class="text-muted small">-</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-right">
+                                            @if ($hlsLesson->video_path)
+                                                <button type="button"
+                                                    class="btn btn-sm btn-outline-primary js-retranscode"
+                                                    data-lesson-id="{{ $hlsLesson->id }}"
+                                                    data-url="{{ route('admin.settings.ecosystem.retranscode', $hlsLesson) }}">
+                                                    <i class="fas fa-sync-alt mr-1"></i> Re-queue HLS
+                                                </button>
+                                            @else
+                                                <span class="text-muted small">No file</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-3">No sovereign video uploads recorded yet.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 @endsection
@@ -270,6 +371,79 @@
                 btn.disabled = false;
                 btn.innerHTML = '<i class="fas fa-plug mr-1"></i> Test Moodle Bridge';
             }
+        });
+
+        document.getElementById('btnBootstrapBuckets')?.addEventListener('click', async function () {
+            const btn = this;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Securing...';
+            try {
+                const res = await fetch('{{ route('admin.settings.ecosystem.bootstrap_buckets') }}', {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
+                });
+                const data = await res.json();
+                let bucketsHtml = '';
+                if (data.buckets) {
+                    bucketsHtml = '<ul class="mb-0 mt-1 small">' + Object.entries(data.buckets).map(([k, v]) =>
+                        `<li><strong>${v.bucket}</strong>: ${v.status}${v.error ? ' (' + v.error + ')' : ' (private policy enforced)'}</li>`
+                    ).join('') + '</ul>';
+                }
+                renderProbe('rustfsTestResult', !!data.ok, `<strong>${data.ok ? 'Private Buckets Enforced' : 'Check Failed'}:</strong> ${data.message || ''}${bucketsHtml}`);
+            } catch (e) {
+                renderProbe('rustfsTestResult', false, 'Request error: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-lock mr-1"></i> Enforce 4 Private Buckets';
+            }
+        });
+
+        document.querySelectorAll('.js-run-scheduler').forEach((btn) => {
+            btn.addEventListener('click', async function () {
+                const task = this.dataset.task;
+                const orig = this.innerHTML;
+                this.disabled = true;
+                this.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Running...';
+                try {
+                    const res = await fetch('{{ route('admin.settings.ecosystem.run_scheduler') }}', {
+                        method: 'POST',
+                        headers: { 'X-CSRF-TOKEN': csrf, 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({ task })
+                    });
+                    const data = await res.json();
+                    renderProbe('schedulerRunResult', !!data.ok, data.message || 'Scheduler executed.');
+                } catch (e) {
+                    renderProbe('schedulerRunResult', false, 'Scheduler error: ' + e.message);
+                } finally {
+                    this.disabled = false;
+                    this.innerHTML = orig;
+                }
+            });
+        });
+
+        document.querySelectorAll('.js-retranscode').forEach((btn) => {
+            btn.addEventListener('click', async function () {
+                const url = this.dataset.url;
+                const id = this.dataset.lessonId;
+                this.disabled = true;
+                try {
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
+                    });
+                    const data = await res.json();
+                    const badge = document.getElementById('hls-badge-' + id);
+                    if (badge && data.success) {
+                        badge.className = 'badge badge-warning';
+                        badge.textContent = 'PENDING';
+                    }
+                    renderProbe('schedulerRunResult', !!data.success, data.message || 'Queued.');
+                } catch (e) {
+                    renderProbe('schedulerRunResult', false, 'Queue error: ' + e.message);
+                } finally {
+                    this.disabled = false;
+                }
+            });
         });
     })();
 </script>

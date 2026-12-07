@@ -979,7 +979,7 @@ function renderTopicContent(topicId) {
                                     <i class="fa-solid fa-video"></i>
                                     <p>Upload sovereign lecture video to OUT RustFS Vault</p>
                                     <small>MP4, AVI, MOV, WEBM, MKV (Max 512MB) — automatically queued for adaptive 360p/480p/720p HLS streaming</small>
-                                    ${item.videoFile ? `<div style="margin-top: 10px; color: var(--theme); font-weight: 600;">${item.videoFile.name} (Pending upload)</div>` : (item.videoPath ? `<div style="margin-top: 10px; color: var(--theme); font-weight: 600;">Stored in ${item.storageDisk || 'public'} · HLS: ${item.hlsStatus || 'raw'}</div>` : '')}
+                                    ${item.videoFile ? `<div style="margin-top: 10px; color: var(--theme); font-weight: 600;">${item.videoFile.name} (Pending upload)</div>` : (item.videoPath ? `<div style="margin-top: 10px; color: var(--theme); font-weight: 600;">Stored in ${item.storageDisk || 'public'} · HLS: <span id="builder-hls-status-${item.id}">${item.hlsStatus || 'raw'}</span>${item.id ? ` <button type="button" onclick="event.stopPropagation(); retranscodeBuilderLesson(${item.id})" class="btn btn-xs btn-outline-secondary" style="margin-left:8px;padding:2px 8px;font-size:11px;">Re-transcode HLS</button>` : ''}</div>` : '')}
                                 </div>
                             </div>
                         `}
@@ -1628,4 +1628,25 @@ function selectMoodleActivityForLesson(topicId, itemId, moodleCourseId, cmid) {
         updateContentItem(topicId, itemId, 'lesson', 'moodleLaunchUrl', cached.url);
     }
     renderTopicContent(topicId);
+}
+
+async function retranscodeBuilderLesson(lessonId) {
+    if (!lessonId || !window.courseBuilderRoutes?.lessonsBase) return;
+    const statusEl = document.getElementById(`builder-hls-status-${lessonId}`);
+    if (statusEl) statusEl.textContent = 'pending...';
+    try {
+        const res = await fetch(`${window.courseBuilderRoutes.lessonsBase}/${lessonId}/retranscode`, {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': window.courseBuilderRoutes.csrf,
+                'Accept': 'application/json'
+            }
+        });
+        const data = await res.json();
+        if (statusEl) {
+            statusEl.textContent = data.hls_status || (data.success ? 'pending' : 'error');
+        }
+    } catch (e) {
+        if (statusEl) statusEl.textContent = 'error';
+    }
 }

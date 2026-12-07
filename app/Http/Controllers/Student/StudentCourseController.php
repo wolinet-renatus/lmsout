@@ -1017,6 +1017,13 @@ class StudentCourseController extends Controller
                 : ($lesson->moodle_launch_url ?: $lesson->getRawOriginal('video_url'));
             $videoData['moodle_launch_url'] = $launchUrl;
             $videoData['url'] = $launchUrl;
+            if ($user) {
+                $prog = \App\Models\LessonProgress::where('user_id', $user->id)
+                    ->where('lesson_id', $lesson->id)
+                    ->first();
+                $videoData['moodle_score'] = $prog?->moodle_score;
+                $videoData['moodle_completed_at'] = optional($prog?->moodle_completed_at)->format('M d, Y · h:i A');
+            }
 
             return $videoData;
         }
@@ -1040,6 +1047,7 @@ class StudentCourseController extends Controller
         } elseif (in_array($lesson->video_type, ['upload', 'rustfs'], true) && $lesson->video_path) {
             $descriptor = app(\App\Services\RustFsMediaService::class)->getLessonPlaybackDescriptor($lesson);
             $videoData['is_hls'] = $descriptor['is_hls'];
+            $videoData['hls_renditions'] = $descriptor['hls_renditions'] ?? ($lesson->hls_renditions ?? []);
             $videoData['mime_type'] = $descriptor['mime_type'] ?: 'video/mp4';
             $videoData['url'] = $descriptor['url'] ?: asset('storage/' . ltrim($lesson->video_path, '/'));
         }

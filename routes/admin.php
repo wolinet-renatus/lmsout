@@ -92,6 +92,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::put('/settings/ecosystem', [SettingsController::class, 'updateEcosystem'])->name('settings.ecosystem.update');
     Route::post('/settings/ecosystem/test-rustfs', [SettingsController::class, 'testRustFs'])->name('settings.ecosystem.test_rustfs');
     Route::post('/settings/ecosystem/test-moodle', [SettingsController::class, 'testMoodle'])->name('settings.ecosystem.test_moodle');
+    Route::post('/settings/ecosystem/bootstrap-buckets', [SettingsController::class, 'bootstrapRustFsBuckets'])->name('settings.ecosystem.bootstrap_buckets');
+    Route::post('/settings/ecosystem/retranscode/{lesson}', [SettingsController::class, 'retranscodeEcosystemLesson'])->name('settings.ecosystem.retranscode');
+    Route::post('/settings/ecosystem/run-scheduler', [SettingsController::class, 'runEcosystemScheduler'])->name('settings.ecosystem.run_scheduler');
     Route::get('/settings/gateways', [PaymentGatewayController::class, 'index'])->name('settings.gateways.index');
     Route::put('/settings/gateways/{identifier}', [PaymentGatewayController::class, 'update'])->name('settings.gateways.update');
 
@@ -117,6 +120,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::prefix('backups')->name('backups.')->group(function () {
         Route::get('/', [BackupController::class, 'index'])->name('index');
         Route::post('/create', [BackupController::class, 'create'])->name('create');
+        Route::post('/{fileName}/sync-rustfs', [BackupController::class, 'syncRustFs'])->name('sync_rustfs')->where('fileName', '[A-Za-z0-9._-]+');
         Route::get('/{fileName}/download', [BackupController::class, 'download'])->name('download')->where('fileName', '[A-Za-z0-9._-]+');
         Route::delete('/{fileName}', [BackupController::class, 'destroy'])->name('destroy')->where('fileName', '[A-Za-z0-9._-]+');
     });
@@ -250,6 +254,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/courses/import-youtube-playlist', [SharedCourseBuilderController::class, 'importYoutubePlaylist'])->name('courses.import-youtube-playlist');
     Route::get('/courses/moodle-courses', [\App\Http\Controllers\Api\EcosystemController::class, 'moodleCourses'])->name('courses.moodle-courses');
     Route::get('/courses/moodle-courses/{courseId}/contents', [\App\Http\Controllers\Api\EcosystemController::class, 'moodleCourseContents'])->name('courses.moodle-contents');
+    Route::get('/courses/lessons/{lesson}/hls-status', [\App\Http\Controllers\Api\EcosystemController::class, 'hlsStatus'])->name('courses.lessons.hls-status');
+    Route::post('/courses/lessons/{lesson}/retranscode', [\App\Http\Controllers\Api\EcosystemController::class, 'retranscodeLesson'])->name('courses.lessons.retranscode');
     Route::get('/courses/pending', [CourseController::class, 'pending'])->name('courses.pending');
     Route::get('/courses/{id}/edit', [SharedCourseBuilderController::class, 'edit'])->name('courses.edit');
     Route::put('/courses/{id}', [SharedCourseBuilderController::class, 'update'])->name('courses.update');

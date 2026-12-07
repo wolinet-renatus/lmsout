@@ -1,5 +1,13 @@
 <?php
 
+/**
+ * OUT LMS — Background FFmpeg Adaptive HLS Transcoding Job.
+ *
+ * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
+ * @author    Renatus Bernardo
+ * @license   Wolinet Licence
+ */
+
 namespace App\Jobs;
 
 use App\Models\Lesson;
@@ -149,17 +157,42 @@ class TranscodeLessonVideoToHlsJob implements ShouldQueue
                 );
             }
 
+            $renditionNames = array_values(array_column($renditions, 'name'));
             $lesson->update([
                 'hls_manifest_path' => $targetPrefix . '/master.m3u8',
                 'hls_status' => 'ready',
                 'hls_error' => null,
+                'hls_renditions' => $renditionNames,
+                'hls_transcoded_at' => now(),
             ]);
+
+            $lesson->loadMissing('topic.course.instructor');
+            $instructor = $lesson->topic?->course?->instructor;
+            if ($instructor) {
+                app(\App\Services\PortalNotificationService::class)->notifyUser(
+                    $instructor,
+                    'HLS Adaptive Video Ready',
+                    "Lesson \"{$lesson->title}\" finished transcoding (" . implode('/', $renditionNames) . ") in private OUT RustFS.",
+                    'success'
+                );
+            }
         } catch (Throwable $e) {
             Log::error('HLS transcode failed for lesson ' . $lesson->id, ['error' => $e->getMessage()]);
             $lesson->update([
                 'hls_status' => 'failed',
                 'hls_error' => $e->getMessage(),
             ]);
+
+            $lesson->loadMissing('topic.course.instructor');
+            $instructor = $lesson->topic?->course?->instructor;
+            if ($instructor) {
+                app(\App\Services\PortalNotificationService::class)->notifyUser(
+                    $instructor,
+                    'HLS Video Transcode Failed',
+                    "Adaptive HLS transcoding failed for \"{$lesson->title}\". Check Ecosystem queue status to retry.",
+                    'warning'
+                );
+            }
         } finally {
             File::deleteDirectory($tempDir);
         }

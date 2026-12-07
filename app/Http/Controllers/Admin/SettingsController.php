@@ -1045,7 +1045,27 @@ class SettingsController extends Controller
         $rustfsSettings = $rustFs->getConfig();
         $moodleSettings = $moodle->getConfig();
 
-        return view('admin.settings.ecosystem', compact('rustfsSettings', 'moodleSettings'));
+        $hlsLessons = \App\Models\Lesson::with('topic.course')
+            ->whereIn('video_type', ['upload', 'rustfs'])
+            ->latest('id')
+            ->limit(15)
+            ->get();
+
+        $hlsCounts = [
+            'ready' => \App\Models\Lesson::whereIn('video_type', ['upload', 'rustfs'])->where('hls_status', 'ready')->count(),
+            'processing' => \App\Models\Lesson::whereIn('video_type', ['upload', 'rustfs'])->whereIn('hls_status', ['pending', 'processing'])->count(),
+            'failed' => \App\Models\Lesson::whereIn('video_type', ['upload', 'rustfs'])->where('hls_status', 'failed')->count(),
+        ];
+
+        $moodleLessonsCount = \App\Models\Lesson::where('video_type', 'moodle')->count();
+
+        return view('admin.settings.ecosystem', compact(
+            'rustfsSettings',
+            'moodleSettings',
+            'hlsLessons',
+            'hlsCounts',
+            'moodleLessonsCount'
+        ));
     }
 
     /**
@@ -1130,5 +1150,75 @@ class SettingsController extends Controller
     public function testMoodle(\App\Services\MoodleBridgeService $moodle)
     {
         return response()->json($moodle->testConnection());
+    }
+
+    /**
+     * Create and enforce private policies on all 4 OUT RustFS buckets.
+     */
+    public function bootstrapRustFsBuckets(\App\Services\RustFsMediaService $rustFs)
+    {
+        return response()->json($rustFs->ensureBucketsExist());
+    }
+
+    /**
+     * Re-queue adaptive HLS transcoding for a lesson from Admin Ecosystem panel.
+     */
+    public function retranscodeEcosystemLesson(\App\Models\Lesson $lesson)
+    {
+        if (! $lesson->video_path) {
+            return response()->json(['success' => false, 'message' => 'Lesson has no video path to transcode.'], 422);
+        }
+
+        $lesson->update(['hls_status' => 'pending', 'hls_error' => null]);
+        \App\Jobs\TranscodeLessonVideoToHlsJob::dispatch($lesson->id);
+
+        return response()->json([
+            'success' => true,
+            'lesson_id' => $lesson->id,
+            'hls_status' => 'pending',
+            'message' => 'Adaptive HLS job queued for "' . $lesson->title . '".',
+        ]);
+    }
+
+    /**
+     * Run background scheduler tasks on demand from Admin Ecosystem console.
+     */
+    public function runEcosystemScheduler(
+        Request $request,
+        \App\Services\InstallmentReminderService $installments,
+        \App\Services\CertificateAlertService $certificates,
+        \App\Services\SystemBackupService $backups
+    ) {
+        $task = $request->validate(['task' => ['required', 'in:installments,certificates,backup_vault']])['task'];
+
+        if ($task === 'installments') {
+            $res = $installments->processDueReminders(true);
+            return response()->json([
+                'ok' => true,
+                'task' => $task,
+                'message' => "Installment scheduler completed: {$res['overdue_marked']} marked overdue, {$res['reminders_sent']} reminder(s) sent.",
+                'data' => $res,
+            ]);
+        }
+
+        if ($task === 'certificates') {
+            $res = $certificates->processReadyCertificateAlerts(true);
+            return response()->json([
+                'ok' => true,
+                'task' => $task,
+                'message' => "Certificate scheduler completed: {$res['promoted_ready']} promoted ready, {$res['alerts_sent']} alert(s) dispatched.",
+                'data' => $res,
+            ]);
+        }
+
+        $fileName = $backups->createBackup('database');
+        $mirror = $backups->mirrorToRustFs($fileName);
+
+        return response()->json([
+            'ok' => true,
+            'task' => $task,
+            'message' => "Created {$fileName} — " . ($mirror['message'] ?? 'saved locally.'),
+            'data' => ['file' => $fileName, 'mirror' => $mirror],
+        ]);
     }
 }

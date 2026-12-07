@@ -289,6 +289,20 @@
                                                 <div class="text-muted small">{{ $backup['created_at']->diffForHumans() }}</div>
                                             </td>
                                             <td class="text-right text-nowrap">
+                                                @if (!empty($stats['rustfs_enabled']))
+                                                    @if (in_array($backup['name'], $stats['rustfs_objects'] ?? [], true))
+                                                        <span class="badge badge-success mr-1" title="Mirrored privately in OUT RustFS {{ $stats['rustfs_bucket'] ?? 'out-backups' }}">
+                                                            <i class="fas fa-cloud mr-1"></i> Vault Synced
+                                                        </span>
+                                                    @else
+                                                        <form action="{{ route('admin.backups.sync_rustfs', $backup['name']) }}" method="POST" class="d-inline mr-1">
+                                                            @csrf
+                                                            <button type="submit" class="btn btn-sm btn-outline-info" title="Mirror privately to OUT RustFS out-backups">
+                                                                <i class="fas fa-cloud-upload-alt mr-1"></i> Mirror to RustFS
+                                                            </button>
+                                                        </form>
+                                                    @endif
+                                                @endif
                                                 <a href="{{ route('admin.backups.download', $backup['name']) }}"
                                                    class="btn btn-sm btn-outline-primary mr-1"
                                                    title="Download backup">

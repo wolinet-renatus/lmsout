@@ -39,6 +39,7 @@ class Enrollment extends Model
         'certificate_status',
         'certificate_serial',
         'certificate_ready_at',
+        'certificate_alert_sent_at',
         'certificate_issued_at',
         'certificate_issued_by',
         'enrolled_at',
@@ -101,6 +102,7 @@ class Enrollment extends Model
         'agreed_fee' => 'decimal:2',
         'attendance_percentage' => 'decimal:2',
         'certificate_ready_at' => 'datetime',
+        'certificate_alert_sent_at' => 'datetime',
         'certificate_issued_at' => 'datetime',
     ];
 

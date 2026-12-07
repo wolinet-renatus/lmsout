@@ -901,6 +901,7 @@
                 importYoutube: "{{ !empty($isAdminBuilder) ? route('admin.courses.import-youtube-playlist') : route('instructor.courses.import-youtube-playlist') }}",
                 moodleCourses: "{{ !empty($isAdminBuilder) ? route('admin.courses.moodle-courses') : route('instructor.courses.moodle-courses') }}",
                 moodleContentsBase: "{{ !empty($isAdminBuilder) ? url('/admin/courses/moodle-courses') : url('/instructor/courses/moodle-courses') }}",
+                lessonsBase: "{{ !empty($isAdminBuilder) ? url('/admin/courses/lessons') : url('/instructor/courses/lessons') }}",
                 csrf: "{{ csrf_token() }}"
             };
 

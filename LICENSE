@@ -1,7 +1,39 @@
-Copyright 2019 Muhamad Nauval Azhar
+# WOLINET TECHNOLOGY SOFTWARE LICENSE (`Wolinet Licence`)
+## OUT Learning Management System (`LMSOUT`) & Unified Ecosystem Stack
 
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+```text
+Copyright (c) 2026 Wolinet Technology
+* @author Renatus Bernardo
+All Rights Reserved.
+```
 
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+---
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+### 1. Grant of Institutional License
+Subject to full compliance with this **Wolinet Licence**, **Wolinet Technology** (developed and maintained by **Renatus Bernardo**) hereby grants **The Open University of Tanzania (OUT) — Institute of Educational and Management Technologies (IEMT)** a non-exclusive, institutional license to deploy, operate, configure, and maintain the unified **LMSOUT** monorepo and integrated runtime containers (`lmsout-app`, `lmsout-worker`, `out-edge`, `out-moodle`, `out-rustfs`, `out-db`, `out-redis`) across authorized university infrastructure, regional centers, and academic environments.
+
+### 2. Proprietary Ownership & Branding Rights
+1. All unified architecture, Laravel 13 core modules, Short Courses Management Information System (SCMIS) workflows, regional center RBAC & branch isolation, GePG `99104*` billing and installment engines, FFmpeg HLS adaptive streaming pipelines, `local_outsso` signed HMAC-SHA256 interoperability bridge, `theme_outboost` styling, OUT RustFS console branding (`branding/`), bucket bootstrap automation (`bootstrap/`), Docker Compose stack (`docker/`), deployment automation (`deploy/`), and custom documentation are proprietary works developed by **Wolinet Technology** (`@author Renatus Bernardo`).
+2. **OUT Branding Assets**: Institutional emblems, icons, favicons, and visual identity tokens (`#013BA6`, `#228DDD`, `#F4ED2D`) belong exclusively to **The Open University of Tanzania (OUT)** and may not be repurposed for third-party entities without written authorization.
+
+### 3. Restrictions
+Except as expressly authorized in writing by **Wolinet Technology** or **The Open University of Tanzania (OUT)**, no third party may:
+- Redistribute, resell, sublicense, or publish the unified `LMSOUT` codebase or institutional customizations as a standalone commercial or competing product;
+- Remove, obscure, or alter **Wolinet Technology** (`@author Renatus Bernardo`) copyright, authorship, or **The Open University of Tanzania (OUT)** institutional notices from source files, themes, containers, or documentation.
+
+### 4. Third-Party Open-Source Components & License Preservation
+This unified monorepo integrates upstream open-source runtime foundations governed by their respective licenses (preserved verbatim inside service license files):
+- **Laravel Framework & Ecosystem Composer/NPM Packages** — MIT License
+- **OUT Moodle (`services/out-moodle/`)** — Derived from Moodle 4.5 under the **GNU General Public License v3.0 or later** (see [services/out-moodle/COPYING.txt](services/out-moodle/COPYING.txt))
+- **OUT RustFS (`services/out-rustfs/`)** — Derived from RustFS under the **Apache License 2.0** (see [services/out-rustfs/LICENSE](services/out-rustfs/LICENSE))
+
+All custom OUT modules, themes, branding scripts, and integration code remain governed by the **Wolinet Licence** (`Copyright (c) 2026 Wolinet Technology · @author Renatus Bernardo`).
+
+### 5. Disclaimer of Warranty
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT, UNLESS OTHERWISE AGREED IN A SEPARATE SERVICE LEVEL AGREEMENT (SLA) WITH **WOLINET TECHNOLOGY**.
+
+---
+
+**Developer & Licensor:** Wolinet Technology  
+**Lead Author:** Renatus Bernardo (`* @author Renatus Bernardo`)  
+**Institutional Licensee:** The Open University of Tanzania (OUT) — IEMT

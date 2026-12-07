@@ -1111,10 +1111,11 @@ class CampusUnifiedWorkflowTest extends TestCase
         ]);
 
         $this->actingAs($this->student)
-            ->getJson(route('student.campus.timetable.live'))
+            ->getJson(route('student.campus.timetable.live', ['search' => $f2fCourse->title]))
             ->assertOk()
             ->assertJsonPath('enrollments.0.live_status_key', 'active')
             ->assertJsonPath('enrollments.0.venue_name', $this->venue->name)
+            ->assertJsonPath('branchTimetable.0.id', $assignment->id)
             ->assertJsonPath('branchTimetable.0.live_status_key', 'active');
 
         // Inside live class clock window -> live status resolves dynamically to in_session
@@ -1124,9 +1125,10 @@ class CampusUnifiedWorkflowTest extends TestCase
         ]);
 
         $this->actingAs($this->student)
-            ->getJson(route('student.campus.timetable.live'))
+            ->getJson(route('student.campus.timetable.live', ['search' => $f2fCourse->title]))
             ->assertOk()
             ->assertJsonPath('enrollments.0.live_status_key', 'in_session')
+            ->assertJsonPath('branchTimetable.0.id', $assignment->id)
             ->assertJsonPath('branchTimetable.0.live_status_key', 'in_session');
     }
 

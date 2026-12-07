@@ -1,5 +1,13 @@
 <?php
 
+/**
+ * OUT LMS — System & Database Backup Service with OUT RustFS Vault Mirroring.
+ *
+ * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
+ * @author    Renatus Bernardo
+ * @license   Wolinet Licence
+ */
+
 namespace App\Services;
 
 use Carbon\Carbon;
@@ -78,6 +86,9 @@ class SystemBackupService
         $diskFree = @disk_free_space(storage_path());
         $diskTotal = @disk_total_space(storage_path());
 
+        $rustFs = app(RustFsMediaService::class);
+        $rustFsObjects = $rustFs->listBackupObjects();
+
         return [
             'count' => $backups->count(),
             'sql_count' => $backups->where('extension', 'sql')->count(),
@@ -89,6 +100,10 @@ class SystemBackupService
             'database_name' => $this->activeDatabaseName(),
             'disk_free' => $diskFree !== false ? $this->formatBytes((int) $diskFree) : 'N/A',
             'disk_total' => $diskTotal !== false ? $this->formatBytes((int) $diskTotal) : 'N/A',
+            'rustfs_enabled' => $rustFs->isConfiguredAndEnabled(),
+            'rustfs_bucket' => $rustFs->getConfig()['backup_bucket'] ?? 'out-backups',
+            'rustfs_objects' => $rustFsObjects,
+            'rustfs_count' => count($rustFsObjects),
         ];
     }
 
@@ -106,6 +121,7 @@ class SystemBackupService
         if ($type === 'database') {
             $fileName = "backup-db-{$timestamp}.sql";
             $this->dumpDatabaseToSql($this->backupPath($fileName));
+            $this->mirrorToRustFs($fileName);
 
             return $fileName;
         }
@@ -148,7 +164,22 @@ class SystemBackupService
             }
         }
 
+        $this->mirrorToRustFs($fileName);
+
         return $fileName;
+    }
+
+    /**
+     * Mirror a local backup archive to private OUT RustFS out-backups bucket.
+     *
+     * @return array{ok:bool, bucket?:string, key?:string, message:string}
+     */
+    public function mirrorToRustFs(string $fileName): array
+    {
+        return app(RustFsMediaService::class)->mirrorBackupFile(
+            $this->backupPath($fileName),
+            $fileName
+        );
     }
 
     /**

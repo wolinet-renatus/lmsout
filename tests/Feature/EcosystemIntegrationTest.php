@@ -249,5 +249,150 @@ class EcosystemIntegrationTest extends TestCase
 
         TranscodeLessonVideoToHlsJob::dispatch($lesson->id);
         Queue::assertPushed(TranscodeLessonVideoToHlsJob::class);
+
+        Sanctum::actingAs($instructor);
+        $this->postJson("/api/instructor/ecosystem/lessons/{$lesson->id}/retranscode")
+            ->assertStatus(200)
+            ->assertJson(['success' => true, 'hls_status' => 'pending']);
+
+        $this->getJson("/api/instructor/ecosystem/lessons/{$lesson->id}/hls-status")
+            ->assertStatus(200)
+            ->assertJsonPath('lesson_id', $lesson->id);
+
+        $student = User::factory()->create(['role' => 'student', 'is_approved' => true]);
+        Enrollment::create(['user_id' => $student->id, 'course_id' => $course->id, 'status' => 'approved']);
+        Sanctum::actingAs($student);
+        $this->getJson("/api/user/courses/{$course->id}/lessons/{$lesson->id}/stream-meta")
+            ->assertStatus(200)
+            ->assertJsonPath('lesson_id', $lesson->id)
+            ->assertJsonStructure(['stream' => ['url', 'mime_type', 'hls_status']]);
+    }
+
+    public function test_moodle_completion_webhook_and_question_bank_xml_gift_import_work_end_to_end(): void
+    {
+        config()->set('out_ecosystem.moodle', [
+            'enabled' => true,
+            'wwwroot' => 'https://moodle.lmsout.wolinet.com',
+            'internal_url' => 'http://out-edge',
+            'shared_secret' => 'webhook-secret-xyz',
+            'sso_ttl_seconds' => 300,
+        ]);
+
+        $instructor = User::factory()->create([
+            'role' => 'instructor',
+            'is_approved' => true,
+            'password_changed_at' => now(),
+        ]);
+        $student = User::factory()->create([
+            'role' => 'student',
+            'email' => 'moodle.learner.' . uniqid() . '@out.ac.tz',
+            'is_approved' => true,
+            'password_changed_at' => now(),
+        ]);
+
+        $course = Course::create([
+            'instructor_id' => $instructor->id,
+            'title' => 'OUT Moodle Sync Course',
+            'description' => 'Sync test',
+            'status' => 'published',
+        ]);
+        $topic = CourseTopic::create(['course_id' => $course->id, 'title' => 'SCORM Unit', 'order' => 0]);
+        $lesson = Lesson::create([
+            'course_topic_id' => $topic->id,
+            'title' => 'Interactive H5P Lab',
+            'video_type' => 'moodle',
+            'moodle_course_id' => 12,
+            'moodle_cmid' => 88,
+            'order' => 0,
+        ]);
+        Enrollment::create(['user_id' => $student->id, 'course_id' => $course->id, 'status' => 'approved']);
+
+        $payload = json_encode([
+            'email' => $student->email,
+            'moodle_course_id' => 12,
+            'moodle_cmid' => 88,
+            'score' => 92.5,
+            'completed' => true,
+        ]);
+        $sig = hash_hmac('sha256', (string) $payload, 'webhook-secret-xyz');
+
+        $this->postJson('/api/ecosystem/moodle/completion-webhook', json_decode((string) $payload, true), [
+            'X-OUT-Moodle-Signature' => $sig,
+        ])->assertStatus(200)->assertJson(['success' => true, 'updated_lessons' => 1]);
+
+        $this->assertDatabaseHas('lesson_progress', [
+            'user_id' => $student->id,
+            'lesson_id' => $lesson->id,
+            'is_completed' => 1,
+            'moodle_score' => 92.50,
+        ]);
+
+        // Import Moodle XML & GIFT into Instructor Question Bank
+        $bank = \App\Models\QuestionBank::create([
+            'user_id' => $instructor->id,
+            'title' => 'Moodle Imported Bank',
+            'subject' => 'ICT',
+        ]);
+
+        $xml = '<?xml version="1.0"?><quiz><question type="multichoice"><questiontext><text>Capital of Tanzania?</text></questiontext><answer fraction="100"><text>Dodoma</text></answer><answer fraction="0"><text>Arusha</text></answer></question></quiz>';
+        $this->actingAs($instructor)
+            ->postJson(route('instructor.question-banks.import-moodle', $bank), [
+                'moodle_content' => $xml,
+                'format' => 'xml',
+            ])
+            ->assertStatus(200)
+            ->assertJson(['success' => true, 'imported' => 1, 'format' => 'xml']);
+
+        $gift = "::Q2:: OUT stands for Open University of Tanzania? {T}\n\n::Q3:: Which protocol streams HLS? {=HTTP Live Streaming ~FTP}";
+        $this->actingAs($instructor)
+            ->postJson(route('instructor.question-banks.import-moodle', $bank), [
+                'moodle_content' => $gift,
+                'format' => 'gift',
+            ])
+            ->assertStatus(200)
+            ->assertJson(['success' => true, 'imported' => 2, 'format' => 'gift']);
+
+        $this->assertSame(3, $bank->items()->count());
+    }
+
+    public function test_certificate_ready_scheduler_promotes_eligible_f2f_enrollment_and_alerts_once(): void
+    {
+        $branch = \App\Models\Branch::create(['name' => 'Mbeya Center', 'code' => 'MBY-' . substr(uniqid(), -4), 'is_active' => true]);
+        $instructor = User::factory()->create(['role' => 'instructor', 'is_approved' => true]);
+        $coordRole = Role::firstOrCreate(['name' => 'coordinator', 'guard_name' => 'web']);
+        $coordinator = User::factory()->create(['role' => 'admin', 'branch_id' => $branch->id, 'is_approved' => true]);
+        $coordinator->assignRole($coordRole);
+        $student = User::factory()->create(['role' => 'student', 'branch_id' => $branch->id, 'is_approved' => true]);
+
+        $course = Course::create([
+            'instructor_id' => $instructor->id,
+            'branch_id' => $branch->id,
+            'title' => 'Certificate Scheduler Course',
+            'delivery_mode' => 'face_to_face',
+            'attendance_threshold' => 75,
+            'status' => 'published',
+        ]);
+
+        $enrollment = Enrollment::create([
+            'user_id' => $student->id,
+            'course_id' => $course->id,
+            'branch_id' => $branch->id,
+            'delivery_mode' => 'face_to_face',
+            'status' => Enrollment::STATUS_APPROVED,
+            'attendance_percentage' => 88.0,
+            'certificate_status' => 'pending',
+        ]);
+
+        $res = app(\App\Services\CertificateAlertService::class)->processReadyCertificateAlerts(false);
+
+        $this->assertGreaterThanOrEqual(1, $res['promoted_ready']);
+        $this->assertGreaterThanOrEqual(2, $res['alerts_sent']);
+        $fresh = $enrollment->fresh();
+        $this->assertSame('ready', $fresh->certificate_status);
+        $this->assertNotNull($fresh->certificate_alert_sent_at);
+
+        // Idempotent second run should not resend for the already-alerted enrollment
+        $res2 = app(\App\Services\CertificateAlertService::class)->processReadyCertificateAlerts(false);
+        $this->assertSame(0, $res2['promoted_ready']);
     }
 }

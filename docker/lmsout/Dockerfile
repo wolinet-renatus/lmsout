@@ -12,9 +12,10 @@ FROM php:8.3-fpm-bookworm AS app
 
 LABEL org.opencontainers.image.title="LMSOUT Application Runtime" \
       org.opencontainers.image.description="Unified OUT Learning Management & Short Courses MIS (Laravel 13 + FFmpeg HLS Worker)" \
-      org.opencontainers.image.vendor="The Open University of Tanzania (OUT) - IEMT" \
+      org.opencontainers.image.vendor="Wolinet Technology (for The Open University of Tanzania — OUT)" \
+      org.opencontainers.image.authors="Renatus Bernardo <renatus@wolinet.com>" \
       org.opencontainers.image.source="https://github.com/wolinet-renatus/lmsout" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.licenses="Proprietary — Wolinet Licence"
 
 RUN set -eux; \
     export DEBIAN_FRONTEND=noninteractive; \

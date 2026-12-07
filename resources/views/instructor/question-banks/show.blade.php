@@ -10,6 +10,7 @@
             <h1 class="h4 mb-0 mt-1">{{ $bank->title }} @if($bank->subject)<span class="badge bg-primary-subtle text-primary fs-6">{{ $bank->subject }}</span>@endif</h1>
         </div>
         <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#moodleImportModal"><i class="fa-solid fa-graduation-cap me-1"></i>Import Moodle XML / GIFT</button>
             <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#csvImportModal"><i class="fa-solid fa-file-csv me-1"></i>Import CSV</button>
             <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addQuestionModal"><i class="fa-solid fa-plus me-1"></i>Add Question</button>
         </div>
@@ -168,6 +169,41 @@
             <div class="modal-footer py-2">
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="submit" class="btn btn-sm btn-primary"><i class="fa-solid fa-upload me-1"></i>Import CSV</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="moodleImportModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="POST" action="{{ route('instructor.question-banks.import-moodle', $bank) }}" enctype="multipart/form-data" class="modal-content">
+            @csrf
+            <div class="modal-header py-2">
+                <h5 class="modal-title h6">Import from Moodle XML or GIFT</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-2">Upload a Moodle Question Bank export (<code>.xml</code>, <code>.gift</code>, or <code>.txt</code>) or paste GIFT/XML directly below.</p>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Format</label>
+                    <select name="format" class="form-select form-select-sm">
+                        <option value="auto" selected>Auto-detect (XML or GIFT)</option>
+                        <option value="xml">Moodle XML (&lt;quiz&gt;)</option>
+                        <option value="gift">Moodle GIFT</option>
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Upload File</label>
+                    <input type="file" name="moodle_file" class="form-control form-control-sm" accept=".xml,.txt,.gift">
+                </div>
+                <div>
+                    <label class="form-label small fw-semibold">Or Paste Moodle XML / GIFT Content</label>
+                    <textarea name="moodle_content" class="form-control form-control-sm" rows="4" placeholder="::Q1:: Capital of Tanzania? {=Dodoma ~Dar es Salaam}"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-sm btn-primary"><i class="fa-solid fa-upload me-1"></i>Import Moodle Questions</button>
             </div>
         </form>
     </div>

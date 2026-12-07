@@ -103,7 +103,12 @@
                         <td>{{ $cls->course?->title ?? '-' }}</td>
                         <td>{{ $cls->venue?->name ?? '-' }}</td>
                         <td>{{ $cls->instructor?->name ?? '-' }}</td>
-                        <td>{{ $cls->schedule_days ?? '-' }} ({{ $cls->start_time ?? '-' }})</td>
+                        @php
+                            $scheduleDaysLabel = is_array($cls->schedule_days)
+                                ? implode(', ', array_filter($cls->schedule_days))
+                                : (string) ($cls->schedule_days ?? '');
+                        @endphp
+                        <td>{{ $scheduleDaysLabel !== '' ? $scheduleDaysLabel : '-' }} ({{ $cls->start_time ?? '-' }})</td>
                         <td><span class="badge badge-light text-capitalize">{{ $cls->session ?? 'Day' }}</span></td>
                     </tr>
                 @empty

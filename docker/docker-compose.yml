@@ -113,7 +113,7 @@ services:
   out-moodle:
     image: ${OUT_MOODLE_IMAGE:-ghcr.io/wolinet-renatus/out-moodle:latest}
     build:
-      context: ../../out-moodle
+      context: ../services/out-moodle
       dockerfile: Dockerfile.out
     container_name: out-moodle
     restart: unless-stopped
@@ -159,7 +159,7 @@ services:
   out-rustfs:
     image: ${OUT_RUSTFS_IMAGE:-ghcr.io/wolinet-renatus/out-rustfs:latest}
     build:
-      context: ../../out-rustfs
+      context: ../services/out-rustfs
       dockerfile: Dockerfile.out
     container_name: out-rustfs
     restart: unless-stopped

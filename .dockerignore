@@ -5,6 +5,7 @@
 docker/.env.docker
 node_modules
 vendor
+services
 storage/app/backups/*
 storage/app/private/*
 storage/app/tmp/*

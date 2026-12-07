@@ -22,6 +22,8 @@ class LessonProgress extends Model
         'is_completed',
         'completed_at',
         'progress_percentage',
+        'moodle_score',
+        'moodle_completed_at',
         'last_accessed_at',
     ];
 
@@ -29,6 +31,8 @@ class LessonProgress extends Model
         'is_completed' => 'boolean',
         'completed_at' => 'datetime',
         'last_accessed_at' => 'datetime',
+        'moodle_completed_at' => 'datetime',
+        'moodle_score' => 'decimal:2',
         'progress_percentage' => 'integer',
     ];
 

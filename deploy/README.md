@@ -79,17 +79,27 @@ bash deploy/deploy.sh --seed
 
 `LMSOUT` integrates **OUT-branded RustFS** (`out-rustfs`), **OUT-branded Moodle** (`out-moodle`), and **LMSOUT Laravel 13 + FFmpeg HLS** (`lmsout-app`, `lmsout-worker`, `out-edge`) over the isolated `out-bridge` (`172.28.0.0/16`) Docker network:
 
-1. **Repositories & GHCR Packages**:
-   - `wolinet-renatus/lmsout` → `ghcr.io/wolinet-renatus/lmsout-app:latest`, `ghcr.io/wolinet-renatus/lmsout-web:latest` (`.github/workflows/docker-publish.yml`)
-   - `wolinet-renatus/out-rustfs` → `ghcr.io/wolinet-renatus/out-rustfs:latest` (`Dockerfile.out`)
-   - `wolinet-renatus/out-moodle` → `ghcr.io/wolinet-renatus/out-moodle:latest` (`Dockerfile.out`)
-2. **Launch Unified Bridge Stack**:
+1. **Unified Monorepo & GHCR Packages (`wolinet-renatus/lmsout`)**:
+   - All five stack images are built and published from this single repository via `.github/workflows/docker-publish.yml`:
+     - `ghcr.io/wolinet-renatus/lmsout-app:latest` (`docker/lmsout/Dockerfile`)
+     - `ghcr.io/wolinet-renatus/lmsout-web:latest` (`docker/nginx/Dockerfile`)
+     - `ghcr.io/wolinet-renatus/out-db:latest` (`docker/db/Dockerfile`)
+     - `ghcr.io/wolinet-renatus/out-moodle:latest` (`services/out-moodle/Dockerfile.out`)
+     - `ghcr.io/wolinet-renatus/out-rustfs:latest` (`services/out-rustfs/Dockerfile.out`)
+2. **Launch or Build Unified Bridge Stack**:
    ```bash
-   cd docker
-   cp .env.docker.example .env.docker
-   # Edit .env.docker with strong APP_KEY, DB passwords, RUSTFS keys, and MOODLE_SHARED_SECRET
-   docker compose pull
-   docker compose up -d
+   # Pull prebuilt GHCR images and boot stack
+   bash deploy/docker-deploy.sh --pull --seed
+
+   # Or build all 5 unified stack images directly from source inside lmsout/
+   bash deploy/docker-deploy.sh --build --seed
    ```
+   - Alternatively run Compose manually inside `docker/`:
+     ```bash
+     cd docker
+     cp .env.docker.example .env.docker
+     # Edit .env.docker with strong APP_KEY, DB passwords, RUSTFS keys, and MOODLE_SHARED_SECRET
+     docker compose --env-file .env.docker up -d
+     ```
    - `out-edge` routes `lmsout` web/API, Moodle (`moodle.lmsout.wolinet.com`), RustFS (`vault.lmsout.wolinet.com`), and internal `X-Accel-Redirect` streams (`/_rustfs-internal/`).
    - `out-rustfs` automatically bootstraps private buckets `out-media-raw`, `out-media-hls`, `out-moodle-objects`, and versioned `out-backups`.

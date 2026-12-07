@@ -1,0 +1,52 @@
+# syntax=docker/dockerfile:1.7
+FROM php:8.3-fpm-bookworm
+
+LABEL org.opencontainers.image.title="OUT Moodle (OER, SCORM, H5P & LTI 1.3)" \
+      org.opencontainers.image.description="Open University of Tanzania (IEMT) branded Moodle runtime integrated with OUT RustFS and LMSOUT" \
+      org.opencontainers.image.vendor="Wolinet Technology (for The Open University of Tanzania — OUT)" \
+      org.opencontainers.image.authors="Renatus Bernardo <renatus@wolinet.com>" \
+      org.opencontainers.image.source="https://github.com/wolinet-renatus/lmsout" \
+      org.opencontainers.image.licenses="GPL-3.0-or-later"
+
+ARG TOOL_OBJECTFS_VERSION=v2026102101
+
+RUN set -eux; \
+    export DEBIAN_FRONTEND=noninteractive; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+      bash cron curl git default-mysql-client tzdata unzip \
+      libfreetype6-dev libicu-dev libjpeg62-turbo-dev libpng-dev libwebp-dev libzip-dev libxml2-dev libonig-dev; \
+    docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp; \
+    docker-php-ext-install -j"$(nproc)" exif gd intl mbstring mysqli opcache pdo_mysql soap sockets xml zip; \
+    pecl install redis; \
+    docker-php-ext-enable redis; \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /var/www/moodle
+
+COPY . .
+
+# Bundle pinned Catalyst tool_objectfs release for OUT RustFS S3 storage
+RUN git clone --depth=1 --branch "${TOOL_OBJECTFS_VERSION}" https://github.com/catalyst/moodle-tool_objectfs.git admin/tool/objectfs && \
+    rm -rf admin/tool/objectfs/.git
+
+# Bake immutable Docker config and runtime hardening
+COPY docker/config.docker.php /var/www/moodle/config.php
+COPY docker/php.ini /usr/local/etc/php/conf.d/99-out-moodle.ini
+COPY docker/entrypoint.sh /usr/local/bin/out-moodle-entrypoint.sh
+
+RUN chmod +x /usr/local/bin/out-moodle-entrypoint.sh && \
+    mkdir -p /var/www/moodledata && \
+    chown -R root:www-data /var/www/moodle && \
+    chmod -R a+rX,go-w /var/www/moodle && \
+    chown -R www-data:www-data /var/www/moodledata && \
+    printf '* * * * * www-data /usr/local/bin/php /var/www/moodle/admin/cli/cron.php >/dev/null 2>&1\n' > /etc/cron.d/out-moodle && \
+    chmod 0644 /etc/cron.d/out-moodle
+
+EXPOSE 9000
+
+HEALTHCHECK --interval=20s --timeout=5s --start-period=30s --retries=3 \
+    CMD php-fpm -t || exit 1
+
+ENTRYPOINT ["/usr/local/bin/out-moodle-entrypoint.sh"]
+CMD ["php-fpm", "-F"]

@@ -652,6 +652,15 @@ class StudentCourseController extends Controller
                 : ($lesson->moodle_launch_url ?: $lesson->getRawOriginal('video_url'));
             $videoData['moodle_launch_url'] = $launchUrl;
             $videoData['url'] = $launchUrl;
+            $videoData['moodle_course_id'] = $lesson->moodle_course_id;
+            $videoData['moodle_cmid'] = $lesson->moodle_cmid;
+            if ($user) {
+                $prog = \App\Models\LessonProgress::where('user_id', $user->id)
+                    ->where('lesson_id', $lesson->id)
+                    ->first();
+                $videoData['moodle_score'] = $prog?->moodle_score;
+                $videoData['moodle_completed_at'] = optional($prog?->moodle_completed_at)->toIso8601String();
+            }
         } elseif ($lesson->video_type === 'url' && $lesson->getRawOriginal('video_url')) {
             $rawUrl = $lesson->getRawOriginal('video_url');
             $videoData['url'] = $rawUrl;
@@ -669,6 +678,7 @@ class StudentCourseController extends Controller
         } elseif (in_array($lesson->video_type, ['upload', 'rustfs'], true) && $lesson->video_path) {
             $descriptor = app(\App\Services\RustFsMediaService::class)->getLessonPlaybackDescriptor($lesson);
             $videoData['is_hls'] = $descriptor['is_hls'];
+            $videoData['hls_renditions'] = $descriptor['hls_renditions'] ?? ($lesson->hls_renditions ?? []);
             $videoData['mime_type'] = $descriptor['mime_type'] ?: 'video/mp4';
             $videoData['url'] = $descriptor['url'] ?: (url('api/video/stream') . '?path=' . urlencode(ltrim($lesson->video_path, '/')));
         }

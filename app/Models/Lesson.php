@@ -29,6 +29,8 @@ class Lesson extends Model
         'hls_manifest_path',
         'hls_status',
         'hls_error',
+        'hls_renditions',
+        'hls_transcoded_at',
         'moodle_course_id',
         'moodle_cmid',
         'moodle_launch_url',
@@ -54,6 +56,8 @@ class Lesson extends Model
         'live_class_id' => 'integer',
         'moodle_course_id' => 'integer',
         'moodle_cmid'   => 'integer',
+        'hls_renditions' => 'array',
+        'hls_transcoded_at' => 'datetime',
         'order'         => 'integer',
     ];
 

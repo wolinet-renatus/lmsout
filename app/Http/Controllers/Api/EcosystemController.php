@@ -1,10 +1,20 @@
 <?php
 
+/**
+ * OUT LMS — Unified Ecosystem API Controller (RustFS HLS, Moodle SSO & Health).
+ *
+ * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
+ * @author    Renatus Bernardo
+ * @license   Wolinet Licence
+ */
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\TranscodeLessonVideoToHlsJob;
 use App\Models\Enrollment;
 use App\Models\Lesson;
+use App\Models\User;
 use App\Services\MoodleBridgeService;
 use App\Services\RustFsMediaService;
 use Illuminate\Http\JsonResponse;
@@ -13,8 +23,9 @@ use Illuminate\Http\Request;
 /**
  * OUT Sovereign Ecosystem API Controller (OUT RustFS Vault + OUT Moodle OER/LTI Bridge).
  *
- * Exposes internal health verification, Moodle OER/activity browser endpoints
- * for Course Builder, and signed Moodle SSO launch endpoints for learners.
+ * Exposes internal health verification, signed HLS streaming metadata,
+ * HLS transcode status/re-queueing, Moodle OER/activity browser endpoints,
+ * signed Moodle SSO launch, and completion write-back hooks.
  *
  * @author Renatus Bernardo
  */
@@ -41,6 +52,7 @@ class EcosystemController extends Controller
             'rustfs' => [
                 'enabled' => $rustfsCfg['enabled'],
                 'endpoint' => $rustfsCfg['endpoint'],
+                'auto_transcode_hls' => $rustfsCfg['auto_transcode_hls'],
                 'buckets' => [
                     'media' => $rustfsCfg['media_bucket'],
                     'hls' => $rustfsCfg['hls_bucket'],
@@ -52,6 +64,97 @@ class EcosystemController extends Controller
                 'enabled' => $moodleCfg['enabled'],
                 'wwwroot' => $moodleCfg['wwwroot'],
             ],
+            'scheduler' => [
+                'installment_reminders' => 'daily 08:00',
+                'certificate_ready_alerts' => 'hourly',
+                'vault_backup_sync' => 'daily 02:30',
+            ],
+        ]);
+    }
+
+    /**
+     * Return signed adaptive HLS or sovereign MP4 streaming metadata for an enrolled student.
+     */
+    public function streamMeta(Request $request, int $courseId, int $lessonId): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
+        }
+
+        $lesson = Lesson::with('topic')->findOrFail($lessonId);
+        if ((int) ($lesson->topic->course_id ?? 0) !== $courseId) {
+            return response()->json(['success' => false, 'message' => 'Lesson does not belong to this course.'], 403);
+        }
+
+        if (! $this->userCanAccessCourse($user, $courseId)) {
+            return response()->json(['success' => false, 'message' => 'Enrollment required to stream this lesson.'], 403);
+        }
+
+        $descriptor = $this->rustFs->getLessonPlaybackDescriptor($lesson);
+
+        return response()->json([
+            'success' => true,
+            'lesson_id' => $lesson->id,
+            'video_type' => $lesson->video_type,
+            'stream' => $descriptor,
+        ]);
+    }
+
+    /**
+     * Inspect live HLS transcode status for a lesson (Instructor/Admin).
+     */
+    public function hlsStatus(Request $request, Lesson $lesson): JsonResponse
+    {
+        $user = $request->user();
+        $lesson->loadMissing('topic.course');
+        $courseInstructorId = (int) ($lesson->topic?->course?->instructor_id ?? 0);
+
+        if (! $user || (! $user->isAdmin() && (int) $user->id !== $courseInstructorId)) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        }
+
+        return response()->json([
+            'success' => true,
+            'lesson_id' => $lesson->id,
+            'storage_disk' => $lesson->storage_disk,
+            'hls_status' => $lesson->hls_status,
+            'hls_manifest_path' => $lesson->hls_manifest_path,
+            'hls_renditions' => $lesson->hls_renditions ?? [],
+            'hls_transcoded_at' => optional($lesson->hls_transcoded_at)->toIso8601String(),
+            'hls_error' => $lesson->hls_error,
+        ]);
+    }
+
+    /**
+     * Re-queue adaptive HLS transcoding to OUT RustFS (Instructor/Admin).
+     */
+    public function retranscodeLesson(Request $request, Lesson $lesson): JsonResponse
+    {
+        $user = $request->user();
+        $lesson->loadMissing('topic.course');
+        $courseInstructorId = (int) ($lesson->topic?->course?->instructor_id ?? 0);
+
+        if (! $user || (! $user->isAdmin() && (int) $user->id !== $courseInstructorId)) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        }
+
+        if (! $lesson->video_path) {
+            return response()->json(['success' => false, 'message' => 'Lesson has no uploaded sovereign video file.'], 422);
+        }
+
+        $lesson->update([
+            'hls_status' => 'pending',
+            'hls_error' => null,
+        ]);
+
+        TranscodeLessonVideoToHlsJob::dispatch($lesson->id);
+
+        return response()->json([
+            'success' => true,
+            'lesson_id' => $lesson->id,
+            'hls_status' => 'pending',
+            'message' => 'Adaptive HLS transcoding (360p/480p/720p) queued cleanly.',
         ]);
     }
 
@@ -113,15 +216,7 @@ class EcosystemController extends Controller
             return response()->json(['success' => false, 'message' => 'Lesson does not belong to this course.'], 403);
         }
 
-        $isAuthorized = $user->isAdmin() || $user->isInstructor();
-        if (! $isAuthorized) {
-            $isAuthorized = Enrollment::where('user_id', $user->id)
-                ->where('course_id', $courseId)
-                ->whereIn('status', ['approved', 'completed'])
-                ->exists();
-        }
-
-        if (! $isAuthorized) {
+        if (! $this->userCanAccessCourse($user, $courseId)) {
             return response()->json(['success' => false, 'message' => 'Enrollment required to launch Moodle activity.'], 403);
         }
 
@@ -131,5 +226,104 @@ class EcosystemController extends Controller
             'moodle_course_id' => $lesson->moodle_course_id,
             'moodle_cmid' => $lesson->moodle_cmid,
         ]);
+    }
+
+    /**
+     * Record/sync Moodle SCORM/H5P/OER lab completion from Student Player or Mobile API.
+     */
+    public function syncMoodleCompletion(Request $request, int $courseId, int $lessonId): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
+        }
+
+        $lesson = Lesson::with('topic')->findOrFail($lessonId);
+        if ((int) ($lesson->topic->course_id ?? 0) !== $courseId) {
+            return response()->json(['success' => false, 'message' => 'Lesson does not belong to this course.'], 403);
+        }
+
+        if (! $this->userCanAccessCourse($user, $courseId)) {
+            return response()->json(['success' => false, 'message' => 'Enrollment required.'], 403);
+        }
+
+        $data = $request->validate([
+            'score' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'completed' => ['nullable', 'boolean'],
+        ]);
+
+        $progress = $this->moodle->recordMoodleCompletion(
+            $user,
+            $lesson,
+            isset($data['score']) ? (float) $data['score'] : null,
+            (bool) ($data['completed'] ?? true)
+        );
+
+        return response()->json([
+            'success' => true,
+            'lesson_id' => $lesson->id,
+            'is_completed' => $progress->is_completed,
+            'moodle_score' => $progress->moodle_score,
+            'moodle_completed_at' => optional($progress->moodle_completed_at)->toIso8601String(),
+        ]);
+    }
+
+    /**
+     * Signed webhook called by OUT Moodle to push H5P/SCORM/Quiz grades back to LMSOUT.
+     */
+    public function moodleCompletionWebhook(Request $request): JsonResponse
+    {
+        $rawBody = (string) $request->getContent();
+        $signature = (string) ($request->header('X-OUT-Moodle-Signature') ?: $request->input('signature', ''));
+
+        if (! $this->moodle->verifyCompletionWebhookSignature($rawBody, $signature)) {
+            return response()->json(['success' => false, 'message' => 'Invalid webhook signature.'], 403);
+        }
+
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+            'moodle_course_id' => ['required', 'integer', 'min:1'],
+            'moodle_cmid' => ['nullable', 'integer', 'min:1'],
+            'score' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'completed' => ['nullable', 'boolean'],
+        ]);
+
+        $user = User::where('email', $data['email'])->first();
+        if (! $user) {
+            return response()->json(['success' => false, 'message' => 'Learner email not found in LMSOUT.'], 404);
+        }
+
+        $lessons = Lesson::where('video_type', 'moodle')
+            ->where('moodle_course_id', (int) $data['moodle_course_id'])
+            ->when(! empty($data['moodle_cmid']), fn ($q) => $q->where('moodle_cmid', (int) $data['moodle_cmid']))
+            ->get();
+
+        $updated = 0;
+        foreach ($lessons as $lesson) {
+            $this->moodle->recordMoodleCompletion(
+                $user,
+                $lesson,
+                isset($data['score']) ? (float) $data['score'] : null,
+                (bool) ($data['completed'] ?? true)
+            );
+            $updated++;
+        }
+
+        return response()->json([
+            'success' => true,
+            'updated_lessons' => $updated,
+        ]);
+    }
+
+    private function userCanAccessCourse(User $user, int $courseId): bool
+    {
+        if ($user->isAdmin() || $user->isInstructor()) {
+            return true;
+        }
+
+        return Enrollment::where('user_id', $user->id)
+            ->where('course_id', $courseId)
+            ->whereIn('status', ['approved', 'completed'])
+            ->exists();
     }
 }

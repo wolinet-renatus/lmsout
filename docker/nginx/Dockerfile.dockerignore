@@ -1,0 +1,16 @@
+.git
+.github
+.env
+.env.*
+docker/.env.docker
+node_modules
+vendor
+services/out-rustfs
+storage/app/backups/*
+storage/app/private/*
+storage/app/tmp/*
+storage/logs/*
+tests
+*.md
+*.docx
+*.pdf

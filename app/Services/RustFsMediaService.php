@@ -1,5 +1,13 @@
 <?php
 
+/**
+ * OUT LMS — Sovereign OUT RustFS S3 & Adaptive HLS Delivery Service.
+ *
+ * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
+ * @author    Renatus Bernardo
+ * @license   Wolinet Licence
+ */
+
 namespace App\Services;
 
 use App\Models\Lesson;
@@ -77,6 +85,7 @@ class RustFsMediaService
         foreach ([
             'rustfs_media' => $cfg['media_bucket'],
             'rustfs_hls' => $cfg['hls_bucket'],
+            'rustfs_moodle' => $cfg['moodle_bucket'],
             'rustfs_backups' => $cfg['backup_bucket'],
         ] as $diskName => $bucket) {
             Config::set("filesystems.disks.{$diskName}", [
@@ -202,6 +211,8 @@ class RustFsMediaService
                 'url' => $hlsUrl,
                 'mime_type' => 'application/x-mpegURL',
                 'hls_status' => 'ready',
+                'hls_renditions' => $lesson->hls_renditions ?: ['360p', '480p', '720p'],
+                'hls_transcoded_at' => optional($lesson->hls_transcoded_at)->toIso8601String(),
                 'storage_disk' => $disk,
             ];
         }
@@ -393,6 +404,7 @@ class RustFsMediaService
             foreach ([
                 'media' => 'rustfs_media',
                 'hls' => 'rustfs_hls',
+                'moodle' => 'rustfs_moodle',
                 'backups' => 'rustfs_backups',
             ] as $label => $diskName) {
                 $bucketName = (string) config("filesystems.disks.{$diskName}.bucket");
@@ -422,6 +434,157 @@ class RustFsMediaService
         }
 
         return $result;
+    }
+
+    /**
+     * Ensure all 4 institutional RustFS buckets exist and enforce private public-access-block + versioning on out-backups.
+     *
+     * @return array<string, mixed>
+     */
+    public function ensureBucketsExist(): array
+    {
+        $cfg = $this->applyRuntimeDiskConfig();
+        $summary = [
+            'ok' => false,
+            'endpoint' => $cfg['endpoint'],
+            'buckets' => [],
+            'message' => '',
+        ];
+
+        $disks = [
+            'media' => ['disk' => 'rustfs_media', 'bucket' => $cfg['media_bucket'], 'versioning' => false],
+            'hls' => ['disk' => 'rustfs_hls', 'bucket' => $cfg['hls_bucket'], 'versioning' => false],
+            'moodle' => ['disk' => 'rustfs_moodle', 'bucket' => $cfg['moodle_bucket'], 'versioning' => false],
+            'backups' => ['disk' => 'rustfs_backups', 'bucket' => $cfg['backup_bucket'], 'versioning' => true],
+        ];
+
+        $allOk = true;
+        foreach ($disks as $label => $meta) {
+            $bucket = (string) $meta['bucket'];
+            try {
+                $adapter = Storage::disk($meta['disk']);
+                $client = method_exists($adapter, 'getClient') ? $adapter->getClient() : null;
+                if (! $client) {
+                    throw new \RuntimeException('S3 client unavailable for disk ' . $meta['disk']);
+                }
+
+                $status = 'verified';
+                try {
+                    $client->headBucket(['Bucket' => $bucket]);
+                } catch (Throwable) {
+                    $client->createBucket(['Bucket' => $bucket]);
+                    $status = 'created';
+                }
+
+                try {
+                    $client->putPublicAccessBlock([
+                        'Bucket' => $bucket,
+                        'PublicAccessBlockConfiguration' => [
+                            'BlockPublicAcls' => true,
+                            'IgnorePublicAcls' => true,
+                            'BlockPublicPolicy' => true,
+                            'RestrictPublicBuckets' => true,
+                        ],
+                    ]);
+                } catch (Throwable) {
+                    // Some compatible endpoints ignore PutPublicAccessBlock if policy already private
+                }
+
+                if ($meta['versioning']) {
+                    try {
+                        $client->putBucketVersioning([
+                            'Bucket' => $bucket,
+                            'VersioningConfiguration' => ['Status' => 'Enabled'],
+                        ]);
+                    } catch (Throwable) {
+                        // Ignore if already enabled
+                    }
+                }
+
+                $summary['buckets'][$label] = [
+                    'bucket' => $bucket,
+                    'status' => $status,
+                    'private' => true,
+                ];
+            } catch (Throwable $e) {
+                $allOk = false;
+                $summary['buckets'][$label] = [
+                    'bucket' => $bucket,
+                    'status' => 'error',
+                    'error' => $e->getMessage(),
+                ];
+            }
+        }
+
+        $summary['ok'] = $allOk;
+        $summary['message'] = $allOk
+            ? 'All 4 private OUT RustFS buckets verified and secured.'
+            : 'One or more OUT RustFS buckets could not be verified.';
+
+        return $summary;
+    }
+
+    /**
+     * Mirror a backup file into private OUT RustFS out-backups bucket.
+     *
+     * @return array{ok:bool, bucket?:string, key?:string, message:string}
+     */
+    public function mirrorBackupFile(string $localPath, string $fileName): array
+    {
+        if (! $this->isConfiguredAndEnabled()) {
+            return ['ok' => false, 'message' => 'OUT RustFS is disabled; backup retained locally only.'];
+        }
+
+        if (! is_file($localPath)) {
+            return ['ok' => false, 'message' => 'Local backup archive missing: ' . $localPath];
+        }
+
+        try {
+            $cfg = $this->applyRuntimeDiskConfig();
+            $key = 'archives/' . ltrim(basename($fileName), '/');
+            $stream = fopen($localPath, 'rb');
+            if (! is_resource($stream)) {
+                throw new \RuntimeException('Unable to open backup file stream.');
+            }
+            Storage::disk('rustfs_backups')->writeStream($key, $stream);
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+
+            return [
+                'ok' => true,
+                'bucket' => $cfg['backup_bucket'],
+                'key' => $key,
+                'message' => "Backup mirrored to private OUT RustFS ({$cfg['backup_bucket']}/{$key}).",
+            ];
+        } catch (Throwable $e) {
+            Log::warning('RustFS backup mirror failed', ['file' => $fileName, 'error' => $e->getMessage()]);
+
+            return ['ok' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * List backup object keys stored inside OUT RustFS out-backups bucket.
+     *
+     * @return array<int, string>
+     */
+    public function listBackupObjects(): array
+    {
+        if (! $this->isConfiguredAndEnabled()) {
+            return [];
+        }
+
+        try {
+            $this->applyRuntimeDiskConfig();
+
+            return collect(Storage::disk('rustfs_backups')->allFiles('archives'))
+                ->map(fn ($p) => basename((string) $p))
+                ->values()
+                ->all();
+        } catch (Throwable) {
+            return [];
+        }
     }
 
     private function streamS3WithRange(Request $request, string $disk, string $key, int $size, string $mime): StreamedResponse

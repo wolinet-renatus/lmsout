@@ -97,6 +97,7 @@ Route::middleware(['auth', 'role:instructor'])->prefix('instructor')->name('inst
     Route::get('/question-banks/{questionBank}', [QuestionBankController::class, 'show'])->name('question-banks.show');
     Route::post('/question-banks/{questionBank}/items', [QuestionBankController::class, 'storeItem'])->name('question-banks.items.store');
     Route::post('/question-banks/{questionBank}/import-csv', [QuestionBankController::class, 'importCsv'])->name('question-banks.import-csv');
+    Route::post('/question-banks/{questionBank}/import-moodle', [QuestionBankController::class, 'importMoodle'])->name('question-banks.import-moodle');
     Route::get('/question-banks/{questionBank}/random-paper', [QuestionBankController::class, 'randomPaper'])->name('question-banks.random-paper');
     Route::delete('/question-banks/{questionBank}/items/{item}', [QuestionBankController::class, 'destroyItem'])->name('question-banks.items.destroy');
     Route::delete('/question-banks/{questionBank}', [QuestionBankController::class, 'destroy'])->name('question-banks.destroy');
@@ -114,6 +115,8 @@ Route::middleware(['auth', 'role:instructor'])->prefix('instructor')->name('inst
     Route::post('/courses/import-youtube-playlist', [CourseBuilderController::class, 'importYoutubePlaylist'])->name('courses.import-youtube-playlist');
     Route::get('/courses/moodle-courses', [\App\Http\Controllers\Api\EcosystemController::class, 'moodleCourses'])->name('courses.moodle-courses');
     Route::get('/courses/moodle-courses/{courseId}/contents', [\App\Http\Controllers\Api\EcosystemController::class, 'moodleCourseContents'])->name('courses.moodle-contents');
+    Route::get('/courses/lessons/{lesson}/hls-status', [\App\Http\Controllers\Api\EcosystemController::class, 'hlsStatus'])->name('courses.lessons.hls-status');
+    Route::post('/courses/lessons/{lesson}/retranscode', [\App\Http\Controllers\Api\EcosystemController::class, 'retranscodeLesson'])->name('courses.lessons.retranscode');
 
     // Course edit routes
     Route::get('/courses/{id}/edit', [CourseBuilderController::class, 'edit'])->name('courses.edit');

@@ -1,0 +1,14 @@
+.git
+.github
+.agents
+.claude
+.gemini
+.vscode
+.docker/compat/data
+.docker/compat/kms
+docs
+helm
+target
+target/compat
+testdata
+rust-toolchain.toml
