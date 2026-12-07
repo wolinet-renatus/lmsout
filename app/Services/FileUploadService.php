@@ -171,6 +171,29 @@ class FileUploadService
     }
 
     /**
+     * Upload a lesson video to OUT RustFS sovereign object storage (or local fallback).
+     *
+     * @return array{disk:string,path:string}
+     */
+    public function uploadSovereignLessonVideo(UploadedFile $file, string $directory = 'courses/videos/lessons'): array
+    {
+        $allowedTypes = ['video/mp4', 'video/avi', 'video/quicktime', 'video/webm', 'video/x-msvideo', 'video/x-matroska'];
+        $allowedExtensions = ['mp4', 'avi', 'mov', 'webm', 'mkv'];
+
+        if (! in_array($file->getMimeType(), $allowedTypes, true) &&
+            ! in_array(strtolower((string) $file->getClientOriginalExtension()), $allowedExtensions, true)) {
+            throw new \Exception('Invalid video type. Allowed types: MP4, AVI, MOV, WEBM, MKV');
+        }
+
+        $maxSize = 512 * 1024 * 1024;
+        if ($file->getSize() > $maxSize) {
+            throw new \Exception('Video size must be less than 512MB');
+        }
+
+        return app(RustFsMediaService::class)->storeRawVideo($file, $directory);
+    }
+
+    /**
      * Upload assignment file
      */
     public function uploadAssignmentFile(UploadedFile $file): array

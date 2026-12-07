@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\HomeController;
 use App\Http\Controllers\Api\CourseController;
+use App\Http\Controllers\Api\EcosystemController;
 use App\Http\Controllers\Api\FileController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\InstructorController;
@@ -57,6 +58,9 @@ Route::get('/courses/{id}', [CourseController::class, 'show']);
 Route::get('/bundles', [BundleController::class, 'index']);
 Route::get('/bundles/{id}', [BundleController::class, 'show']);
 Route::get('/video/stream', [FileController::class, 'stream']);
+Route::get('/video/stream/signed/{lesson}', [FileController::class, 'streamSigned'])->name('api.video.stream.signed')->middleware('signed');
+Route::get('/video/hls/{lesson}/{asset}', [FileController::class, 'streamHls'])->name('api.video.hls')->middleware('signed')->where('asset', '.*');
+Route::get('/ecosystem/health', [EcosystemController::class, 'health']);
 Route::get('/instructors', [InstructorController::class, 'index']);
 Route::get('/instructors/{id}', [InstructorController::class, 'show']);
 Route::get('/certificates/download/signed/{id}', [CertificateController::class, 'downloadSigned'])->name('api.certificates.download.signed')->middleware('signed');
@@ -122,6 +126,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('/user/courses/{course}/learn', [StudentCourseController::class, 'show']);
     // ...
     Route::get('/user/courses/{course}/lessons/{lesson}', [StudentCourseController::class, 'loadLesson']);
+    Route::get('/user/courses/{course}/lessons/{lesson}/moodle-launch', [EcosystemController::class, 'moodleLaunch']);
     Route::post('/user/courses/{course}/lessons/{lesson}/complete', [StudentCourseController::class, 'markLessonComplete']);
 
     // Quiz & Assignment Routes
@@ -226,6 +231,8 @@ Route::prefix('instructor')->group(function () {
 
         Route::get('/courses', [\App\Http\Controllers\Api\Instructor\CourseController::class, 'index']);
         Route::get('/courses/{id}', [\App\Http\Controllers\Api\Instructor\CourseController::class, 'show']);
+        Route::get('/ecosystem/moodle-courses', [EcosystemController::class, 'moodleCourses']);
+        Route::get('/ecosystem/moodle-courses/{courseId}/contents', [EcosystemController::class, 'moodleCourseContents']);
         
         Route::get('/bundles', [\App\Http\Controllers\Api\Instructor\BundleController::class, 'index']);
         Route::get('/bundles/{id}', [\App\Http\Controllers\Api\Instructor\BundleController::class, 'show']);

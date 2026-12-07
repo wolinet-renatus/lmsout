@@ -1,0 +1,258 @@
+services:
+  out-edge:
+    image: ${LMSOUT_WEB_IMAGE:-ghcr.io/wolinet-renatus/lmsout-web:latest}
+    build:
+      context: ..
+      dockerfile: docker/nginx/Dockerfile
+    container_name: out-edge
+    restart: unless-stopped
+    ports:
+      - "${OUT_HTTP_PORT:-8080}:80"
+    volumes:
+      - lmsout_public_storage:/var/www/html/public/storage:ro
+    depends_on:
+      lmsout-app:
+        condition: service_healthy
+      out-rustfs:
+        condition: service_healthy
+    networks:
+      out-bridge:
+        aliases:
+          - edge
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+
+  lmsout-app:
+    image: ${LMSOUT_APP_IMAGE:-ghcr.io/wolinet-renatus/lmsout-app:latest}
+    build:
+      context: ..
+      dockerfile: docker/lmsout/Dockerfile
+    container_name: lmsout-app
+    restart: unless-stopped
+    env_file:
+      - path: ${LMSOUT_DOCKER_ENV:-.env.docker.example}
+        required: true
+      - path: .env.docker
+        required: false
+    environment:
+      LMSOUT_RUN_MIGRATIONS: "true"
+      DB_HOST: out-db
+      DB_PORT: "3306"
+      REDIS_HOST: out-redis
+      REDIS_PORT: "6379"
+      FILESYSTEM_DISK: ${FILESYSTEM_DISK:-rustfs_media}
+      RUSTFS_ENDPOINT: http://out-rustfs:9000
+      MOODLE_INTERNAL_URL: http://out-edge
+    volumes:
+      - lmsout_storage:/var/www/html/storage/app
+      - lmsout_public_storage:/var/www/html/storage/app/public
+    depends_on:
+      out-db:
+        condition: service_healthy
+      out-redis:
+        condition: service_healthy
+      out-rustfs:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php-fpm -t || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      out-bridge:
+        aliases:
+          - lmsout
+
+  lmsout-worker:
+    image: ${LMSOUT_APP_IMAGE:-ghcr.io/wolinet-renatus/lmsout-app:latest}
+    build:
+      context: ..
+      dockerfile: docker/lmsout/Dockerfile
+    container_name: lmsout-worker
+    restart: unless-stopped
+    command: ["/usr/bin/supervisord", "-c", "/etc/supervisord.conf"]
+    env_file:
+      - path: ${LMSOUT_DOCKER_ENV:-.env.docker.example}
+        required: true
+      - path: .env.docker
+        required: false
+    environment:
+      LMSOUT_RUN_MIGRATIONS: "false"
+      DB_HOST: out-db
+      DB_PORT: "3306"
+      REDIS_HOST: out-redis
+      REDIS_PORT: "6379"
+      FILESYSTEM_DISK: ${FILESYSTEM_DISK:-rustfs_media}
+      RUSTFS_ENDPOINT: http://out-rustfs:9000
+      MOODLE_INTERNAL_URL: http://out-edge
+    volumes:
+      - lmsout_storage:/var/www/html/storage/app
+      - lmsout_public_storage:/var/www/html/storage/app/public
+    depends_on:
+      out-db:
+        condition: service_healthy
+      out-redis:
+        condition: service_healthy
+      out-rustfs:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php-fpm -t || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      out-bridge:
+        aliases:
+          - worker
+
+  out-moodle:
+    image: ${OUT_MOODLE_IMAGE:-ghcr.io/wolinet-renatus/out-moodle:latest}
+    build:
+      context: ../../out-moodle
+      dockerfile: Dockerfile.out
+    container_name: out-moodle
+    restart: unless-stopped
+    environment:
+      MOODLE_WWWROOT: ${MOODLE_WWWROOT:-http://moodle.localhost:8080}
+      MOODLE_DBTYPE: mariadb
+      MOODLE_DBHOST: out-db
+      MOODLE_DBPORT: "3306"
+      MOODLE_DBNAME: ${MOODLE_DBNAME:-moodle_db}
+      MOODLE_DBUSER: ${MOODLE_DBUSER:-moodle_user}
+      MOODLE_DBPASS: ${MOODLE_DBPASS:-moodle_secret_change_me}
+      MOODLE_REDIS_HOST: out-redis
+      MOODLE_REDIS_PORT: "6379"
+      MOODLE_RUSTFS_ENDPOINT: http://out-rustfs:9000
+      MOODLE_RUSTFS_BUCKET: ${RUSTFS_MOODLE_BUCKET:-out-moodle-objects}
+      MOODLE_RUSTFS_KEY: ${RUSTFS_ACCESS_KEY:-outvaultadmin}
+      MOODLE_RUSTFS_SECRET: ${RUSTFS_SECRET_KEY:-OutVaultSovereign2026!}
+      MOODLE_ADMIN_USER: ${MOODLE_ADMIN_USER:-outadmin}
+      MOODLE_ADMIN_PASS: ${MOODLE_ADMIN_PASS:-OutMoodleAdmin2026!}
+      MOODLE_ADMIN_EMAIL: ${MOODLE_ADMIN_EMAIL:-iemt@out.ac.tz}
+      MOODLE_SITE_FULLNAME: "OUT Open Educational Resources & Virtual Labs"
+      MOODLE_SITE_SHORTNAME: "OUT-OER"
+    volumes:
+      - moodle_data:/var/www/moodledata
+    depends_on:
+      out-db:
+        condition: service_healthy
+      out-redis:
+        condition: service_healthy
+      out-rustfs:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php-fpm -t || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      out-bridge:
+        aliases:
+          - moodle
+
+  out-rustfs:
+    image: ${OUT_RUSTFS_IMAGE:-ghcr.io/wolinet-renatus/out-rustfs:latest}
+    build:
+      context: ../../out-rustfs
+      dockerfile: Dockerfile.out
+    container_name: out-rustfs
+    restart: unless-stopped
+    ports:
+      - "${RUSTFS_API_PORT:-9000}:9000"
+      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"
+    environment:
+      RUSTFS_VOLUMES: "/data"
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_REGION: ${RUSTFS_REGION:-af-east-tz-1}
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-outvaultadmin}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-OutVaultSovereign2026!}
+      RUSTFS_BOOTSTRAP_ENDPOINT: "http://127.0.0.1:9000"
+      RUSTFS_OUTBOUND_ALLOW_ORIGINS: "http://lmsout-app:9000,http://lmsout-worker:9000,http://out-edge,http://out-moodle:9000"
+      RUSTFS_CORS_ALLOWED_ORIGINS: ${RUSTFS_CORS_ALLOWED_ORIGINS:-*}
+      RUSTFS_CONSOLE_CORS_ALLOWED_ORIGINS: ${RUSTFS_CONSOLE_CORS_ALLOWED_ORIGINS:-*}
+      RUST_LOG: warn
+    volumes:
+      - rustfs_data:/data
+      - rustfs_logs:/logs
+    networks:
+      out-bridge:
+        aliases:
+          - rustfs
+          - s3.out.internal
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  out-db:
+    image: ${OUT_DB_IMAGE:-ghcr.io/wolinet-renatus/out-db:latest}
+    build:
+      context: ..
+      dockerfile: docker/db/Dockerfile
+    container_name: out-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-OutDbRootSecret2026!}
+      MARIADB_DATABASE: ${DB_DATABASE:-lmsout_db}
+      MARIADB_USER: ${DB_USERNAME:-lmsout_user}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-lmsout_secret_change_me}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --max-connections=250
+      - --innodb-buffer-pool-size=512M
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    networks:
+      out-bridge:
+        aliases:
+          - db
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+
+  out-redis:
+    image: redis:7-alpine
+    container_name: out-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redis_data:/data
+    networks:
+      out-bridge:
+        aliases:
+          - redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+networks:
+  out-bridge:
+    name: out-bridge
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+
+volumes:
+  mariadb_data:
+  redis_data:
+  rustfs_data:
+  rustfs_logs:
+  moodle_data:
+  lmsout_storage:
+  lmsout_public_storage:

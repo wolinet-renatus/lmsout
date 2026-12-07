@@ -12,6 +12,8 @@
 /storage/logs/*.log
 /vendor
 .env
+.env.docker
+docker/.env.docker
 .env.backup
 .env.production
 .DS_Store

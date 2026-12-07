@@ -3,47 +3,63 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Lesson;
+use App\Services\RustFsMediaService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * File controller API Controller — handles public and authenticated Sanctum REST endpoints.
+ * Sovereign File & Adaptive HLS Streaming Controller.
+ *
+ * Handles local byte-range streaming as well as private OUT RustFS S3
+ * streaming and HLS `.m3u8` / `.ts` segment playback.
  *
  * @author Renatus Bernardo
  */
 class FileController extends Controller
 {
+    public function __construct(
+        private readonly RustFsMediaService $rustFs
+    ) {
+    }
+
     /**
-     * Stream a video file with byte-range support
+     * Stream a video file with byte-range support (legacy path or explicit disk).
      */
     public function stream(Request $request)
     {
-        $path = $request->query('path');
+        $path = (string) $request->query('path', '');
+        $disk = (string) $request->query('disk', 'public');
 
-        if (!$path) {
+        if ($path === '') {
             return response()->json(['error' => 'Path is required'], 400);
         }
 
-        // Clean path - remove storage prefix if present as we use Storage::path which might look in storage/app/public
-        $cleanPath = str_replace('storage/', '', $path);
-        if (str_starts_with($cleanPath, '/')) {
-            $cleanPath = substr($cleanPath, 1);
+        if (! in_array($disk, ['public', 'local', 'rustfs_media', 'rustfs_hls'], true)) {
+            return response()->json(['error' => 'Invalid storage disk'], 400);
         }
 
-        $fullPath = storage_path('app/public/' . $cleanPath);
+        return $this->rustFs->streamObject($request, $disk, $path);
+    }
 
-        if (!file_exists($fullPath)) {
-            // Try without public if it failed
-            $fullPath = storage_path('app/' . $cleanPath);
-            if (!file_exists($fullPath)) {
-                return response()->json(['error' => 'File not found at ' . $fullPath], 404);
-            }
+    /**
+     * Signed sovereign video stream for a specific Lesson (MP4/raw fallback or RustFS direct).
+     */
+    public function streamSigned(Request $request, Lesson $lesson)
+    {
+        if (! $lesson->video_path) {
+            return response()->json(['error' => 'No sovereign video file attached to this lesson.'], 404);
         }
 
-        $response = new BinaryFileResponse($fullPath);
+        $disk = $lesson->storage_disk ?: 'public';
 
-        // This helps with iOS byte-range requests
-        return $response;
+        return $this->rustFs->streamObject($request, $disk, $lesson->video_path);
+    }
+
+    /**
+     * Serve adaptive HLS master/variant playlists (.m3u8) and segments (.ts) from OUT RustFS.
+     */
+    public function streamHls(Request $request, Lesson $lesson, string $asset)
+    {
+        return $this->rustFs->serveHlsAsset($lesson, $asset);
     }
 }

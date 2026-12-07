@@ -159,6 +159,13 @@ class SettingsController extends Controller
                 'route' => route('admin.settings.cron_setup'),
                 'badge' => 'New',
             ],
+            [
+                'title' => 'Sovereign Vault & Moodle',
+                'description' => 'Configure OUT RustFS S3 media buckets, FFmpeg HLS transcoding, and OUT Moodle OER/SSO bridge.',
+                'icon' => 'fas fa-database',
+                'route' => route('admin.settings.ecosystem'),
+                'badge' => 'v3.0',
+            ],
         ];
 
         return view('admin.settings.index', compact('settingsSections'));
@@ -1028,5 +1035,100 @@ class SettingsController extends Controller
 
         ToastMagic::success('VAT, Tax & GST settings updated successfully.');
         return back();
+    }
+
+    /**
+     * Display OUT RustFS Object Vault & OUT Moodle Bridge settings.
+     */
+    public function ecosystem(\App\Services\RustFsMediaService $rustFs, \App\Services\MoodleBridgeService $moodle)
+    {
+        $rustfsSettings = $rustFs->getConfig();
+        $moodleSettings = $moodle->getConfig();
+
+        return view('admin.settings.ecosystem', compact('rustfsSettings', 'moodleSettings'));
+    }
+
+    /**
+     * Update OUT RustFS Object Vault & OUT Moodle Bridge settings.
+     */
+    public function updateEcosystem(Request $request)
+    {
+        $data = $request->validate([
+            'rustfs_enabled' => ['nullable', 'in:0,1,true,false,on,off'],
+            'rustfs_endpoint' => ['required', 'url', 'max:255'],
+            'rustfs_public_url' => ['nullable', 'url', 'max:255'],
+            'rustfs_console_url' => ['nullable', 'url', 'max:255'],
+            'rustfs_region' => ['required', 'string', 'max:64'],
+            'rustfs_access_key' => ['nullable', 'string', 'max:191'],
+            'rustfs_secret_key' => ['nullable', 'string', 'max:191'],
+            'rustfs_media_bucket' => ['required', 'string', 'max:100'],
+            'rustfs_hls_bucket' => ['required', 'string', 'max:100'],
+            'rustfs_moodle_bucket' => ['required', 'string', 'max:100'],
+            'rustfs_backup_bucket' => ['required', 'string', 'max:100'],
+            'rustfs_use_path_style' => ['nullable', 'in:0,1,true,false,on,off'],
+            'rustfs_auto_transcode_hls' => ['nullable', 'in:0,1,true,false,on,off'],
+            'rustfs_ffmpeg_binary' => ['nullable', 'string', 'max:255'],
+
+            'moodle_enabled' => ['nullable', 'in:0,1,true,false,on,off'],
+            'moodle_wwwroot' => ['required', 'url', 'max:255'],
+            'moodle_internal_url' => ['nullable', 'url', 'max:255'],
+            'moodle_ws_token' => ['nullable', 'string', 'max:255'],
+            'moodle_shared_secret' => ['nullable', 'string', 'max:255'],
+            'moodle_lti_client_id' => ['nullable', 'string', 'max:120'],
+            'moodle_lti_key_id' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $this->settings->set('rustfs_enabled', filter_var($request->input('rustfs_enabled', false), FILTER_VALIDATE_BOOLEAN), 'rustfs', 'boolean');
+        $this->settings->set('rustfs_endpoint', rtrim($data['rustfs_endpoint'], '/'), 'rustfs', 'string');
+        $this->settings->set('rustfs_public_url', rtrim((string) ($data['rustfs_public_url'] ?? ''), '/'), 'rustfs', 'string');
+        $this->settings->set('rustfs_console_url', rtrim((string) ($data['rustfs_console_url'] ?? ''), '/'), 'rustfs', 'string');
+        $this->settings->set('rustfs_region', trim($data['rustfs_region']), 'rustfs', 'string');
+        $this->settings->set('rustfs_media_bucket', trim($data['rustfs_media_bucket']), 'rustfs', 'string');
+        $this->settings->set('rustfs_hls_bucket', trim($data['rustfs_hls_bucket']), 'rustfs', 'string');
+        $this->settings->set('rustfs_moodle_bucket', trim($data['rustfs_moodle_bucket']), 'rustfs', 'string');
+        $this->settings->set('rustfs_backup_bucket', trim($data['rustfs_backup_bucket']), 'rustfs', 'string');
+        $this->settings->set('rustfs_use_path_style', filter_var($request->input('rustfs_use_path_style', false), FILTER_VALIDATE_BOOLEAN), 'rustfs', 'boolean');
+        $this->settings->set('rustfs_auto_transcode_hls', filter_var($request->input('rustfs_auto_transcode_hls', false), FILTER_VALIDATE_BOOLEAN), 'rustfs', 'boolean');
+        $this->settings->set('rustfs_ffmpeg_binary', trim((string) ($data['rustfs_ffmpeg_binary'] ?? '/usr/bin/ffmpeg')), 'rustfs', 'string');
+
+        if (! empty($data['rustfs_access_key'])) {
+            $this->settings->set('rustfs_access_key', trim($data['rustfs_access_key']), 'rustfs', 'string');
+        }
+        if (! empty($data['rustfs_secret_key'])) {
+            $this->settings->set('rustfs_secret_key', trim($data['rustfs_secret_key']), 'rustfs', 'string', true);
+        }
+
+        $this->settings->set('moodle_enabled', filter_var($request->input('moodle_enabled', false), FILTER_VALIDATE_BOOLEAN), 'moodle', 'boolean');
+        $this->settings->set('moodle_wwwroot', rtrim($data['moodle_wwwroot'], '/'), 'moodle', 'string');
+        $this->settings->set('moodle_internal_url', rtrim((string) ($data['moodle_internal_url'] ?? ''), '/'), 'moodle', 'string');
+        $this->settings->set('moodle_lti_client_id', trim((string) ($data['moodle_lti_client_id'] ?? '')), 'moodle', 'string');
+        $this->settings->set('moodle_lti_key_id', trim((string) ($data['moodle_lti_key_id'] ?? '')), 'moodle', 'string');
+
+        if (! empty($data['moodle_ws_token'])) {
+            $this->settings->set('moodle_ws_token', trim($data['moodle_ws_token']), 'moodle', 'string', true);
+        }
+        if (! empty($data['moodle_shared_secret'])) {
+            $this->settings->set('moodle_shared_secret', trim($data['moodle_shared_secret']), 'moodle', 'string', true);
+        }
+
+        ToastMagic::success('OUT Sovereign Vault (RustFS) and Moodle Bridge settings saved.');
+
+        return back();
+    }
+
+    /**
+     * Test OUT RustFS endpoint and bucket connectivity via JSON.
+     */
+    public function testRustFs(\App\Services\RustFsMediaService $rustFs)
+    {
+        return response()->json($rustFs->testConnection());
+    }
+
+    /**
+     * Test OUT Moodle Web Services / internal bridge connectivity via JSON.
+     */
+    public function testMoodle(\App\Services\MoodleBridgeService $moodle)
+    {
+        return response()->json($moodle->testConnection());
     }
 }

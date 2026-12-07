@@ -15,6 +15,7 @@
         "laravel/framework": "^13.0",
         "laravel/sanctum": "^4.3",
         "laravel/tinker": "^2.11 || ^3.0",
+        "league/flysystem-aws-s3-v3": "^3.35",
         "maatwebsite/excel": "^3.1.70",
         "opcodesio/log-viewer": "^3.24.2",
         "phpoffice/phpspreadsheet": "^1.30.5 || ^2.0 || ^3.0",

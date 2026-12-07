@@ -1,0 +1,486 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Lesson;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
+
+/**
+ * OUT Sovereign Object Vault (OUT RustFS S3 + FFmpeg HLS) integration service.
+ *
+ * Manages runtime S3 disk synchronization, private instructional video uploads,
+ * signed HLS manifest/segment delivery, Nginx X-Accel-Redirect internal bridging,
+ * and health diagnostics across the out-bridge Docker network.
+ *
+ * @author Renatus Bernardo
+ */
+class RustFsMediaService
+{
+    public function __construct(
+        private readonly SettingsRepository $settings
+    ) {
+    }
+
+    /**
+     * Resolve merged runtime settings (DB overrides first, then config/env).
+     *
+     * @return array<string, mixed>
+     */
+    public function getConfig(): array
+    {
+        $defaults = config('out_ecosystem.rustfs', []);
+        $saved = [];
+
+        try {
+            $saved = $this->settings->forGroup('rustfs');
+        } catch (Throwable) {
+            // Early boot or migrations pending
+        }
+
+        return [
+            'enabled' => (bool) ($saved['rustfs_enabled'] ?? ($defaults['enabled'] ?? false)),
+            'endpoint' => rtrim((string) ($saved['rustfs_endpoint'] ?? ($defaults['endpoint'] ?? 'http://out-rustfs:9000')), '/'),
+            'public_url' => rtrim((string) ($saved['rustfs_public_url'] ?? ($defaults['public_url'] ?? '')), '/'),
+            'console_url' => rtrim((string) ($saved['rustfs_console_url'] ?? ($defaults['console_url'] ?? 'http://localhost:9001')), '/'),
+            'region' => (string) ($saved['rustfs_region'] ?? ($defaults['region'] ?? 'af-east-tz-1')),
+            'access_key' => (string) ($saved['rustfs_access_key'] ?? ($defaults['access_key'] ?? '')),
+            'secret_key' => (string) ($saved['rustfs_secret_key'] ?? ($defaults['secret_key'] ?? '')),
+            'media_bucket' => (string) ($saved['rustfs_media_bucket'] ?? ($defaults['media_bucket'] ?? 'out-media-raw')),
+            'hls_bucket' => (string) ($saved['rustfs_hls_bucket'] ?? ($defaults['hls_bucket'] ?? 'out-media-hls')),
+            'moodle_bucket' => (string) ($saved['rustfs_moodle_bucket'] ?? ($defaults['moodle_bucket'] ?? 'out-moodle-objects')),
+            'backup_bucket' => (string) ($saved['rustfs_backup_bucket'] ?? ($defaults['backup_bucket'] ?? 'out-backups')),
+            'use_path_style' => (bool) ($saved['rustfs_use_path_style'] ?? ($defaults['use_path_style'] ?? true)),
+            'nginx_accel_prefix' => (string) ($defaults['nginx_accel_prefix'] ?? '/_rustfs-internal'),
+            'ffmpeg_binary' => (string) ($saved['rustfs_ffmpeg_binary'] ?? ($defaults['ffmpeg_binary'] ?? '/usr/bin/ffmpeg')),
+            'ffprobe_binary' => (string) ($defaults['ffprobe_binary'] ?? '/usr/bin/ffprobe'),
+            'auto_transcode_hls' => (bool) ($saved['rustfs_auto_transcode_hls'] ?? ($defaults['auto_transcode_hls'] ?? true)),
+        ];
+    }
+
+    /**
+     * Synchronize Laravel filesystem disks with live Admin/env RustFS settings.
+     */
+    public function applyRuntimeDiskConfig(): array
+    {
+        $cfg = $this->getConfig();
+
+        foreach ([
+            'rustfs_media' => $cfg['media_bucket'],
+            'rustfs_hls' => $cfg['hls_bucket'],
+            'rustfs_backups' => $cfg['backup_bucket'],
+        ] as $diskName => $bucket) {
+            Config::set("filesystems.disks.{$diskName}", [
+                'driver' => 's3',
+                'key' => $cfg['access_key'],
+                'secret' => $cfg['secret_key'],
+                'region' => $cfg['region'],
+                'bucket' => $bucket,
+                'endpoint' => $cfg['endpoint'],
+                'use_path_style_endpoint' => $cfg['use_path_style'],
+                'visibility' => 'private',
+                'throw' => true,
+                'report' => false,
+            ]);
+            Storage::forgetDisk($diskName);
+        }
+
+        return $cfg;
+    }
+
+    public function isConfiguredAndEnabled(): bool
+    {
+        $cfg = $this->getConfig();
+
+        return $cfg['enabled']
+            && $cfg['endpoint'] !== ''
+            && $cfg['access_key'] !== ''
+            && $cfg['secret_key'] !== '';
+    }
+
+    /**
+     * Upload a raw instructional video into private OUT RustFS storage (with safe local fallback).
+     *
+     * @return array{disk:string,path:string}
+     */
+    public function storeRawVideo(UploadedFile $file, string $directory = 'courses/videos/lessons'): array
+    {
+        $ext = strtolower($file->getClientOriginalExtension() ?: ($file->guessExtension() ?: 'mp4'));
+        $filename = time() . '_' . Str::random(12) . '.' . $ext;
+        $directory = trim($directory, '/');
+
+        if ($this->isConfiguredAndEnabled()) {
+            try {
+                $this->applyRuntimeDiskConfig();
+                $path = $file->storeAs($directory, $filename, 'rustfs_media');
+
+                if ($path) {
+                    return [
+                        'disk' => 'rustfs_media',
+                        'path' => $path,
+                    ];
+                }
+            } catch (Throwable $e) {
+                Log::warning('RustFS upload failed; falling back to local public storage.', [
+                    'directory' => $directory,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        $path = $file->storeAs($directory, $filename, 'public');
+
+        return [
+            'disk' => 'public',
+            'path' => $path,
+        ];
+    }
+
+    /**
+     * Delete media and any derived HLS artifacts safely.
+     */
+    public function deleteLessonMedia(?string $disk, ?string $path, ?int $lessonId = null): void
+    {
+        $diskName = $disk ?: 'public';
+
+        if ($path) {
+            try {
+                if (str_starts_with($diskName, 'rustfs')) {
+                    $this->applyRuntimeDiskConfig();
+                }
+                if (Storage::disk($diskName)->exists($path)) {
+                    Storage::disk($diskName)->delete($path);
+                }
+            } catch (Throwable $e) {
+                Log::warning('Failed to delete object from disk', ['disk' => $diskName, 'path' => $path, 'error' => $e->getMessage()]);
+            }
+        }
+
+        if ($lessonId) {
+            $hlsPrefix = "hls/lessons/{$lessonId}";
+            foreach (['rustfs_hls', 'local'] as $hlsDisk) {
+                try {
+                    if ($hlsDisk === 'rustfs_hls' && ! $this->isConfiguredAndEnabled()) {
+                        continue;
+                    }
+                    if ($hlsDisk === 'rustfs_hls') {
+                        $this->applyRuntimeDiskConfig();
+                    }
+                    Storage::disk($hlsDisk)->deleteDirectory($hlsPrefix);
+                } catch (Throwable) {
+                    // Best-effort cleanup
+                }
+            }
+        }
+    }
+
+    /**
+     * Build a temporary signed playback URL (preferring ready HLS master playlist).
+     */
+    public function getLessonPlaybackDescriptor(Lesson $lesson, int $ttlMinutes = 180): array
+    {
+        $disk = $lesson->storage_disk ?: 'public';
+
+        if ($lesson->hls_status === 'ready' && $lesson->hls_manifest_path) {
+            $hlsUrl = URL::temporarySignedRoute(
+                'api.video.hls',
+                now()->addMinutes($ttlMinutes),
+                ['lesson' => $lesson->id, 'asset' => 'master.m3u8']
+            );
+
+            return [
+                'is_hls' => true,
+                'url' => $hlsUrl,
+                'mime_type' => 'application/x-mpegURL',
+                'hls_status' => 'ready',
+                'storage_disk' => $disk,
+            ];
+        }
+
+        if ($lesson->video_path) {
+            $rawPath = ltrim($lesson->video_path, '/');
+            $streamUrl = URL::temporarySignedRoute(
+                'api.video.stream.signed',
+                now()->addMinutes($ttlMinutes),
+                ['lesson' => $lesson->id]
+            );
+
+            return [
+                'is_hls' => false,
+                'url' => $streamUrl,
+                'mime_type' => 'video/mp4',
+                'hls_status' => $lesson->hls_status ?: 'raw',
+                'storage_disk' => $disk,
+            ];
+        }
+
+        return [
+            'is_hls' => false,
+            'url' => null,
+            'mime_type' => null,
+            'hls_status' => $lesson->hls_status,
+            'storage_disk' => $disk,
+        ];
+    }
+
+    /**
+     * Stream a sovereign raw video object (local or RustFS S3) with Byte-Range or Nginx X-Accel-Redirect.
+     */
+    public function streamObject(Request $request, string $disk, string $path): Response
+    {
+        $cleanPath = ltrim(str_replace('storage/', '', $path), '/');
+
+        if ($disk === 'public' || $disk === 'local') {
+            $candidate = $disk === 'local'
+                ? storage_path('app/private/' . $cleanPath)
+                : storage_path('app/public/' . $cleanPath);
+
+            if (! is_file($candidate)) {
+                $alt = storage_path('app/' . $cleanPath);
+                if (is_file($alt)) {
+                    $candidate = $alt;
+                } else {
+                    abort(404, 'Video object not found.');
+                }
+            }
+
+            return new BinaryFileResponse($candidate);
+        }
+
+        $cfg = $this->applyRuntimeDiskConfig();
+        $storage = Storage::disk($disk);
+
+        if (! $storage->exists($cleanPath)) {
+            abort(404, 'Sovereign S3 video object not found.');
+        }
+
+        // High-speed internal proxy handoff when served behind out-edge Nginx
+        if ($request->header('X-Accel-Internal-Capable') === '1' || str_contains((string) $request->server('SERVER_SOFTWARE', ''), 'nginx')) {
+            $bucket = config("filesystems.disks.{$disk}.bucket");
+            $accelUri = rtrim($cfg['nginx_accel_prefix'], '/') . '/' . rawurlencode((string) $bucket) . '/' . implode('/', array_map('rawurlencode', explode('/', $cleanPath)));
+
+            return response('', 200, [
+                'X-Accel-Redirect' => $accelUri,
+                'Content-Type' => $storage->mimeType($cleanPath) ?: 'video/mp4',
+                'Accept-Ranges' => 'bytes',
+                'Cache-Control' => 'private, max-age=300',
+            ]);
+        }
+
+        $mime = $storage->mimeType($cleanPath) ?: 'video/mp4';
+        $size = (int) $storage->size($cleanPath);
+
+        return $this->streamS3WithRange($request, $disk, $cleanPath, $size, $mime);
+    }
+
+    /**
+     * Serve an HLS playlist (.m3u8) with signed segment URLs or stream a .ts/.m3u8 child segment.
+     */
+    public function serveHlsAsset(Lesson $lesson, string $asset): Response
+    {
+        $cleanAsset = ltrim(str_replace('..', '', $asset), '/');
+        if ($cleanAsset === '' || str_contains($cleanAsset, '..')) {
+            abort(400, 'Invalid HLS asset path.');
+        }
+
+        $baseDir = $lesson->hls_manifest_path
+            ? trim(dirname($lesson->hls_manifest_path), '/')
+            : "hls/lessons/{$lesson->id}";
+
+        $objectKey = $baseDir . '/' . $cleanAsset;
+        $hlsDisk = $this->isConfiguredAndEnabled() ? 'rustfs_hls' : 'local';
+
+        if ($hlsDisk === 'rustfs_hls') {
+            $this->applyRuntimeDiskConfig();
+        }
+
+        $storage = Storage::disk($hlsDisk);
+        if (! $storage->exists($objectKey)) {
+            if ($hlsDisk === 'rustfs_hls' && Storage::disk('local')->exists($objectKey)) {
+                $storage = Storage::disk('local');
+            } else {
+                abort(404, 'HLS stream asset not found.');
+            }
+        }
+
+        if (str_ends_with(strtolower($cleanAsset), '.m3u8')) {
+            $content = (string) $storage->get($objectKey);
+            $parentDir = dirname($cleanAsset);
+            $parentPrefix = ($parentDir !== '.' && $parentDir !== '') ? $parentDir . '/' : '';
+
+            $rewritten = preg_replace_callback(
+                '/^(?!#)(\S+\.(?:m3u8|ts|m4s|mp4))$/m',
+                function (array $matches) use ($lesson, $parentPrefix): string {
+                    $target = $parentPrefix . ltrim($matches[1], './');
+
+                    return URL::temporarySignedRoute(
+                        'api.video.hls',
+                        now()->addHours(4),
+                        ['lesson' => $lesson->id, 'asset' => $target]
+                    );
+                },
+                $content
+            );
+
+            return response($rewritten ?? $content, 200, [
+                'Content-Type' => 'application/vnd.apple.mpegurl',
+                'Cache-Control' => 'private, no-cache',
+            ]);
+        }
+
+        $mime = str_ends_with(strtolower($cleanAsset), '.ts')
+            ? 'video/mp2t'
+            : 'application/octet-stream';
+
+        $stream = $storage->readStream($objectKey);
+        if (! is_resource($stream)) {
+            abort(404, 'Unable to open HLS segment stream.');
+        }
+
+        return new StreamedResponse(function () use ($stream): void {
+            fpassthru($stream);
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }, 200, [
+            'Content-Type' => $mime,
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
+    }
+
+    /**
+     * Check live RustFS endpoint and bucket reachability.
+     *
+     * @return array<string, mixed>
+     */
+    public function testConnection(): array
+    {
+        $cfg = $this->applyRuntimeDiskConfig();
+        $result = [
+            'ok' => false,
+            'endpoint' => $cfg['endpoint'],
+            'region' => $cfg['region'],
+            'health_ready' => false,
+            'buckets' => [],
+            'message' => '',
+        ];
+
+        try {
+            $ch = curl_init($cfg['endpoint'] . '/health/ready');
+            if ($ch !== false) {
+                curl_setopt_array($ch, [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_TIMEOUT => 4,
+                    CURLOPT_CONNECTTIMEOUT => 3,
+                ]);
+                $body = curl_exec($ch);
+                $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                curl_close($ch);
+                $result['health_ready'] = $code >= 200 && $code < 300;
+                $result['health_http_code'] = $code;
+                $result['health_body'] = is_string($body) ? trim($body) : null;
+            }
+
+            foreach ([
+                'media' => 'rustfs_media',
+                'hls' => 'rustfs_hls',
+                'backups' => 'rustfs_backups',
+            ] as $label => $diskName) {
+                $bucketName = (string) config("filesystems.disks.{$diskName}.bucket");
+                try {
+                    $files = Storage::disk($diskName)->files('');
+                    $result['buckets'][$label] = [
+                        'bucket' => $bucketName,
+                        'accessible' => true,
+                        'sample_objects' => count($files),
+                    ];
+                } catch (Throwable $e) {
+                    $result['buckets'][$label] = [
+                        'bucket' => $bucketName,
+                        'accessible' => false,
+                        'error' => $e->getMessage(),
+                    ];
+                }
+            }
+
+            $allBucketsOk = collect($result['buckets'])->every(fn ($b) => ($b['accessible'] ?? false) === true);
+            $result['ok'] = $result['health_ready'] || $allBucketsOk;
+            $result['message'] = $result['ok']
+                ? 'Connected cleanly to OUT RustFS S3 vault over internal bridge.'
+                : 'RustFS endpoint reachable check failed or credentials/buckets are not yet initialized.';
+        } catch (Throwable $e) {
+            $result['message'] = $e->getMessage();
+        }
+
+        return $result;
+    }
+
+    private function streamS3WithRange(Request $request, string $disk, string $key, int $size, string $mime): StreamedResponse
+    {
+        $start = 0;
+        $end = max(0, $size - 1);
+        $status = 200;
+
+        $rangeHeader = $request->header('Range');
+        if ($rangeHeader && preg_match('/bytes=(\d*)-(\d*)/', $rangeHeader, $matches)) {
+            $reqStart = $matches[1] !== '' ? (int) $matches[1] : 0;
+            $reqEnd = $matches[2] !== '' ? (int) $matches[2] : $end;
+            if ($reqStart <= $reqEnd && $reqEnd < $size) {
+                $start = $reqStart;
+                $end = $reqEnd;
+                $status = 206;
+            }
+        }
+
+        $length = max(0, $end - $start + 1);
+        $headers = [
+            'Content-Type' => $mime,
+            'Accept-Ranges' => 'bytes',
+            'Content-Length' => (string) $length,
+            'Cache-Control' => 'private, max-age=300',
+        ];
+        if ($status === 206) {
+            $headers['Content-Range'] = "bytes {$start}-{$end}/{$size}";
+        }
+
+        return new StreamedResponse(function () use ($disk, $key, $start, $length): void {
+            $stream = Storage::disk($disk)->readStream($key);
+            if (! is_resource($stream)) {
+                return;
+            }
+
+            if ($start > 0) {
+                $skipped = 0;
+                while ($skipped < $start && ! feof($stream)) {
+                    $chunk = fread($stream, min(65536, $start - $skipped));
+                    if ($chunk === false || $chunk === '') {
+                        break;
+                    }
+                    $skipped += strlen($chunk);
+                }
+            }
+
+            $remaining = $length;
+            while ($remaining > 0 && ! feof($stream)) {
+                $chunk = fread($stream, min(65536, $remaining));
+                if ($chunk === false || $chunk === '') {
+                    break;
+                }
+                echo $chunk;
+                $remaining -= strlen($chunk);
+                flush();
+            }
+
+            fclose($stream);
+        }, $status, $headers);
+    }
+}

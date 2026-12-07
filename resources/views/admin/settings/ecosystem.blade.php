@@ -1,0 +1,276 @@
+@extends('layouts.admin')
+
+@section('title', 'Sovereign Vault & Moodle Bridge')
+
+@section('breadcrumb')
+    <div class="section-header-breadcrumb">
+        <div class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></div>
+        <div class="breadcrumb-item"><a href="{{ route('admin.settings.index') }}">Settings</a></div>
+        <div class="breadcrumb-item active">Sovereign Vault &amp; Moodle</div>
+    </div>
+@endsection
+
+@section('main-content')
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4><i class="fas fa-database mr-2 text-primary"></i> OUT Sovereign Object Vault (RustFS) &amp; OUT Moodle Bridge</h4>
+                    <div class="d-flex align-items-center gap-2">
+                        @if (!empty($rustfsSettings['console_url']))
+                            <a href="{{ $rustfsSettings['console_url'] }}" target="_blank" rel="noopener" class="btn btn-outline-primary mr-2">
+                                <i class="fas fa-external-link-alt mr-1"></i> Open Vault Console
+                            </a>
+                        @endif
+                        <a href="{{ route('admin.settings.index') }}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Settings
+                        </a>
+                    </div>
+                </div>
+
+                <form action="{{ route('admin.settings.ecosystem.update') }}" method="POST">
+                    @csrf
+                    @method('PUT')
+
+                    <div class="card-body">
+                        <div class="alert alert-light border-left border-primary mb-4" style="border-left-width: 4px !important;">
+                            <strong>Docker Bridge Topology (<code>out-bridge</code>):</strong>
+                            Internal container-to-container transfers run over <code>http://out-rustfs:9000</code> and <code>http://out-edge</code> at internal network speed without traversing external video clouds.
+                        </div>
+
+                        {{-- OUT RustFS Configuration --}}
+                        <div class="card border mb-4">
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0"><i class="fas fa-hdd text-primary mr-2"></i> OUT RustFS S3 Object Vault &amp; FFmpeg HLS</h5>
+                                <div class="d-flex align-items-center">
+                                    <button type="button" id="btnTestRustFs" class="btn btn-sm btn-outline-info mr-3">
+                                        <i class="fas fa-plug mr-1"></i> Test RustFS &amp; Buckets
+                                    </button>
+                                    <div class="custom-control custom-switch">
+                                        <input type="checkbox" class="custom-control-input" id="rustfs_enabled" name="rustfs_enabled" value="1"
+                                            {{ old('rustfs_enabled', $rustfsSettings['enabled']) ? 'checked' : '' }}>
+                                        <label class="custom-control-label font-weight-bold" for="rustfs_enabled">Enabled</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div id="rustfsTestResult" class="d-none mb-3"></div>
+
+                                <div class="form-row">
+                                    <div class="form-group col-md-4">
+                                        <label class="font-weight-bold">Internal S3 Endpoint (Docker Bridge)</label>
+                                        <input type="url" name="rustfs_endpoint" class="form-control" required
+                                            value="{{ old('rustfs_endpoint', $rustfsSettings['endpoint']) }}"
+                                            placeholder="http://out-rustfs:9000">
+                                    </div>
+                                    <div class="form-group col-md-4">
+                                        <label class="font-weight-bold">Public Vault URL (Signed / Edge Proxy)</label>
+                                        <input type="url" name="rustfs_public_url" class="form-control"
+                                            value="{{ old('rustfs_public_url', $rustfsSettings['public_url']) }}"
+                                            placeholder="https://vault.lmsout.wolinet.com">
+                                    </div>
+                                    <div class="form-group col-md-4">
+                                        <label class="font-weight-bold">OUT Vault Console URL</label>
+                                        <input type="url" name="rustfs_console_url" class="form-control"
+                                            value="{{ old('rustfs_console_url', $rustfsSettings['console_url']) }}"
+                                            placeholder="http://localhost:9001">
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group col-md-4">
+                                        <label class="font-weight-bold">S3 Region</label>
+                                        <input type="text" name="rustfs_region" class="form-control" required
+                                            value="{{ old('rustfs_region', $rustfsSettings['region']) }}" placeholder="af-east-tz-1">
+                                    </div>
+                                    <div class="form-group col-md-4">
+                                        <label class="font-weight-bold">RustFS Access Key</label>
+                                        <input type="text" name="rustfs_access_key" class="form-control"
+                                            value="{{ old('rustfs_access_key', $rustfsSettings['access_key']) }}" placeholder="outvaultadmin">
+                                    </div>
+                                    <div class="form-group col-md-4">
+                                        <label class="font-weight-bold">RustFS Secret Key</label>
+                                        <input type="password" name="rustfs_secret_key" class="form-control"
+                                            placeholder="{{ !empty($rustfsSettings['secret_key']) ? '•••••••• (Saved — enter new value to rotate)' : 'Enter RustFS secret key' }}">
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group col-md-3">
+                                        <label class="font-weight-bold">Raw Media Bucket</label>
+                                        <input type="text" name="rustfs_media_bucket" class="form-control" required
+                                            value="{{ old('rustfs_media_bucket', $rustfsSettings['media_bucket']) }}">
+                                    </div>
+                                    <div class="form-group col-md-3">
+                                        <label class="font-weight-bold">Adaptive HLS Bucket</label>
+                                        <input type="text" name="rustfs_hls_bucket" class="form-control" required
+                                            value="{{ old('rustfs_hls_bucket', $rustfsSettings['hls_bucket']) }}">
+                                    </div>
+                                    <div class="form-group col-md-3">
+                                        <label class="font-weight-bold">Moodle Objects Bucket</label>
+                                        <input type="text" name="rustfs_moodle_bucket" class="form-control" required
+                                            value="{{ old('rustfs_moodle_bucket', $rustfsSettings['moodle_bucket']) }}">
+                                    </div>
+                                    <div class="form-group col-md-3">
+                                        <label class="font-weight-bold">System Backups Bucket</label>
+                                        <input type="text" name="rustfs_backup_bucket" class="form-control" required
+                                            value="{{ old('rustfs_backup_bucket', $rustfsSettings['backup_bucket']) }}">
+                                    </div>
+                                </div>
+
+                                <div class="form-row align-items-center mt-2">
+                                    <div class="form-group col-md-4 mb-0">
+                                        <label class="font-weight-bold">FFmpeg Binary Path</label>
+                                        <input type="text" name="rustfs_ffmpeg_binary" class="form-control"
+                                            value="{{ old('rustfs_ffmpeg_binary', $rustfsSettings['ffmpeg_binary']) }}" placeholder="/usr/bin/ffmpeg">
+                                    </div>
+                                    <div class="form-group col-md-4 mb-0 pt-3">
+                                        <div class="custom-control custom-switch">
+                                            <input type="checkbox" class="custom-control-input" id="rustfs_use_path_style" name="rustfs_use_path_style" value="1"
+                                                {{ old('rustfs_use_path_style', $rustfsSettings['use_path_style']) ? 'checked' : '' }}>
+                                            <label class="custom-control-label" for="rustfs_use_path_style">Use S3 Path-Style Addressing</label>
+                                        </div>
+                                    </div>
+                                    <div class="form-group col-md-4 mb-0 pt-3">
+                                        <div class="custom-control custom-switch">
+                                            <input type="checkbox" class="custom-control-input" id="rustfs_auto_transcode_hls" name="rustfs_auto_transcode_hls" value="1"
+                                                {{ old('rustfs_auto_transcode_hls', $rustfsSettings['auto_transcode_hls']) ? 'checked' : '' }}>
+                                            <label class="custom-control-label" for="rustfs_auto_transcode_hls">Auto-Transcode Uploads to HLS (360p/480p/720p)</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- OUT Moodle Bridge Configuration --}}
+                        <div class="card border">
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0"><i class="fas fa-graduation-cap text-primary mr-2"></i> OUT Moodle OER, SCORM/H5P &amp; Signed SSO Bridge</h5>
+                                <div class="d-flex align-items-center">
+                                    <button type="button" id="btnTestMoodle" class="btn btn-sm btn-outline-info mr-3">
+                                        <i class="fas fa-plug mr-1"></i> Test Moodle Bridge
+                                    </button>
+                                    <div class="custom-control custom-switch">
+                                        <input type="checkbox" class="custom-control-input" id="moodle_enabled" name="moodle_enabled" value="1"
+                                            {{ old('moodle_enabled', $moodleSettings['enabled']) ? 'checked' : '' }}>
+                                        <label class="custom-control-label font-weight-bold" for="moodle_enabled">Enabled</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div id="moodleTestResult" class="d-none mb-3"></div>
+
+                                <div class="form-row">
+                                    <div class="form-group col-md-6">
+                                        <label class="font-weight-bold">Public Moodle URL (<code>MOODLE_WWWROOT</code>)</label>
+                                        <input type="url" name="moodle_wwwroot" class="form-control" required
+                                            value="{{ old('moodle_wwwroot', $moodleSettings['wwwroot']) }}"
+                                            placeholder="https://moodle.lmsout.wolinet.com">
+                                    </div>
+                                    <div class="form-group col-md-6">
+                                        <label class="font-weight-bold">Internal Bridge URL (Docker Nginx Edge)</label>
+                                        <input type="url" name="moodle_internal_url" class="form-control"
+                                            value="{{ old('moodle_internal_url', $moodleSettings['internal_url']) }}"
+                                            placeholder="http://out-edge">
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group col-md-6">
+                                        <label class="font-weight-bold">Moodle REST Web Service Token</label>
+                                        <input type="password" name="moodle_ws_token" class="form-control"
+                                            placeholder="{{ !empty($moodleSettings['ws_token']) ? '•••••••• (Saved — enter new token to replace)' : 'Paste Moodle REST token' }}">
+                                    </div>
+                                    <div class="form-group col-md-6">
+                                        <label class="font-weight-bold">Signed OUT SSO Shared Secret (<code>MOODLE_SHARED_SECRET</code>)</label>
+                                        <input type="password" name="moodle_shared_secret" class="form-control"
+                                            placeholder="{{ !empty($moodleSettings['shared_secret']) ? '•••••••• (Saved — enter new secret to rotate)' : 'HMAC-SHA256 secret shared with /local/outsso' }}">
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group col-md-6 mb-0">
+                                        <label class="font-weight-bold">LTI 1.3 Client ID</label>
+                                        <input type="text" name="moodle_lti_client_id" class="form-control"
+                                            value="{{ old('moodle_lti_client_id', $moodleSettings['lti_client_id']) }}">
+                                    </div>
+                                    <div class="form-group col-md-6 mb-0">
+                                        <label class="font-weight-bold">LTI 1.3 Key ID</label>
+                                        <input type="text" name="moodle_lti_key_id" class="form-control"
+                                            value="{{ old('moodle_lti_key_id', $moodleSettings['lti_key_id']) }}">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-footer bg-whitesmoke text-right">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-save mr-1"></i> Save Sovereign Vault &amp; Moodle Settings
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+@endsection
+
+@push('scripts')
+<script>
+    (function () {
+        const csrf = '{{ csrf_token() }}';
+
+        function renderProbe(containerId, ok, html) {
+            const el = document.getElementById(containerId);
+            if (!el) return;
+            el.className = 'alert ' + (ok ? 'alert-success' : 'alert-warning') + ' mb-3';
+            el.innerHTML = html;
+        }
+
+        document.getElementById('btnTestRustFs')?.addEventListener('click', async function () {
+            const btn = this;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Probing...';
+            try {
+                const res = await fetch('{{ route('admin.settings.ecosystem.test_rustfs') }}', {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
+                });
+                const data = await res.json();
+                let bucketsHtml = '';
+                if (data.buckets) {
+                    bucketsHtml = '<ul class="mb-0 mt-1 small">' + Object.entries(data.buckets).map(([k, v]) =>
+                        `<li><strong>${v.bucket}</strong>: ${v.accessible ? 'Accessible (' + (v.sample_objects ?? 0) + ' root keys)' : 'Unavailable (' + (v.error || 'check key/endpoint') + ')'}</li>`
+                    ).join('') + '</ul>';
+                }
+                renderProbe('rustfsTestResult', !!data.ok, `<strong>${data.ok ? 'Connected' : 'Check Failed'}:</strong> ${data.message || ''}${bucketsHtml}`);
+            } catch (e) {
+                renderProbe('rustfsTestResult', false, 'Request error: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-plug mr-1"></i> Test RustFS &amp; Buckets';
+            }
+        });
+
+        document.getElementById('btnTestMoodle')?.addEventListener('click', async function () {
+            const btn = this;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Probing...';
+            try {
+                const res = await fetch('{{ route('admin.settings.ecosystem.test_moodle') }}', {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
+                });
+                const data = await res.json();
+                const details = data.site_name ? ` — Site: <strong>${data.site_name}</strong> (Moodle ${data.release || ''})` : '';
+                renderProbe('moodleTestResult', !!data.ok, `<strong>${data.ok ? 'Connected' : 'Check Failed'}:</strong> ${data.message || ''}${details}`);
+            } catch (e) {
+                renderProbe('moodleTestResult', false, 'Request error: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-plug mr-1"></i> Test Moodle Bridge';
+            }
+        });
+    })();
+</script>
+@endpush

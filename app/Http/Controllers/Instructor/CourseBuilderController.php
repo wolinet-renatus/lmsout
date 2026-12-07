@@ -16,9 +16,11 @@ use App\Models\Quiz;
 use App\Models\QuizQuestion;
 use App\Models\Assignment;
 use App\Models\AssignmentFile;
+use App\Jobs\TranscodeLessonVideoToHlsJob;
 use App\Services\FileUploadService;
 use App\Services\GeminiService;
 use App\Services\NotificationPreferenceService;
+use App\Services\RustFsMediaService;
 use App\Services\YouTubePlaylistService;
 use App\Models\Enrollment;
 use App\Models\User;
@@ -182,10 +184,14 @@ class CourseBuilderController extends Controller
                         foreach ($topicData['lessons'] as $lessonIndex => $lessonData) {
                             $lessonVideoPath = null;
                             $lessonVideoUrl = null;
+                            $storageDisk = 'public';
+                            $hlsStatus = null;
+                            $videoType = $lessonData['video_type'] ?? 'url';
+                            $isLiveLesson = $videoType === 'live';
+                            $isSovereignVideo = in_array($videoType, ['upload', 'rustfs'], true);
+                            $isMoodleLesson = $videoType === 'moodle';
 
-                            $isLiveLesson = ($lessonData['video_type'] ?? 'url') === 'live';
-
-                            if (!$isLiveLesson && ($lessonData['video_type'] ?? 'url') === 'upload') {
+                            if (!$isLiveLesson && $isSovereignVideo) {
                                 $videoFile = null;
                                 $simpleKey = "lesson_video_{$topicIndex}_{$lessonIndex}";
 
@@ -203,26 +209,39 @@ class CourseBuilderController extends Controller
                                 }
 
                                 if ($videoFile && $videoFile instanceof \Illuminate\Http\UploadedFile) {
-                                    $lessonVideoPath = $this->fileUploadService->uploadLessonVideo($videoFile);
+                                    $uploaded = $this->fileUploadService->uploadSovereignLessonVideo($videoFile);
+                                    $lessonVideoPath = $uploaded['path'];
+                                    $storageDisk = $uploaded['disk'];
+                                    $hlsStatus = 'pending';
                                 } elseif (!empty($lessonData['video_path'])) {
                                     $lessonVideoPath = str_replace(asset('storage/'), '', $lessonData['video_path']);
+                                    $storageDisk = $lessonData['storage_disk'] ?? 'public';
                                 }
-                            } else {
-                                $lessonVideoUrl = $lessonData['video_url'] ?? null;
+                            } elseif (!$isLiveLesson) {
+                                $lessonVideoUrl = $lessonData['video_url'] ?? ($lessonData['moodle_launch_url'] ?? null);
                             }
 
-                            Lesson::create([
-                                'course_topic_id' => $topic->id,
-                                'title'           => $lessonData['title'] ?? '',
-                                'description'     => $lessonData['description'] ?? null,
-                                'video_type'      => $lessonData['video_type'] ?? 'url',
-                                'video_url'       => $isLiveLesson ? null : $lessonVideoUrl,
-                                'video_path'      => $isLiveLesson ? null : $lessonVideoPath,
-                                'duration'        => $lessonData['duration'] ?? null,
-                                'is_preview'      => filter_var($lessonData['is_preview'] ?? false, FILTER_VALIDATE_BOOLEAN),
-                                'is_live'         => $isLiveLesson,
-                                'order'           => $lessonIndex,
+                            $createdLesson = Lesson::create([
+                                'course_topic_id'   => $topic->id,
+                                'title'             => $lessonData['title'] ?? '',
+                                'description'       => $lessonData['description'] ?? null,
+                                'video_type'        => $videoType,
+                                'video_url'         => $isLiveLesson ? null : $lessonVideoUrl,
+                                'video_path'        => ($isLiveLesson || $isMoodleLesson) ? null : $lessonVideoPath,
+                                'storage_disk'      => $storageDisk,
+                                'hls_status'        => $hlsStatus,
+                                'moodle_course_id'  => $isMoodleLesson ? ($lessonData['moodle_course_id'] ?? null) : null,
+                                'moodle_cmid'       => $isMoodleLesson ? ($lessonData['moodle_cmid'] ?? null) : null,
+                                'moodle_launch_url' => $isMoodleLesson ? ($lessonData['moodle_launch_url'] ?? $lessonVideoUrl) : null,
+                                'duration'          => $lessonData['duration'] ?? null,
+                                'is_preview'        => filter_var($lessonData['is_preview'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                                'is_live'           => $isLiveLesson,
+                                'order'             => $lessonIndex,
                             ]);
+
+                            if ($hlsStatus === 'pending' && $lessonVideoPath) {
+                                TranscodeLessonVideoToHlsJob::dispatch($createdLesson->id);
+                            }
                         }
                     }
 
@@ -488,17 +507,22 @@ class CourseBuilderController extends Controller
                     'description' => $topic->description,
                     'lessons' => $topic->lessons->map(function ($lesson) {
                         return [
-                            'id'          => $lesson->id,
-                            'title'       => $lesson->title,
-                            'description' => $lesson->description,
-                            'type'        => 'lesson',
-                            'videoType'   => $lesson->video_type,
-                            'videoUrl'    => $lesson->video_url,
-                            'videoPath'   => $lesson->video_path ? asset('storage/' . $lesson->video_path) : null,
-                            'duration'    => $lesson->duration,
-                            'isPreview'   => $lesson->is_preview,
-                            'isLive'      => (bool) $lesson->is_live,
-                            'liveClassId' => $lesson->live_class_id,
+                            'id'               => $lesson->id,
+                            'title'            => $lesson->title,
+                            'description'      => $lesson->description,
+                            'type'             => 'lesson',
+                            'videoType'        => $lesson->video_type,
+                            'videoUrl'         => $lesson->getRawOriginal('video_url') ?: $lesson->video_url,
+                            'videoPath'        => $lesson->video_path ? asset('storage/' . $lesson->video_path) : null,
+                            'storageDisk'      => $lesson->storage_disk ?? 'public',
+                            'hlsStatus'        => $lesson->hls_status,
+                            'moodleCourseId'   => $lesson->moodle_course_id,
+                            'moodleCmid'       => $lesson->moodle_cmid,
+                            'moodleLaunchUrl'  => $lesson->moodle_launch_url,
+                            'duration'         => $lesson->duration,
+                            'isPreview'        => $lesson->is_preview,
+                            'isLive'           => (bool) $lesson->is_live,
+                            'liveClassId'      => $lesson->live_class_id,
                         ];
                     })->toArray(),
                     'quizzes' => $topic->quizzes->map(function ($quiz) {
@@ -711,12 +735,20 @@ class CourseBuilderController extends Controller
                     if (isset($topicData['lessons']) && is_array($topicData['lessons'])) {
                         foreach ($topicData['lessons'] as $lessonIndex => $lessonData) {
                             $lessonId = $lessonData['id'] ?? null;
+                            $existingLesson = $lessonId ? Lesson::find($lessonId) : null;
                             $lessonVideoPath = null;
                             $lessonVideoUrl = null;
+                            $storageDisk = $existingLesson?->storage_disk ?? 'public';
+                            $hlsStatus = $existingLesson?->hls_status;
+                            $hlsManifestPath = $existingLesson?->hls_manifest_path;
+                            $shouldTranscode = false;
 
-                            $isLiveLesson   = ($lessonData['video_type'] ?? 'url') === 'live';
+                            $videoType = $lessonData['video_type'] ?? 'url';
+                            $isLiveLesson = $videoType === 'live';
+                            $isSovereignVideo = in_array($videoType, ['upload', 'rustfs'], true);
+                            $isMoodleLesson = $videoType === 'moodle';
 
-                            if (!$isLiveLesson && ($lessonData['video_type'] ?? 'url') === 'upload') {
+                            if (!$isLiveLesson && $isSovereignVideo) {
                                 $videoFile = null;
                                 $simpleKey = "lesson_video_{$topicIndex}_{$lessonIndex}";
 
@@ -734,62 +766,56 @@ class CourseBuilderController extends Controller
                                 }
 
                                 if ($videoFile && $videoFile instanceof \Illuminate\Http\UploadedFile) {
-                                    if ($lessonId && $lesson = Lesson::find($lessonId)) {
-                                        if ($lesson->video_path) {
-                                            $this->fileUploadService->deleteFile($lesson->video_path);
-                                        }
+                                    if ($existingLesson && $existingLesson->video_path) {
+                                        app(RustFsMediaService::class)->deleteLessonMedia(
+                                            $existingLesson->storage_disk,
+                                            $existingLesson->video_path,
+                                            $existingLesson->id
+                                        );
                                     }
-                                    $lessonVideoPath = $this->fileUploadService->uploadLessonVideo($videoFile);
+                                    $uploaded = $this->fileUploadService->uploadSovereignLessonVideo($videoFile);
+                                    $lessonVideoPath = $uploaded['path'];
+                                    $storageDisk = $uploaded['disk'];
+                                    $hlsStatus = 'pending';
+                                    $hlsManifestPath = null;
+                                    $shouldTranscode = true;
                                 } elseif (!empty($lessonData['video_path'])) {
                                     $lessonVideoPath = str_replace(asset('storage/'), '', $lessonData['video_path']);
-                                } elseif ($lessonId && $lesson = Lesson::find($lessonId)) {
-                                    $lessonVideoPath = $lesson->video_path;
+                                } elseif ($existingLesson) {
+                                    $lessonVideoPath = $existingLesson->video_path;
                                 }
-                            } else {
-                                $lessonVideoUrl = $lessonData['video_url'] ?? null;
+                            } elseif (!$isLiveLesson) {
+                                $lessonVideoUrl = $lessonData['video_url'] ?? ($lessonData['moodle_launch_url'] ?? null);
                             }
 
-                            if ($lessonId && $lesson = Lesson::find($lessonId)) {
-                                if ($lesson->topic->course_id === $course->id) {
-                                    $lesson->update([
-                                        'course_topic_id' => $topic->id,
-                                        'title'           => $lessonData['title'] ?? '',
-                                        'description'     => $lessonData['description'] ?? null,
-                                        'video_type'      => $lessonData['video_type'] ?? 'url',
-                                        'video_url'       => $isLiveLesson ? null : $lessonVideoUrl,
-                                        'video_path'      => $isLiveLesson ? null : $lessonVideoPath,
-                                        'duration'        => $lessonData['duration'] ?? null,
-                                        'is_preview'      => filter_var($lessonData['is_preview'] ?? false, FILTER_VALIDATE_BOOLEAN),
-                                        'is_live'         => $isLiveLesson,
-                                        'order'           => $lessonIndex,
-                                    ]);
-                                } else {
-                                    $lesson = Lesson::create([
-                                        'course_topic_id' => $topic->id,
-                                        'title'           => $lessonData['title'] ?? '',
-                                        'description'     => $lessonData['description'] ?? null,
-                                        'video_type'      => $lessonData['video_type'] ?? 'url',
-                                        'video_url'       => $isLiveLesson ? null : $lessonVideoUrl,
-                                        'video_path'      => $isLiveLesson ? null : $lessonVideoPath,
-                                        'duration'        => $lessonData['duration'] ?? null,
-                                        'is_preview'      => filter_var($lessonData['is_preview'] ?? false, FILTER_VALIDATE_BOOLEAN),
-                                        'is_live'         => $isLiveLesson,
-                                        'order'           => $lessonIndex,
-                                    ]);
-                                }
+                            $lessonPayload = [
+                                'course_topic_id'   => $topic->id,
+                                'title'             => $lessonData['title'] ?? '',
+                                'description'       => $lessonData['description'] ?? null,
+                                'video_type'        => $videoType,
+                                'video_url'         => $isLiveLesson ? null : $lessonVideoUrl,
+                                'video_path'        => ($isLiveLesson || $isMoodleLesson) ? null : $lessonVideoPath,
+                                'storage_disk'      => $storageDisk,
+                                'hls_manifest_path' => $isSovereignVideo ? $hlsManifestPath : null,
+                                'hls_status'        => $isSovereignVideo ? $hlsStatus : null,
+                                'moodle_course_id'  => $isMoodleLesson ? ($lessonData['moodle_course_id'] ?? null) : null,
+                                'moodle_cmid'       => $isMoodleLesson ? ($lessonData['moodle_cmid'] ?? null) : null,
+                                'moodle_launch_url' => $isMoodleLesson ? ($lessonData['moodle_launch_url'] ?? $lessonVideoUrl) : null,
+                                'duration'          => $lessonData['duration'] ?? null,
+                                'is_preview'        => filter_var($lessonData['is_preview'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                                'is_live'           => $isLiveLesson,
+                                'order'             => $lessonIndex,
+                            ];
+
+                            if ($existingLesson && $existingLesson->topic->course_id === $course->id) {
+                                $existingLesson->update($lessonPayload);
+                                $lesson = $existingLesson;
                             } else {
-                                $lesson = Lesson::create([
-                                    'course_topic_id' => $topic->id,
-                                    'title'           => $lessonData['title'] ?? '',
-                                    'description'     => $lessonData['description'] ?? null,
-                                    'video_type'      => $lessonData['video_type'] ?? 'url',
-                                    'video_url'       => $isLiveLesson ? null : $lessonVideoUrl,
-                                    'video_path'      => $isLiveLesson ? null : $lessonVideoPath,
-                                    'duration'        => $lessonData['duration'] ?? null,
-                                    'is_preview'      => filter_var($lessonData['is_preview'] ?? false, FILTER_VALIDATE_BOOLEAN),
-                                    'is_live'         => $isLiveLesson,
-                                    'order'           => $lessonIndex,
-                                ]);
+                                $lesson = Lesson::create($lessonPayload);
+                            }
+
+                            if ($shouldTranscode && $lesson->video_path) {
+                                TranscodeLessonVideoToHlsJob::dispatch($lesson->id);
                             }
 
                             $requestLessonIds[] = $lesson->id;
@@ -1193,9 +1219,11 @@ class CourseBuilderController extends Controller
                         $q->where('course_id', $course->id);
                     })->get();
                 foreach ($lessonsToDeleteRecords as $lesson) {
-                    if ($lesson->video_path) {
-                        $this->fileUploadService->deleteFile($lesson->video_path);
-                    }
+                    app(RustFsMediaService::class)->deleteLessonMedia(
+                        $lesson->storage_disk,
+                        $lesson->video_path,
+                        $lesson->id
+                    );
                 }
                 Lesson::whereIn('id', $lessonsToDelete)
                     ->whereHas('topic', function ($q) use ($course) {

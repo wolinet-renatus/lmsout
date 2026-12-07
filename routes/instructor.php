@@ -112,6 +112,8 @@ Route::middleware(['auth', 'role:instructor'])->prefix('instructor')->name('inst
     Route::post('/courses/ai-builder', [CourseBuilderController::class, 'aiCourseBuilder'])->name('courses.ai-builder');
     Route::post('/courses/ai-studio', [CourseBuilderController::class, 'aiStudio'])->name('courses.ai-studio');
     Route::post('/courses/import-youtube-playlist', [CourseBuilderController::class, 'importYoutubePlaylist'])->name('courses.import-youtube-playlist');
+    Route::get('/courses/moodle-courses', [\App\Http\Controllers\Api\EcosystemController::class, 'moodleCourses'])->name('courses.moodle-courses');
+    Route::get('/courses/moodle-courses/{courseId}/contents', [\App\Http\Controllers\Api\EcosystemController::class, 'moodleCourseContents'])->name('courses.moodle-contents');
 
     // Course edit routes
     Route::get('/courses/{id}/edit', [CourseBuilderController::class, 'edit'])->name('courses.edit');

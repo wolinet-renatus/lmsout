@@ -99,7 +99,13 @@ if [[ "${SYNC_ENV}" == "true" ]] && [[ -f "${APP_DIR}/.env" ]]; then
       "APP_ENV", "APP_DEBUG", "APP_URL", "APP_TIMEZONE", "APP_CURRENCY",
       "SESSION_SECURE_COOKIE", "DB_CONNECTION", "DB_HOST", "DB_PORT",
       "DB_DATABASE", "DB_USERNAME", "DB_PASSWORD",
-      "PESAPAL_CONSUMER_KEY", "PESAPAL_CONSUMER_SECRET", "PESAPAL_IPN_ID", "PESAPAL_MODE"
+      "PESAPAL_CONSUMER_KEY", "PESAPAL_CONSUMER_SECRET", "PESAPAL_IPN_ID", "PESAPAL_MODE",
+      "FILESYSTEM_DISK", "RUSTFS_ENABLED", "RUSTFS_ENDPOINT", "RUSTFS_PUBLIC_URL",
+      "RUSTFS_CONSOLE_URL", "RUSTFS_REGION", "RUSTFS_ACCESS_KEY", "RUSTFS_SECRET_KEY",
+      "RUSTFS_MEDIA_BUCKET", "RUSTFS_HLS_BUCKET", "RUSTFS_MOODLE_BUCKET", "RUSTFS_BACKUP_BUCKET",
+      "FFMPEG_BINARY", "FFPROBE_BINARY",
+      "MOODLE_BRIDGE_ENABLED", "MOODLE_WWWROOT", "MOODLE_INTERNAL_URL",
+      "MOODLE_WS_TOKEN", "MOODLE_SHARED_SECRET", "MOODLE_LTI_CLIENT_ID", "MOODLE_LTI_KEY_ID"
     ];
     foreach ($keys as $key) {
         $val = getenv($key);
@@ -165,6 +171,9 @@ log "Starting deployment in ${APP_DIR} (branch=${BRANCH}, url=${APP_URL})"
 
 mkdir -p \
   storage/app/public \
+  storage/app/private \
+  storage/app/tmp \
+  storage/app/backups \
   storage/framework/cache/data \
   storage/framework/sessions \
   storage/framework/testing \

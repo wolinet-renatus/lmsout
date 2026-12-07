@@ -66,6 +66,45 @@ return [
             'report' => false,
         ],
 
+        'rustfs_media' => [
+            'driver' => 's3',
+            'key' => env('RUSTFS_ACCESS_KEY'),
+            'secret' => env('RUSTFS_SECRET_KEY'),
+            'region' => env('RUSTFS_REGION', 'af-east-tz-1'),
+            'bucket' => env('RUSTFS_MEDIA_BUCKET', 'out-media-raw'),
+            'endpoint' => env('RUSTFS_ENDPOINT', 'http://out-rustfs:9000'),
+            'use_path_style_endpoint' => env('RUSTFS_USE_PATH_STYLE', true),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'rustfs_hls' => [
+            'driver' => 's3',
+            'key' => env('RUSTFS_ACCESS_KEY'),
+            'secret' => env('RUSTFS_SECRET_KEY'),
+            'region' => env('RUSTFS_REGION', 'af-east-tz-1'),
+            'bucket' => env('RUSTFS_HLS_BUCKET', 'out-media-hls'),
+            'endpoint' => env('RUSTFS_ENDPOINT', 'http://out-rustfs:9000'),
+            'use_path_style_endpoint' => env('RUSTFS_USE_PATH_STYLE', true),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'rustfs_backups' => [
+            'driver' => 's3',
+            'key' => env('RUSTFS_ACCESS_KEY'),
+            'secret' => env('RUSTFS_SECRET_KEY'),
+            'region' => env('RUSTFS_REGION', 'af-east-tz-1'),
+            'bucket' => env('RUSTFS_BACKUP_BUCKET', 'out-backups'),
+            'endpoint' => env('RUSTFS_ENDPOINT', 'http://out-rustfs:9000'),
+            'use_path_style_endpoint' => env('RUSTFS_USE_PATH_STYLE', true),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
     ],
 
     /*

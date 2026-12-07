@@ -25,6 +25,13 @@ class Lesson extends Model
         'video_type',
         'video_url',
         'video_path',
+        'storage_disk',
+        'hls_manifest_path',
+        'hls_status',
+        'hls_error',
+        'moodle_course_id',
+        'moodle_cmid',
+        'moodle_launch_url',
         'duration',
         'is_preview',
         'drip_days',
@@ -45,6 +52,8 @@ class Lesson extends Model
         'drip_date'     => 'datetime',
         'is_live'       => 'boolean',
         'live_class_id' => 'integer',
+        'moodle_course_id' => 'integer',
+        'moodle_cmid'   => 'integer',
         'order'         => 'integer',
     ];
 
@@ -77,13 +86,21 @@ class Lesson extends Model
      */
     public function getVideoUrlAttribute(): ?string
     {
-        // If it's an external URL (YouTube/Vimeo), return the raw URL from attributes
-        if ($this->video_type === 'url' || $this->video_type === 'youtube' || $this->video_type === 'vimeo') {
-            return $this->attributes['video_url'] ?? null;
+        // If it's an external URL (YouTube/Vimeo) or Moodle activity, return the raw URL from attributes
+        if (in_array($this->video_type, ['url', 'youtube', 'vimeo', 'moodle'], true)) {
+            return $this->attributes['video_url'] ?? $this->attributes['moodle_launch_url'] ?? null;
         }
 
-        // If it's a local path, generate the streaming URL
+        // Prefer adaptive HLS manifest if transcoded cleanly into RustFS/local vault
+        if ($this->hls_status === 'ready' && $this->hls_manifest_path) {
+            return app(\App\Services\RustFsMediaService::class)->getLessonPlaybackDescriptor($this)['url'];
+        }
+
+        // If it's stored on a sovereign disk (RustFS S3 or local), generate the streaming URL
         if ($this->video_path) {
+            if (str_starts_with((string) ($this->storage_disk ?? ''), 'rustfs')) {
+                return app(\App\Services\RustFsMediaService::class)->getLessonPlaybackDescriptor($this)['url'];
+            }
             $path = ltrim($this->video_path, '/');
             return url('/api/video/stream?path=' . urlencode($path));
         }

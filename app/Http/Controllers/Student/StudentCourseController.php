@@ -951,9 +951,17 @@ class StudentCourseController extends Controller
         $videoData = [
             'type' => $lesson->video_type,
             'url' => null,
+            'mime_type' => 'video/mp4',
+            'is_hls' => false,
+            'hls_status' => $lesson->hls_status,
+            'storage_disk' => $lesson->storage_disk ?? 'public',
             'embed_url' => null,
             'is_youtube' => false,
             'is_vimeo' => false,
+            'is_moodle' => false,
+            'moodle_launch_url' => null,
+            'moodle_course_id' => $lesson->moodle_course_id,
+            'moodle_cmid' => $lesson->moodle_cmid,
             'youtube_id' => null,
             'vimeo_id' => null,
             'is_live' => (bool) $lesson->is_live,
@@ -986,7 +994,6 @@ class StudentCourseController extends Controller
                 } elseif ($lc->recording_url) {
                     $videoData['type'] = 'url';
                     $videoData['url'] = $lc->recording_url;
-                    // Check for YouTube/Vimeo
                     if (preg_match('/(youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]+)/', $lc->recording_url, $matches)) {
                         $videoData['is_youtube'] = true;
                         $videoData['youtube_id'] = $matches[2];
@@ -1002,24 +1009,41 @@ class StudentCourseController extends Controller
             return $videoData;
         }
 
-        if ($lesson->video_type === 'url' && $lesson->video_url) {
-            $videoData['url'] = $lesson->video_url;
-            
-            if (preg_match('/(youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]+)/', $lesson->video_url, $matches)) {
+        if ($lesson->video_type === 'moodle') {
+            $videoData['is_moodle'] = true;
+            $user = $this->currentUser();
+            $launchUrl = $user
+                ? app(\App\Services\MoodleBridgeService::class)->buildSignedSsoLaunchUrl($user, $lesson)
+                : ($lesson->moodle_launch_url ?: $lesson->getRawOriginal('video_url'));
+            $videoData['moodle_launch_url'] = $launchUrl;
+            $videoData['url'] = $launchUrl;
+
+            return $videoData;
+        }
+
+        if ($lesson->video_type === 'url' && $lesson->getRawOriginal('video_url')) {
+            $rawUrl = $lesson->getRawOriginal('video_url');
+            $videoData['url'] = $rawUrl;
+
+            if (preg_match('/(youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]+)/', $rawUrl, $matches)) {
                 $videoData['is_youtube'] = true;
                 $videoData['youtube_id'] = $matches[2];
                 $videoData['embed_url'] = 'https://www.youtube.com/embed/' . $matches[2];
-            }
-            elseif (preg_match('/vimeo\.com\/(\d+)/', $lesson->video_url, $matches)) {
+            } elseif (preg_match('/vimeo\.com\/(\d+)/', $rawUrl, $matches)) {
                 $videoData['is_vimeo'] = true;
                 $videoData['vimeo_id'] = $matches[1];
                 $videoData['embed_url'] = 'https://player.vimeo.com/video/' . $matches[1];
+            } elseif (str_ends_with(strtolower($rawUrl), '.m3u8')) {
+                $videoData['is_hls'] = true;
+                $videoData['mime_type'] = 'application/x-mpegURL';
             }
-        } elseif ($lesson->video_type === 'upload' && $lesson->video_path) {
-            $videoPath = ltrim($lesson->video_path, '/');
-            $videoData['url'] = asset('storage/' . $videoPath);
+        } elseif (in_array($lesson->video_type, ['upload', 'rustfs'], true) && $lesson->video_path) {
+            $descriptor = app(\App\Services\RustFsMediaService::class)->getLessonPlaybackDescriptor($lesson);
+            $videoData['is_hls'] = $descriptor['is_hls'];
+            $videoData['mime_type'] = $descriptor['mime_type'] ?: 'video/mp4';
+            $videoData['url'] = $descriptor['url'] ?: asset('storage/' . ltrim($lesson->video_path, '/'));
         }
-        
+
         return $videoData;
     }
 

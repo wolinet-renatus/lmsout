@@ -88,6 +88,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::put('/settings/cron-setup', [SettingsController::class, 'updateCronSetup'])->name('settings.cron_setup.update');
     Route::get('/settings/live-class', [SettingsController::class, 'liveClassSettings'])->name('settings.live_class');
     Route::put('/settings/live-class', [SettingsController::class, 'updateLiveClassSettings'])->name('settings.live_class.update');
+    Route::get('/settings/ecosystem', [SettingsController::class, 'ecosystem'])->name('settings.ecosystem');
+    Route::put('/settings/ecosystem', [SettingsController::class, 'updateEcosystem'])->name('settings.ecosystem.update');
+    Route::post('/settings/ecosystem/test-rustfs', [SettingsController::class, 'testRustFs'])->name('settings.ecosystem.test_rustfs');
+    Route::post('/settings/ecosystem/test-moodle', [SettingsController::class, 'testMoodle'])->name('settings.ecosystem.test_moodle');
     Route::get('/settings/gateways', [PaymentGatewayController::class, 'index'])->name('settings.gateways.index');
     Route::put('/settings/gateways/{identifier}', [PaymentGatewayController::class, 'update'])->name('settings.gateways.update');
 
@@ -244,6 +248,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/courses/ai-builder', [SharedCourseBuilderController::class, 'aiCourseBuilder'])->name('courses.ai-builder');
     Route::post('/courses/ai-studio', [SharedCourseBuilderController::class, 'aiStudio'])->name('courses.ai-studio');
     Route::post('/courses/import-youtube-playlist', [SharedCourseBuilderController::class, 'importYoutubePlaylist'])->name('courses.import-youtube-playlist');
+    Route::get('/courses/moodle-courses', [\App\Http\Controllers\Api\EcosystemController::class, 'moodleCourses'])->name('courses.moodle-courses');
+    Route::get('/courses/moodle-courses/{courseId}/contents', [\App\Http\Controllers\Api\EcosystemController::class, 'moodleCourseContents'])->name('courses.moodle-contents');
     Route::get('/courses/pending', [CourseController::class, 'pending'])->name('courses.pending');
     Route::get('/courses/{id}/edit', [SharedCourseBuilderController::class, 'edit'])->name('courses.edit');
     Route::put('/courses/{id}', [SharedCourseBuilderController::class, 'update'])->name('courses.update');

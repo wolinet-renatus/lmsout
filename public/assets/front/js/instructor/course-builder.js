@@ -112,6 +112,11 @@ $(document).ready(function () {
                         videoUrl: lesson.videoUrl || '',
                         videoFile: null,
                         videoPath: lesson.videoPath || null,
+                        storageDisk: lesson.storageDisk || 'public',
+                        hlsStatus: lesson.hlsStatus || null,
+                        moodleCourseId: lesson.moodleCourseId || '',
+                        moodleCmid: lesson.moodleCmid || '',
+                        moodleLaunchUrl: lesson.moodleLaunchUrl || '',
                         duration: lesson.duration || '',
                         isPreview: lesson.isPreview || false
                     };
@@ -441,8 +446,20 @@ function submitForm(publish = false) {
                 if (lesson.videoPath) {
                     formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][video_path]`, lesson.videoPath);
                 }
+                if (lesson.storageDisk) {
+                    formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][storage_disk]`, lesson.storageDisk);
+                }
+                if (lesson.moodleCourseId) {
+                    formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][moodle_course_id]`, lesson.moodleCourseId);
+                }
+                if (lesson.moodleCmid) {
+                    formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][moodle_cmid]`, lesson.moodleCmid);
+                }
+                if (lesson.moodleLaunchUrl) {
+                    formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][moodle_launch_url]`, lesson.moodleLaunchUrl);
+                }
 
-                if (lesson.videoType === 'upload' && lesson.videoFile && lesson.videoFile.file) {
+                if ((lesson.videoType === 'upload' || lesson.videoType === 'rustfs') && lesson.videoFile && lesson.videoFile.file) {
                     const videoFile = lesson.videoFile.file;
                     if (videoFile instanceof File) {
                         formData.append(`lesson_video_${topicIndex}_${lessonIndex}`, videoFile);
@@ -889,7 +906,15 @@ function renderTopicContent(topicId) {
         if (item.type === 'lesson') {
             const videoType = item.videoType || 'url';
             const isLive = videoType === 'live';
-            const liveBadge = isLive ? `<span style="display:inline-block;background:#e53e3e;color:#fff;font-size:0.65rem;font-weight:700;padding:2px 7px;border-radius:4px;margin-left:8px;letter-spacing:0.5px;vertical-align:middle;">LIVE</span>` : '';
+            const isMoodle = videoType === 'moodle';
+            const isUpload = videoType === 'upload' || videoType === 'rustfs';
+            const liveBadge = isLive
+                ? `<span style="display:inline-block;background:#e53e3e;color:#fff;font-size:0.65rem;font-weight:700;padding:2px 7px;border-radius:4px;margin-left:8px;letter-spacing:0.5px;vertical-align:middle;">LIVE</span>`
+                : isMoodle
+                    ? `<span style="display:inline-block;background:#013BA6;color:#F4ED2D;font-size:0.65rem;font-weight:700;padding:2px 7px;border-radius:4px;margin-left:8px;letter-spacing:0.5px;vertical-align:middle;">MOODLE OER</span>`
+                    : (videoType === 'rustfs' || (item.storageDisk && item.storageDisk.startsWith('rustfs')))
+                        ? `<span style="display:inline-block;background:#0f766e;color:#fff;font-size:0.65rem;font-weight:700;padding:2px 7px;border-radius:4px;margin-left:8px;letter-spacing:0.5px;vertical-align:middle;">RUSTFS VAULT${item.hlsStatus === 'ready' ? ' · HLS' : ''}</span>`
+                        : '';
             optionsHtml = `
                 <div class="content-item-options" style="display: ${isExpanded ? 'block' : 'none'};">
                     <div class="form-group" style="margin-top: 15px;">
@@ -897,18 +922,22 @@ function renderTopicContent(topicId) {
                         <textarea class="form-control" rows="3" placeholder="Lesson description..." onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'description', this.value)">${item.description || ''}</textarea>
                     </div>
                     <div class="form-group" style="margin-top: 15px;">
-                        <label>Video Source</label>
-                        <div style="display: flex; gap: 15px; margin-bottom: 12px;">
+                        <label>Delivery / Media Source</label>
+                        <div style="display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 12px;">
                             <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px;">
                                 <input type="radio" name="videoType-${item.id}" value="url" ${videoType === 'url' ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoType', 'url'); renderTopicContent(${topicId});" style="width: 18px; height: 18px; cursor: pointer; margin: 0;">
                                 <span>Video URL</span>
                             </label>
                             <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px;">
-                                <input type="radio" name="videoType-${item.id}" value="upload" ${videoType === 'upload' ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoType', 'upload'); renderTopicContent(${topicId});" style="width: 18px; height: 18px; cursor: pointer; margin: 0;">
-                                <span>Upload Video</span>
+                                <input type="radio" name="videoType-${item.id}" value="upload" ${isUpload ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoType', 'rustfs'); renderTopicContent(${topicId});" style="width: 18px; height: 18px; cursor: pointer; margin: 0;">
+                                <span style="color:#0f766e;font-weight:600;">OUT RustFS Vault Upload (HLS)</span>
                             </label>
                             <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px;">
-                                <input type="radio" name="videoType-${item.id}" value="live" ${videoType === 'live' ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoType', 'live'); updateContentItem(${topicId}, ${item.id}, 'lesson', 'isLive', true); renderTopicContent(${topicId});" style="width: 18px; height: 18px; cursor: pointer; margin: 0;">
+                                <input type="radio" name="videoType-${item.id}" value="moodle" ${isMoodle ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoType', 'moodle'); renderTopicContent(${topicId});" style="width: 18px; height: 18px; cursor: pointer; margin: 0;">
+                                <span style="color:#013BA6;font-weight:600;">OUT Moodle OER / Lab</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px;">
+                                <input type="radio" name="videoType-${item.id}" value="live" ${isLive ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoType', 'live'); updateContentItem(${topicId}, ${item.id}, 'lesson', 'isLive', true); renderTopicContent(${topicId});" style="width: 18px; height: 18px; cursor: pointer; margin: 0;">
                                 <span style="color:#e53e3e;font-weight:600;">Live Session</span>
                             </label>
                         </div>
@@ -917,6 +946,30 @@ function renderTopicContent(topicId) {
                                 <p style="margin:0;color:#e53e3e;font-size:13px;font-weight:600;"><i class="fa-solid fa-circle" style="font-size:0.55rem;margin-right:6px;"></i> Live Session Lesson</p>
                                 <p style="margin:4px 0 0;color:#555;font-size:12px;">No video upload needed. Schedule a live class from your <a href="${appBaseUrl}/instructor/live-classes" target="_blank">Live Classes</a> page and link it to this lesson.</p>
                             </div>
+                        ` : isMoodle ? `
+                            <div style="padding:14px 16px;background:rgba(1,59,166,0.06);border:1px solid rgba(1,59,166,0.25);border-radius:8px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+                                    <span style="font-size:13px;font-weight:700;color:#013BA6;"><i class="fa-solid fa-graduation-cap" style="margin-right:6px;"></i>Link OUT Moodle OER / SCORM / H5P Activity</span>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="loadMoodleCoursesForLesson(${topicId}, ${item.id})">
+                                        <i class="fa-solid fa-rotate"></i> Browse OUT Moodle Courses
+                                    </button>
+                                </div>
+                                <div id="moodle-picker-${item.id}" style="margin-bottom:10px;"></div>
+                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;">
+                                    <div>
+                                        <label style="font-size:12px;">Moodle Course ID</label>
+                                        <input type="number" class="form-control" min="1" placeholder="e.g. 2" value="${item.moodleCourseId || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'moodleCourseId', this.value)">
+                                    </div>
+                                    <div>
+                                        <label style="font-size:12px;">Moodle Activity CMID (Optional)</label>
+                                        <input type="number" class="form-control" min="1" placeholder="e.g. 14" value="${item.moodleCmid || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'moodleCmid', this.value)">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label style="font-size:12px;">Direct Moodle Activity URL (Optional)</label>
+                                    <input type="url" class="form-control" placeholder="https://moodle.lmsout.wolinet.com/mod/h5pactivity/view.php?id=..." value="${item.moodleLaunchUrl || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'moodleLaunchUrl', this.value)">
+                                </div>
+                            </div>
                         ` : videoType === 'url' ? `
                             <input type="url" class="form-control" placeholder="https://..." value="${item.videoUrl || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoUrl', this.value)">
                         ` : `
@@ -924,9 +977,9 @@ function renderTopicContent(topicId) {
                                 <input type="file" class="file-upload-input" id="lesson-video-${item.id}" accept="video/*" style="display: none;" onchange="handleVideoUpload(${topicId}, ${item.id}, this.files)">
                                 <div class="video-upload-dropzone" onclick="document.getElementById('lesson-video-${item.id}').click()">
                                     <i class="fa-solid fa-video"></i>
-                                    <p>Click to upload video file or drag and drop</p>
-                                    <small>MP4, AVI, MOV, WEBM (Max 500MB)</small>
-                                    ${item.videoFile ? `<div style="margin-top: 10px; color: var(--theme); font-weight: 600;">${item.videoFile.name}</div>` : (item.videoPath ? `<div style="margin-top: 10px; color: var(--theme); font-weight: 600;">Current video uploaded</div>` : '')}
+                                    <p>Upload sovereign lecture video to OUT RustFS Vault</p>
+                                    <small>MP4, AVI, MOV, WEBM, MKV (Max 512MB) — automatically queued for adaptive 360p/480p/720p HLS streaming</small>
+                                    ${item.videoFile ? `<div style="margin-top: 10px; color: var(--theme); font-weight: 600;">${item.videoFile.name} (Pending upload)</div>` : (item.videoPath ? `<div style="margin-top: 10px; color: var(--theme); font-weight: 600;">Stored in ${item.storageDisk || 'public'} · HLS: ${item.hlsStatus || 'raw'}</div>` : '')}
                                 </div>
                             </div>
                         `}
@@ -1250,15 +1303,15 @@ function handleVideoUpload(topicId, itemId, files) {
 
     const videoFile = files[0];
 
-    const validVideoTypes = ['video/mp4', 'video/avi', 'video/quicktime', 'video/webm', 'video/x-msvideo'];
-    if (!validVideoTypes.includes(videoFile.type) && !videoFile.name.match(/\.(mp4|avi|mov|webm)$/i)) {
-        alert('Please upload a valid video file (MP4, AVI, MOV, WEBM)');
+    const validVideoTypes = ['video/mp4', 'video/avi', 'video/quicktime', 'video/webm', 'video/x-msvideo', 'video/x-matroska'];
+    if (!validVideoTypes.includes(videoFile.type) && !videoFile.name.match(/\.(mp4|avi|mov|webm|mkv)$/i)) {
+        alert('Please upload a valid video file (MP4, AVI, MOV, WEBM, MKV)');
         return;
     }
 
-    const maxSize = 500 * 1024 * 1024;
+    const maxSize = 512 * 1024 * 1024;
     if (videoFile.size > maxSize) {
-        alert('Video file size must be less than 500MB');
+        alert('Video file size must be less than 512MB');
         return;
     }
 
@@ -1509,4 +1562,70 @@ function syncTopicCollections(topic) {
     topic.lessons = newLessons;
     topic.quizzes = newQuizzes;
     topic.assignments = newAssignments;
+}
+
+async function loadMoodleCoursesForLesson(topicId, itemId) {
+    const picker = document.getElementById(`moodle-picker-${itemId}`);
+    if (!picker || !window.courseBuilderRoutes?.moodleCourses) return;
+
+    picker.innerHTML = '<div style="font-size:12px;color:#013BA6;"><i class="fa-solid fa-spinner fa-spin"></i> Loading OUT Moodle courses...</div>';
+    try {
+        const res = await fetch(window.courseBuilderRoutes.moodleCourses, { headers: { 'Accept': 'application/json' } });
+        const data = await res.json();
+        if (!data.success || !Array.isArray(data.courses) || data.courses.length === 0) {
+            picker.innerHTML = `<div style="font-size:12px;color:#b45309;">${data.message || 'No Moodle courses returned. You can enter Course ID / Activity ID manually below.'}</div>`;
+            return;
+        }
+        const options = data.courses.map(c => `<option value="${c.id}">${c.fullname} (${c.shortname})</option>`).join('');
+        picker.innerHTML = `
+            <select class="form-control form-control-sm" onchange="loadMoodleActivitiesForLesson(${topicId}, ${itemId}, this.value)">
+                <option value="">-- Select OUT Moodle Course --</option>
+                ${options}
+            </select>
+            <div id="moodle-activities-${itemId}" style="margin-top:8px;"></div>
+        `;
+    } catch (e) {
+        picker.innerHTML = '<div style="font-size:12px;color:#dc2626;">Failed to query OUT Moodle bridge.</div>';
+    }
+}
+
+async function loadMoodleActivitiesForLesson(topicId, itemId, moodleCourseId) {
+    if (!moodleCourseId) return;
+    updateContentItem(topicId, itemId, 'lesson', 'moodleCourseId', moodleCourseId);
+
+    const container = document.getElementById(`moodle-activities-${itemId}`);
+    if (!container || !window.courseBuilderRoutes?.moodleContentsBase) return;
+
+    container.innerHTML = '<div style="font-size:12px;color:#013BA6;"><i class="fa-solid fa-spinner fa-spin"></i> Fetching OER/SCORM/H5P modules...</div>';
+    try {
+        const res = await fetch(`${window.courseBuilderRoutes.moodleContentsBase}/${moodleCourseId}/contents`, { headers: { 'Accept': 'application/json' } });
+        const data = await res.json();
+        const activities = Array.isArray(data.activities) ? data.activities : [];
+        if (activities.length === 0) {
+            container.innerHTML = '<div style="font-size:12px;color:#64748b;">No modules found in selected Moodle course. Course launch ID is linked.</div>';
+            return;
+        }
+        window._moodleActivityCache = window._moodleActivityCache || {};
+        activities.forEach(a => { window._moodleActivityCache[a.cmid] = a; });
+
+        const opts = activities.map(a => `<option value="${a.cmid}">[${a.modname.toUpperCase()}] ${a.section}: ${a.name}</option>`).join('');
+        container.innerHTML = `
+            <select class="form-control form-control-sm" onchange="selectMoodleActivityForLesson(${topicId}, ${itemId}, ${moodleCourseId}, this.value)">
+                <option value="">-- Optional: Select Specific OER Activity / Lab --</option>
+                ${opts}
+            </select>
+        `;
+    } catch (e) {
+        container.innerHTML = '<div style="font-size:12px;color:#dc2626;">Could not load Moodle activities.</div>';
+    }
+}
+
+function selectMoodleActivityForLesson(topicId, itemId, moodleCourseId, cmid) {
+    updateContentItem(topicId, itemId, 'lesson', 'moodleCourseId', moodleCourseId);
+    updateContentItem(topicId, itemId, 'lesson', 'moodleCmid', cmid || '');
+    const cached = window._moodleActivityCache?.[cmid];
+    if (cached && cached.url) {
+        updateContentItem(topicId, itemId, 'lesson', 'moodleLaunchUrl', cached.url);
+    }
+    renderTopicContent(topicId);
 }

@@ -101,4 +101,5 @@ jobs:
             tests/Feature/ScmsFullParityAndRbacTest.php \
             tests/Feature/CurrencyExchangeSwitchTest.php \
             tests/Feature/PesapalIntegrationTest.php \
-            tests/Feature/StudentCourseAccessTest.php
+            tests/Feature/StudentCourseAccessTest.php \
+            tests/Feature/EcosystemIntegrationTest.php

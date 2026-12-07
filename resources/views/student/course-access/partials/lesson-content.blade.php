@@ -134,6 +134,22 @@
                         @endif
                     @endif
 
+                @elseif ($videoData && ($videoData['is_moodle'] ?? false))
+                    <div style="background: linear-gradient(135deg, #013BA6 0%, #228DDD 100%); border-radius: 16px; padding: 30px; color: #fff; margin-bottom: 24px; border-bottom: 4px solid #F4ED2D;">
+                        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+                            <span style="background:rgba(255,255,255,0.18);padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:0.04em;">
+                                <i class="fas fa-graduation-cap me-1"></i> OUT MOODLE OER / INTERACTIVE LAB
+                            </span>
+                        </div>
+                        <h4 style="color:#fff;font-weight:800;margin-bottom:8px;">{{ $lesson->title }}</h4>
+                        <p style="opacity:0.9;margin-bottom:20px;font-size:14px;">
+                            This unit connects directly to The Open University of Tanzania (OUT) Moodle OER &amp; SCORM/H5P environment using single sign-on.
+                        </p>
+                        <a href="{{ $videoData['moodle_launch_url'] }}" target="_blank" rel="noopener"
+                           style="display:inline-flex;align-items:center;gap:8px;background:#F4ED2D;color:#013BA6;padding:12px 24px;border-radius:10px;font-weight:800;text-decoration:none;">
+                            <i class="fas fa-external-link-alt"></i> Launch in OUT Moodle
+                        </a>
+                    </div>
                 @else
                     {{-- Normal (non-live) lesson video --}}
                     @if ($videoData && $videoData['type'] === 'url' && $videoData['url'])
@@ -153,21 +169,21 @@
                             <div id="video-player-container">
                                 <video id="lesson-video-player" class="video-js vjs-default-skin" controls preload="auto"
                                     data-setup='{}'>
-                                    <source src="{{ $videoData['url'] }}" type="video/mp4">
+                                    <source src="{{ $videoData['url'] }}" type="{{ $videoData['mime_type'] ?? 'video/mp4' }}">
                                 </video>
                             </div>
                         @endif
-                    @elseif($videoData && $videoData['type'] === 'upload' && $videoData['url'])
+                    @elseif($videoData && in_array($videoData['type'], ['upload', 'rustfs'], true) && $videoData['url'])
                         <div id="video-player-container">
                             <video id="lesson-video-player" class="video-js vjs-default-skin" controls preload="auto"
                                 data-setup='{}'>
-                                <source src="{{ $videoData['url'] }}" type="video/mp4">
+                                <source src="{{ $videoData['url'] }}" type="{{ $videoData['mime_type'] ?? 'video/mp4' }}">
                             </video>
                         </div>
                     @endif
                 @endif
 
-                @if ($videoData && ($videoData['url'] || ($videoData['embed_url'] ?? null)))
+                @if ($videoData && empty($videoData['is_moodle']) && ($videoData['url'] || ($videoData['embed_url'] ?? null)))
                     @php
                         $isExternalEmbed = !empty($videoData['is_youtube']) || !empty($videoData['is_vimeo']);
                     @endphp
@@ -198,7 +214,11 @@
                             @endif
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            @if (!$isExternalEmbed)
+                            @if (!$isExternalEmbed && empty($videoData['is_moodle']))
+                                <span class="badge {{ !empty($videoData['is_hls']) ? 'bg-success' : 'bg-primary' }}" style="font-size:11px;">
+                                    <i class="fas fa-shield-alt me-1"></i>
+                                    {{ !empty($videoData['is_hls']) ? 'OUT Vault · Adaptive HLS' : 'OUT Sovereign Stream' }}
+                                </span>
                                 <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.lmsoutTogglePiP && window.lmsoutTogglePiP()" title="Picture-in-Picture">
                                     <i class="fas fa-clone me-1"></i> PiP
                                 </button>

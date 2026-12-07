@@ -20,8 +20,14 @@
             @if ($can('manage-settings'))
                 <li class="nav-item mb-1">
                     <a href="{{ route('admin.settings.index') }}"
-                       class="nav-link {{ request()->routeIs('admin.settings.index') || request()->routeIs('admin.settings.platform') || request()->routeIs('admin.settings.branding') || request()->routeIs('admin.settings.course') || request()->routeIs('admin.settings.authentication*') || request()->routeIs('admin.settings.gateways.*') || request()->routeIs('admin.settings.tax*') || request()->routeIs('admin.settings.revenue*') || request()->routeIs('admin.settings.withdrawals*') || request()->routeIs('admin.settings.email*') || request()->routeIs('admin.settings.smtp*') || request()->routeIs('admin.settings.ai*') || request()->routeIs('admin.settings.live_class*') || request()->routeIs('admin.settings.chat*') || request()->routeIs('admin.settings.recaptcha*') || request()->routeIs('admin.settings.support*') || request()->routeIs('admin.settings.custom_scripts*') || request()->routeIs('admin.settings.contact*') || request()->routeIs('admin.settings.cron_setup*') ? 'active' : '' }}">
+                       class="nav-link {{ request()->routeIs('admin.settings.index') || request()->routeIs('admin.settings.platform') || request()->routeIs('admin.settings.branding') || request()->routeIs('admin.settings.course') || request()->routeIs('admin.settings.authentication*') || request()->routeIs('admin.settings.gateways.*') || request()->routeIs('admin.settings.tax*') || request()->routeIs('admin.settings.revenue*') || request()->routeIs('admin.settings.withdrawals*') || request()->routeIs('admin.settings.email*') || request()->routeIs('admin.settings.smtp*') || request()->routeIs('admin.settings.ai*') || request()->routeIs('admin.settings.live_class*') || request()->routeIs('admin.settings.chat*') || request()->routeIs('admin.settings.recaptcha*') || request()->routeIs('admin.settings.support*') || request()->routeIs('admin.settings.custom_scripts*') || request()->routeIs('admin.settings.contact*') || request()->routeIs('admin.settings.cron_setup*') || request()->routeIs('admin.settings.ecosystem*') ? 'active' : '' }}">
                         <i class="fas fa-sliders-h mr-2"></i> Platform Configuration
+                    </a>
+                </li>
+                <li class="nav-item mb-1">
+                    <a href="{{ route('admin.settings.ecosystem') }}"
+                       class="nav-link {{ request()->routeIs('admin.settings.ecosystem*') ? 'active' : '' }}">
+                        <i class="fas fa-database mr-2"></i> Sovereign Vault &amp; Moodle
                     </a>
                 </li>
             @endif

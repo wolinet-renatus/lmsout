@@ -72,3 +72,24 @@ bash deploy/push-db-and-assets-to-server.sh \
 cd /home/lmsout.wolinet.com/public_html
 bash deploy/deploy.sh --seed
 ```
+
+---
+
+## 5. Unified Docker Bridge Stack & GHCR Images (`docker/`)
+
+`LMSOUT` integrates **OUT-branded RustFS** (`out-rustfs`), **OUT-branded Moodle** (`out-moodle`), and **LMSOUT Laravel 13 + FFmpeg HLS** (`lmsout-app`, `lmsout-worker`, `out-edge`) over the isolated `out-bridge` (`172.28.0.0/16`) Docker network:
+
+1. **Repositories & GHCR Packages**:
+   - `wolinet-renatus/lmsout` → `ghcr.io/wolinet-renatus/lmsout-app:latest`, `ghcr.io/wolinet-renatus/lmsout-web:latest` (`.github/workflows/docker-publish.yml`)
+   - `wolinet-renatus/out-rustfs` → `ghcr.io/wolinet-renatus/out-rustfs:latest` (`Dockerfile.out`)
+   - `wolinet-renatus/out-moodle` → `ghcr.io/wolinet-renatus/out-moodle:latest` (`Dockerfile.out`)
+2. **Launch Unified Bridge Stack**:
+   ```bash
+   cd docker
+   cp .env.docker.example .env.docker
+   # Edit .env.docker with strong APP_KEY, DB passwords, RUSTFS keys, and MOODLE_SHARED_SECRET
+   docker compose pull
+   docker compose up -d
+   ```
+   - `out-edge` routes `lmsout` web/API, Moodle (`moodle.lmsout.wolinet.com`), RustFS (`vault.lmsout.wolinet.com`), and internal `X-Accel-Redirect` streams (`/_rustfs-internal/`).
+   - `out-rustfs` automatically bootstraps private buckets `out-media-raw`, `out-media-hls`, `out-moodle-objects`, and versioned `out-backups`.
