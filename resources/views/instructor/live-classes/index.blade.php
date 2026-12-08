@@ -141,7 +141,7 @@
                         </div>
                     @else
                         <div class="text-center" style="background: #fff; padding: 50px 20px; border-radius: 8px; border: 1px solid #f1f5f9;">
-                            <img src="{{ asset('assets/front/img/empty.svg') }}" alt="No Live Classes" style="max-width: 150px; opacity: 0.5; margin-bottom: 20px;" onerror="this.style.display='none'">
+                            <div class="mb-3 text-muted opacity-50"><i class="fa-solid fa-video-slash fa-3x"></i></div>
                             <h4 style="color: #64748b;">No Live Classes Scheduled</h4>
                             <p style="color: #94a3b8; max-width: 400px; margin: 10px auto 20px;">Schedule your first live video session, link it to a lesson, and connect directly with your enrolled students.</p>
                             <a href="{{ route('instructor.live-classes.create') }}" class="theme-btn">

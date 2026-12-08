@@ -282,7 +282,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     // Bundle management
     Route::post('/bundles/ai-draft', [BundleController::class, 'aiDraft'])->name('bundles.ai-draft');
-    Route::resource('bundles', BundleController::class);
+    Route::resource('bundles', BundleController::class)->except(['show']);
     Route::post('/bundles/{bundle}/sync-engine', [BundleController::class, 'syncEngine'])->name('bundles.sync-engine');
     Route::post('/bundles/{bundle}/approve', [BundleController::class, 'approve'])->name('bundles.approve');
     Route::post('/bundles/{bundle}/reject', [BundleController::class, 'reject'])->name('bundles.reject');
@@ -292,7 +292,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::resource('course-languages', CourseLanguageController::class);
 
     // Frontend Manager
-    Route::resource('banners', BannerController::class);
+    Route::resource('banners', BannerController::class)->except(['show']);
     Route::prefix('frontend')->name('frontend.')->group(function () {
         Route::resource('menus', MenuController::class);
         Route::post('menus/{menu}/items/order', [MenuItemController::class, 'reorder'])->name('menus.items.reorder');
@@ -333,14 +333,14 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/learning/assignment-submissions/{assignmentSubmission}', [AssignmentSubmissionController::class, 'show'])->name('assignment-submissions.show');
 
     // Certificate management
-    Route::resource('certificates', CertificateController::class);
+    Route::resource('certificates', CertificateController::class)->only(['index']);
 
     // Notifications
-    Route::resource('notifications', NotificationController::class);
+    Route::resource('notifications', NotificationController::class)->only(['index', 'create', 'store']);
     Route::post('notifications/{id}/resend', [NotificationController::class, 'resend'])->name('notifications.resend');
 
     // Coupons
-    Route::resource('coupons', CouponController::class);
+    Route::resource('coupons', CouponController::class)->except(['show']);
 
     // ===== Campus & Short Courses (Face-to-Face / Hybrid) =====
     Route::prefix('campus')->name('campus.')->group(function () {

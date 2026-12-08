@@ -100,7 +100,7 @@ Route::middleware(['auth', 'role:instructor'])->prefix('instructor')->name('inst
 
     // Bundles routes
     Route::post('/bundles/ai-draft', [BundleController::class, 'aiDraft'])->name('bundles.ai-draft');
-    Route::resource('bundles', BundleController::class);
+    Route::resource('bundles', BundleController::class)->except(['show']);
 
 
     // AI Course Description & Studio
@@ -141,7 +141,7 @@ Route::middleware(['auth', 'role:instructor'])->prefix('instructor')->name('inst
     });
 
     // Coupons
-    Route::resource('coupons', InstructorCouponController::class);
+    Route::resource('coupons', InstructorCouponController::class)->except(['show']);
 
     // Course Discussions
     Route::prefix('discussions')->name('discussions.')->group(function () {
@@ -159,7 +159,7 @@ Route::middleware(['auth', 'role:instructor'])->prefix('instructor')->name('inst
     Route::get('live-classes/lessons', [LiveClassController::class, 'getLessonsForCourse'])->name('live-classes.lessons');
     Route::post('live-classes/{id}/start', [LiveClassController::class, 'startSession'])->name('live-classes.start');
     Route::post('live-classes/{id}/end', [LiveClassController::class, 'endSession'])->name('live-classes.end');
-    Route::resource('live-classes', LiveClassController::class);
+    Route::resource('live-classes', LiveClassController::class)->except(['show']);
 
     // Support Tickets (v3.0.0)
     Route::prefix('tickets')->name('tickets.')->group(function () {

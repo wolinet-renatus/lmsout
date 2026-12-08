@@ -81,12 +81,16 @@ class CourseController extends Controller
      */
     public function pending()
     {
-        $courses = Course::where('status', 'pending')
-            ->with('instructor')
-            ->orderBy('created_at', 'desc')
-            ->get();
+        request()->merge(['status' => 'pending']);
 
-        return view('admin.courses.pending', compact('courses'));
+        $courses = Course::where('status', 'pending')
+            ->with(['instructor', 'categoryRelation', 'subcategoryRelation'])
+            ->orderBy('created_at', 'desc')
+            ->paginate(20)
+            ->withQueryString();
+        $pendingCount = $courses->total();
+
+        return view('admin.courses.index', compact('courses', 'pendingCount'));
     }
 
     /**

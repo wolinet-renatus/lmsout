@@ -1074,6 +1074,22 @@
         @endisset
         <script src="{{ asset('assets/front/js/instructor/course-builder.js') }}?v={{ @filemtime(public_path('assets/front/js/instructor/course-builder.js')) ?: time() }}"></script>
         <script>
+            window.notifyBuilder = function (message, type = 'warning') {
+                if (window.ToastMagic && typeof window.ToastMagic[type] === 'function') {
+                    window.ToastMagic[type](message);
+                    return;
+                }
+                if (window.ToastMagic && typeof window.ToastMagic.info === 'function') {
+                    window.ToastMagic.info(message);
+                    return;
+                }
+                const prev = document.getElementById('aiCoursePreview');
+                if (prev) {
+                    const cls = type === 'error' ? 'text-danger' : 'text-warning';
+                    prev.innerHTML = `<div class="${cls} small fw-semibold">${message}</div>`;
+                }
+            };
+
             document.addEventListener('DOMContentLoaded', function () {
                 const categorySelect = document.getElementById('course_category_id');
                 const categoryLabel = document.getElementById('category_label');
@@ -1102,7 +1118,7 @@
                         const title = titleInput.value.trim();
 
                         if (!title) {
-                            alert('Please enter a course title first.');
+                            window.notifyBuilder('Please enter a course title first.', 'warning');
                             titleInput.focus();
                             return;
                         }
@@ -1162,12 +1178,12 @@
                                         textarea.value = data.description;
                                     }
                                 } else {
-                                    alert(data.message || 'Failed to generate description.');
+                                    window.notifyBuilder(data.message || 'Failed to generate description.', 'error');
                                 }
                             })
                             .catch(error => {
                                 console.error('Error:', error);
-                                alert('An error occurred while generating the description.');
+                                window.notifyBuilder('An error occurred while generating the description.', 'error');
                             })
                             .finally(() => {
                                 // Reset button
@@ -1315,7 +1331,7 @@
                         });
                         const data = await res.json();
                         if (!data.success || !data.url) {
-                            alert(data.message || 'Upload failed.');
+                            window.notifyBuilder(data.message || 'Upload failed.', 'error');
                             return;
                         }
                         let embedHtml = '';
@@ -1332,7 +1348,7 @@
                             targetElement.innerHTML += embedHtml;
                         }
                     } catch (e) {
-                        alert('Media vault upload failed.');
+                        window.notifyBuilder('Media vault upload failed.', 'error');
                     }
                 };
                 picker.click();
@@ -1615,7 +1631,7 @@
                 const applyBtn = document.getElementById('applyAiCourseBtn');
                 const titleInput = document.getElementById('course-title');
                 const prompt = (promptEl?.value.trim()) || (titleInput?.value.trim() ? `Create a complete structured course for "${titleInput.value.trim()}" with modules, lessons, interactive activities, quizzes, and capstone assignment.` : '');
-                if (!prompt) { alert('Enter a Course Title or Course Prompt first.'); return; }
+                if (!prompt) { window.notifyBuilder('Enter a Course Title or Course Prompt first.', 'warning'); return; }
                 if (promptEl && !promptEl.value.trim()) promptEl.value = prompt;
                 const fd = new FormData();
                 fd.append('prompt', prompt);
@@ -1667,7 +1683,7 @@
                 const prompt = (promptEl?.value.trim()) || (titleInput?.value.trim() ? `Create a complete structured course for "${titleInput.value.trim()}" with modules, rich lessons, interactive activities, quizzes, and capstone assignment.` : '');
 
                 if (!prompt && !lastAiCourseDraft) {
-                    alert('Enter a Course Title or Course Prompt first.');
+                    window.notifyBuilder('Enter a Course Title or Course Prompt first.', 'warning');
                     promptEl?.focus();
                     return;
                 }

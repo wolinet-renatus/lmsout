@@ -130,7 +130,7 @@
                     </div>
                 </div>
                 <div class="col-lg-5 text-center">
-                    <img src="{{ asset('assets/front/img/home-1/hero/hero-1.png') }}" alt="EdTechX Hero" class="img-fluid" style="max-height: 440px;">
+                    <img src="{{ asset('assets/front/img/home-1/hero/hero-01.png') }}" alt="EdTechX Hero" class="img-fluid" style="max-height: 440px;">
                 </div>
             </div>
         </div>

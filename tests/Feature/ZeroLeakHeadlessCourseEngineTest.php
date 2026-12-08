@@ -913,11 +913,14 @@ class ZeroLeakHeadlessCourseEngineTest extends TestCase
             ->assertSee('outSovereignPlayerShell', false)
             ->assertSee('OUT LMS', false);
 
-        // Admin course show renders curriculum filter & KPI cards
+        // Admin course show renders curriculum filter & KPI cards; admin pending courses returns 200
         $this->actingAs($admin)->get(route('admin.courses.show', $course1->id))
             ->assertStatus(200)
             ->assertSee('adminCurriculumSearch', false)
             ->assertSee($subCat->name, false);
+
+        $this->actingAs($admin)->get(route('admin.courses.pending'))
+            ->assertStatus(200);
 
         // Free course checkout redirects cleanly to student.courses.access (no 500 RouteNotFoundException)
         $checkoutRes = $this->actingAs($student)->get(route('courses.checkout', $course1->id));

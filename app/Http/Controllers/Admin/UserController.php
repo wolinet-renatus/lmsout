@@ -22,24 +22,28 @@ class UserController extends Controller
      */
     public function index()
     {
-        $users = User::with('roles')
-            ->latest()
-            ->paginate(20);
-
-        return view('admin.users.index', compact('users'));
+        return redirect()->route('admin.students.index');
     }
 
     /**
      * Display user details
      *
      * @param int $id
-     * @return \Illuminate\Contracts\View\View
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function show($id)
     {
-        $user = User::with('roles')->findOrFail($id);
-        
-        return view('admin.users.show', compact('user'));
+        $user = User::findOrFail($id);
+
+        if ($user->role === 'instructor') {
+            return redirect()->route('admin.instructors.show', $user->id);
+        }
+
+        if ($user->role === 'student') {
+            return redirect()->route('admin.students.show', $user->id);
+        }
+
+        return redirect()->route('admin.staff.index');
     }
 
     /**
