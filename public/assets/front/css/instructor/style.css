@@ -3854,12 +3854,13 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
     flex-wrap: wrap;
 }
 
-.custom-control {
+.custom-control:not(.custom-switch) {
     position: relative;
     display: inline-flex;
     align-items: center;
     gap: 10px;
     padding-left: 0;
+    margin-bottom: 0;
     min-height: 24px;
     cursor: pointer;
     font-size: 14px;
@@ -3871,10 +3872,20 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
     transition: color 0.2s ease;
 }
 
-.custom-control input {
+.custom-control input:not(.custom-control-input) {
     position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
     opacity: 0;
+    overflow: hidden;
     pointer-events: none;
+    -webkit-appearance: none;
+    appearance: none;
 }
 
 .custom-control .control-indicator {
@@ -3896,7 +3907,7 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
     width: 10px;
     height: 10px;
     border-radius: 3px;
-    background: var(--theme);
+    background: var(--theme, #013ba6);
     opacity: 0;
     transform: scale(0.6);
     transition: all 0.2s ease;
@@ -3911,7 +3922,7 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
 }
 
 .custom-control input:checked+.control-indicator {
-    border-color: var(--theme);
+    border-color: var(--theme, #013ba6);
     background: rgba(32, 125, 253, 0.12);
     box-shadow: 0 4px 12px rgba(32, 125, 253, 0.18);
 }
@@ -3940,7 +3951,7 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
 }
 
 .custom-control:hover .control-indicator {
-    border-color: var(--theme);
+    border-color: var(--theme, #013ba6);
 }
 
 /* Step Header */
