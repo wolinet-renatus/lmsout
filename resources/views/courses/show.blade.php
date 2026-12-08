@@ -13,6 +13,7 @@
 @endpush
 
 @push('styles')
+<link rel="stylesheet" href="{{ asset('assets/front/css/video-js.css') }}">
 <style>
     /* ==========================================================================
        Course Details Compact Native Layout (Header Strip + Player + Tabbed Card + Sidebar)
@@ -189,10 +190,15 @@
         background: #000000;
         display: block;
     }
+    .out-player-stage .video-js {
+        width: 100% !important;
+        height: 100% !important;
+    }
     .out-player-poster {
         position: absolute;
         inset: 0;
         z-index: 2;
+        cursor: pointer;
     }
     .out-player-poster-img {
         width: 100%;
@@ -203,23 +209,36 @@
     .out-player-poster-scrim {
         position: absolute;
         inset: 0;
-        background: linear-gradient(180deg, rgba(15, 23, 42, 0.28) 0%, rgba(15, 23, 42, 0.72) 100%);
+        background: linear-gradient(180deg, rgba(15, 23, 42, 0.14) 0%, rgba(15, 23, 42, 0.44) 100%);
         display: flex;
         align-items: center;
         justify-content: center;
+        transition: background-color 0.2s ease;
     }
-    .out-player-hero-play-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 12px;
-        background: rgba(1, 59, 166, 0.94);
+    .out-player-poster:hover .out-player-poster-scrim {
+        background: rgba(15, 23, 42, 0.52);
+    }
+    .out-player-hero-play-circle {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        background: rgba(1, 59, 166, 0.92);
         color: #ffffff;
         border: 2px solid #F4ED2D;
-        border-radius: 999px;
-        padding: 10px 22px 10px 12px;
-        cursor: pointer;
-        box-shadow: 0 12px 30px rgba(1, 59, 166, 0.45);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        padding-left: 3px;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.45);
         transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+    .out-player-poster:hover .out-player-hero-play-circle {
+        transform: scale(1.1);
+        background: #013BA6;
+    }
+    .vjs-autostart-hide .vjs-big-play-button {
+        display: none !important;
     }
     .out-player-hero-play-btn:hover {
         transform: scale(1.04);
@@ -1783,6 +1802,7 @@
     </div>
 
     @push('scripts')
+        <script src="{{ asset('assets/front/js/video.min.js') }}"></script>
         <script>
             @include('courses.partials.native-out-player-script')
 

@@ -113,35 +113,37 @@
         position: absolute;
         inset: 0;
         z-index: 2;
+        cursor: pointer;
     }
     .out-player-poster-scrim {
         position: absolute;
         inset: 0;
-        background: linear-gradient(180deg, rgba(15, 23, 42, 0.25) 0%, rgba(15, 23, 42, 0.72) 100%);
+        background: linear-gradient(180deg, rgba(15, 23, 42, 0.14) 0%, rgba(15, 23, 42, 0.44) 100%);
         display: flex;
         align-items: center;
         justify-content: center;
+        transition: background-color 0.2s ease;
     }
-    .out-player-hero-play-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        background: rgba(1, 59, 166, 0.94);
-        color: #ffffff;
-        border: 2px solid #F4ED2D;
-        border-radius: 999px;
-        padding: 8px 20px 8px 10px;
-        cursor: pointer;
+    .out-player-poster:hover .out-player-poster-scrim {
+        background: rgba(15, 23, 42, 0.52);
     }
     .out-player-hero-play-circle {
-        width: 40px;
-        height: 40px;
+        width: 56px;
+        height: 56px;
         border-radius: 50%;
-        background: #F4ED2D;
-        color: #013BA6;
+        background: rgba(1, 59, 166, 0.92);
+        border: 2px solid #F4ED2D;
+        color: #ffffff;
+        font-size: 19px;
+        padding-left: 3px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+    .out-player-poster:hover .out-player-hero-play-circle {
+        transform: scale(1.1);
+        background: #013BA6;
     }
     .out-player-watermark {
         position: absolute;
@@ -247,29 +249,33 @@
                         </div>
 
                         <div class="out-player-stage">
-                            <div class="out-player-watermark" aria-hidden="true">
+                            <div class="out-player-watermark d-none" id="outBundleWatermark" aria-hidden="true">
                                 <i class="fa-solid fa-graduation-cap me-1"></i> OUT LMS
                             </div>
 
-                            <div class="out-player-poster" id="outBundlePosterOverlay">
+                            <div class="out-player-poster" id="outBundlePosterOverlay" role="button" tabindex="0"
+                                 data-has-video="{{ $bundle->intro_video_url ? '1' : '0' }}"
+                                 aria-label="{{ $bundle->intro_video_url ? 'Play ' . $bundle->title : 'View Included Courses' }}">
                                 <img src="{{ $bundle->thumbnail }}" alt="{{ $bundle->title }}" class="out-player-poster-img">
                                 <div class="out-player-poster-scrim">
-                                    @if($bundle->intro_video_url)
-                                        <button type="button" class="out-player-hero-play-btn" id="outBundlePlayBtn">
-                                            <span class="out-player-hero-play-circle"><i class="fa-solid fa-play"></i></span>
-                                            <strong style="font-size:13.5px;">Play Bundle Overview</strong>
-                                        </button>
-                                    @else
-                                        <button type="button" class="out-player-hero-play-btn" onclick="document.getElementById('bdTabCoursesBtn')?.click();">
-                                            <span class="out-player-hero-play-circle"><i class="fa-solid fa-layer-group"></i></span>
-                                            <strong style="font-size:13.5px;">View {{ $bundle->courses->count() }} Included Courses</strong>
-                                        </button>
-                                    @endif
+                                    <span class="out-player-hero-play-circle" id="outBundlePlayBtn">
+                                        <i class="fa-solid {{ $bundle->intro_video_url ? 'fa-play' : 'fa-layer-group' }}"></i>
+                                    </span>
                                 </div>
                             </div>
 
                             @if($bundle->intro_video_url)
-                                <video id="outBundleVideoEl" class="out-player-video d-none" controls playsinline preload="metadata" controlsList="nodownload" src="{{ $bundle->intro_video_url }}" poster="{{ $bundle->thumbnail }}"></video>
+                                <video id="outBundleVideoEl"
+                                    class="out-player-video d-none"
+                                    controls
+                                    playsinline
+                                    webkit-playsinline
+                                    x5-playsinline="true"
+                                    x5-video-player-type="h5"
+                                    preload="auto"
+                                    controlsList="nodownload"
+                                    src="{{ $bundle->intro_video_url }}"
+                                    poster="{{ $bundle->thumbnail }}"></video>
                             @endif
                         </div>
                     </div>
@@ -386,14 +392,31 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const playBtn = document.getElementById('outBundlePlayBtn');
     const overlay = document.getElementById('outBundlePosterOverlay');
+    const watermark = document.getElementById('outBundleWatermark');
     const video = document.getElementById('outBundleVideoEl');
-    if (playBtn && video) {
-        playBtn.addEventListener('click', function () {
-            if (overlay) overlay.classList.add('d-none');
-            video.classList.remove('d-none');
-            video.play().catch(() => {});
+    if (overlay) {
+        const activate = function () {
+            if (video) {
+                video.playsInline = true;
+                video.setAttribute('playsinline', '');
+                video.setAttribute('webkit-playsinline', '');
+                video.setAttribute('x5-playsinline', 'true');
+                video.setAttribute('x5-video-player-type', 'h5');
+                overlay.classList.add('d-none');
+                if (watermark) watermark.classList.remove('d-none');
+                video.classList.remove('d-none');
+                video.play().catch(() => {});
+            } else {
+                document.getElementById('bdTabCoursesBtn')?.click();
+            }
+        };
+        overlay.addEventListener('click', activate);
+        overlay.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                activate();
+            }
         });
     }
 });

@@ -23,44 +23,47 @@
                 : 0;
 
             $instructorName = $course->instructor->name ?? __('frontend.unknown_instructor');
-            $instructorAvatar = $course->instructor->profile_photo_url ?? null;
             $initials = collect(explode(' ', trim($instructorName)))
                 ->filter()
                 ->map(fn($part) => mb_strtoupper(mb_substr($part, 0, 1)))
                 ->take(2)
                 ->implode('');
+
+            $cardVideoUrl = (string) ($course->intro_video_url ?? '');
+            if ($cardVideoUrl !== '' && preg_match('/(youtube\.com|youtu\.be|vimeo\.com)/i', $cardVideoUrl)) {
+                $cardVideoUrl = '';
+            }
+            $cardCourseUrl = route('courses.show', $course->id);
         @endphp
         <div class="{{ $colClass ?? 'col-xl-4 col-md-6' }}">
             <div class="lmsout-catalog-card">
-                <div class="lmsout-catalog-card__thumb">
-                    <a href="{{ route('courses.show', $course->id) }}" class="lmsout-catalog-card__thumb-link">
+                {{-- Clean Thumbnail Only: Zero Text Badges Over Frame, Entire Frame Clickable --}}
+                <div class="lmsout-catalog-card__thumb"
+                     role="button"
+                     tabindex="0"
+                     aria-label="{{ $cardVideoUrl !== '' ? 'Play preview for ' . $course->title : 'View ' . $course->title }}"
+                     data-video-url="{{ $cardVideoUrl }}"
+                     data-video-mime="{{ str_contains($cardVideoUrl, '.m3u8') ? 'application/x-mpegURL' : 'video/mp4' }}"
+                     data-course-url="{{ $cardCourseUrl }}">
+                    <div class="lmsout-catalog-card__thumb-link">
                         <img src="{{ $course->thumbnail }}" alt="{{ $course->title }}" loading="lazy">
-                    </a>
-
-                    <div class="lmsout-catalog-card__badges-tl">
-                        @if($course->category)
-                            <span class="lmsout-catalog-card__badge-cat">{{ $course->category }}</span>
-                        @endif
-                        @if($course->isFaceToFace())
-                            <span class="lmsout-catalog-card__badge-cat" style="background:#013BA6;color:#fff;">Face-to-Face</span>
-                        @elseif($course->isHybrid())
-                            <span class="lmsout-catalog-card__badge-cat" style="background:#228DDD;color:#fff;">Hybrid</span>
-                        @endif
                     </div>
 
-                    <div class="lmsout-catalog-card__badges-tr">
-                        @if($isFree)
-                            <span class="lmsout-catalog-card__badge-free">{{ __('frontend.free') }}</span>
-                        @elseif($hasDiscount)
-                            <span class="lmsout-catalog-card__badge-discount">-{{ $discountPercent }}%</span>
-                        @elseif($course->is_live_course)
-                            <span class="lmsout-catalog-card__badge-discount">Live</span>
-                        @endif
-                    </div>
+                    @if($cardVideoUrl !== '')
+                        <span class="lmsout-card-play-btn" aria-hidden="true">
+                            <i class="fa-solid fa-play"></i>
+                        </span>
+                    @endif
 
-                    <a href="{{ route('courses.show', $course->id) }}" class="lmsout-catalog-card__wish-btn" title="{{ $course->title }}">
-                        <i class="fa-solid fa-heart"></i>
-                    </a>
+                    <button type="button"
+                            class="lmsout-card-share-icon"
+                            data-share-url="{{ $cardCourseUrl }}"
+                            title="Share"
+                            aria-label="Share {{ $course->title }}">
+                        <i class="fa-solid fa-share-nodes"></i>
+                    </button>
+
+                    <div class="lmsout-card-player-mount d-none"></div>
                 </div>
 
                 <div class="lmsout-catalog-card__body">
@@ -76,8 +79,27 @@
                         </span>
                     </div>
 
+                    @if($course->category || $course->isFaceToFace() || $course->isHybrid() || $course->is_live_course || $hasDiscount)
+                        <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
+                            @if($course->category)
+                                <span class="badge bg-light text-dark border" style="font-size:10px;font-weight:600;">{{ $course->category }}</span>
+                            @endif
+                            @if($course->isFaceToFace())
+                                <span class="badge" style="background:#013BA6;color:#fff;font-size:10px;">Face-to-Face</span>
+                            @elseif($course->isHybrid())
+                                <span class="badge" style="background:#228DDD;color:#fff;font-size:10px;">Hybrid</span>
+                            @endif
+                            @if($course->is_live_course)
+                                <span class="badge bg-danger" style="font-size:10px;">Live</span>
+                            @endif
+                            @if($hasDiscount)
+                                <span class="badge bg-danger" style="font-size:10px;">-{{ $discountPercent }}%</span>
+                            @endif
+                        </div>
+                    @endif
+
                     <h4 class="lmsout-catalog-card__title">
-                        <a href="{{ route('courses.show', $course->id) }}">{{ $course->title }}</a>
+                        <a href="{{ $cardCourseUrl }}">{{ $course->title }}</a>
                     </h4>
 
                     <div class="lmsout-catalog-card__instructor">
@@ -118,7 +140,7 @@
                                 Apply
                             </a>
                         @else
-                            <a href="{{ route('courses.show', $course->id) }}" class="lmsout-catalog-card__view-btn">
+                            <a href="{{ $cardCourseUrl }}" class="lmsout-catalog-card__view-btn">
                                 View
                             </a>
                         @endif
@@ -127,6 +149,7 @@
             </div>
         </div>
     @endforeach
+    @include('courses.partials.course-card-player-assets')
 @else
     <div class="col-12">
         <div class="lmsout-catalog-empty text-center py-5">

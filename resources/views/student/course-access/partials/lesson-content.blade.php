@@ -121,8 +121,8 @@
                                 <span class="badge bg-info text-dark" style="font-size:11px;"><i class="fas fa-broadcast-tower me-1"></i> Live Recording</span>
                             </div>
                             <div id="video-player-container">
-                                <video id="lesson-video-player" class="video-js vjs-default-skin vjs-big-play-centered w-100" controls preload="auto" playsinline
-                                    data-setup='{}'>
+                                <video id="lesson-video-player" class="video-js vjs-default-skin vjs-big-play-centered w-100" controls preload="auto" playsinline webkit-playsinline x5-playsinline="true" x5-video-player-type="h5"
+                                    data-setup='{"playsinline":true,"nativeControlsForTouch":false}'>
                                     <source src="{{ $videoData['url'] }}" type="{{ $videoData['mime_type'] ?? 'video/mp4' }}">
                                 </video>
                             </div>
@@ -272,8 +272,8 @@
                                 </span>
                             </div>
                             <div id="video-player-container">
-                                <video id="lesson-video-player" class="video-js vjs-default-skin vjs-big-play-centered w-100" controls preload="auto" playsinline
-                                    data-setup='{}'>
+                                <video id="lesson-video-player" class="video-js vjs-default-skin vjs-big-play-centered w-100" controls preload="auto" playsinline webkit-playsinline x5-playsinline="true" x5-video-player-type="h5"
+                                    data-setup='{"playsinline":true,"nativeControlsForTouch":false}'>
                                     <source src="{{ $videoData['url'] }}" type="{{ $videoData['mime_type'] ?? 'video/mp4' }}">
                                 </video>
                             </div>

@@ -896,22 +896,37 @@ class ZeroLeakHeadlessCourseEngineTest extends TestCase
             'regular_price' => 100000,
         ]);
 
-        // Public course page renders inline OUT LMS player (zero duplicate preview modals)
+        // Course catalog cards render clean thumbnails without overlaid badge noise & include inline player
+        $this->get(route('courses', ['subcategory' => $subCat->id]))
+            ->assertStatus(200)
+            ->assertSee('course-card-player.js', false)
+            ->assertSee('lmsout-card-play-btn', false)
+            ->assertDontSee('class="lmsout-catalog-card__badges-tl"', false)
+            ->assertDontSee('class="lmsout-catalog-card__badges-tr"', false);
+
+        // Public course page renders clean clickable poster + inline mobile-safe player (zero duplicate preview modals)
         $this->get(route('courses.show', $course1->id))
             ->assertStatus(200)
             ->assertSee('outSovereignPlayerShell', false)
+            ->assertSee('outPlayerPosterOverlay', false)
+            ->assertSee('webkit-playsinline', false)
+            ->assertSee('x5-playsinline="true"', false)
+            ->assertSee('x5-video-player-type="h5"', false)
             ->assertSee('OUT LMS', false)
             ->assertSee('outQualitySelect', false)
             ->assertSee('outShareDrawer', false)
             ->assertSee('outEmbedDrawer', false)
+            ->assertDontSee('Play Course Overview', false)
             ->assertDontSee('lessonVideoModal', false)
             ->assertDontSee('introVideoModal', false);
 
-        // Native embed route renders cleanly
+        // Native embed route renders clean video frame without top title bar clutter
         $this->get(route('courses.embed', $course1->id))
             ->assertStatus(200)
             ->assertSee('outSovereignPlayerShell', false)
-            ->assertSee('OUT LMS', false);
+            ->assertSee('webkit-playsinline', false)
+            ->assertSee('OUT LMS', false)
+            ->assertDontSee('<div class="out-player-topbar">', false);
 
         // Admin course show renders curriculum filter & KPI cards; admin pending courses returns 200
         $this->actingAs($admin)->get(route('admin.courses.show', $course1->id))

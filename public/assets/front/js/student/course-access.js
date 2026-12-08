@@ -251,10 +251,18 @@ $(document).ready(function() {
 
         const videoElement = document.getElementById('lesson-video-player');
         if (videoElement) {
+            videoElement.playsInline = true;
+            videoElement.setAttribute('playsinline', '');
+            videoElement.setAttribute('webkit-playsinline', '');
+            videoElement.setAttribute('x5-playsinline', 'true');
+            videoElement.setAttribute('x5-video-player-type', 'h5');
+
             videoPlayer = videojs('lesson-video-player', {
                 controls: true,
                 responsive: true,
                 fluid: true,
+                playsinline: true,
+                nativeControlsForTouch: false,
                 playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 2]
             });
 
