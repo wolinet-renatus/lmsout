@@ -1142,6 +1142,32 @@
                         }
                         overlay.style.display = 'flex';
 
+                        const collectCourseAiContext = function () {
+                            const catSel = document.getElementById('course_category_id');
+                            const subCatSel = document.getElementById('course_subcategory_id');
+                            const langSel = document.getElementById('course_language_id');
+                            const diffSel = document.querySelector('select[name="difficulty"]');
+                            const notesHtml = window.quillEditor
+                                ? window.quillEditor.root.innerHTML
+                                : (document.querySelector('textarea[name="description"]')?.value || '');
+                            const topicList = (typeof topics !== 'undefined' && Array.isArray(topics))
+                                ? topics.map(t => ({
+                                    title: t?.title || '',
+                                    lessons: Array.isArray(t?.lessons) ? t.lessons.map(l => l?.title || '').filter(Boolean) : []
+                                })).filter(t => t.title)
+                                : [];
+
+                            return {
+                                title: title,
+                                category: catSel?.value ? catSel.selectedOptions[0].text.trim() : '',
+                                subcategory: subCatSel?.value ? subCatSel.selectedOptions[0].text.trim() : '',
+                                language: langSel?.value ? langSel.selectedOptions[0].text.trim() : '',
+                                difficulty: diffSel?.value || 'intermediate',
+                                topics: topicList,
+                                existing_notes: notesHtml
+                            };
+                        };
+
                         fetch(window.courseBuilderRoutes.generateDescription, {
                             method: 'POST',
                             headers: {
@@ -1149,7 +1175,7 @@
                                 'Accept': 'application/json',
                                 'X-CSRF-TOKEN': '{{ csrf_token() }}'
                             },
-                            body: JSON.stringify({ title: title })
+                            body: JSON.stringify(collectCourseAiContext())
                         })
                             .then(async response => {
                                 const text = await response.text();
@@ -1183,7 +1209,7 @@
                             })
                             .catch(error => {
                                 console.error('Error:', error);
-                                window.notifyBuilder('An error occurred while generating the description.', 'error');
+                                window.notifyBuilder(error.message || 'An error occurred while generating the description.', 'error');
                             })
                             .finally(() => {
                                 // Reset button
@@ -1240,6 +1266,8 @@
                     if (statusEl) statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Suggesting prompts...';
                     try {
                         const catSel = document.getElementById('course_category_id');
+                        const subCatSel = document.getElementById('course_subcategory_id');
+                        const langSel = document.getElementById('course_language_id');
                         const diffSel = document.querySelector('select[name="difficulty"]');
                         const res = await fetch(window.courseBuilderRoutes.aiSuggestPrompts, {
                             method: 'POST',
@@ -1247,10 +1275,17 @@
                             body: JSON.stringify({
                                 title: clean,
                                 category: catSel?.selectedOptions?.[0]?.value ? catSel.selectedOptions[0].text.trim() : '',
+                                subcategory: subCatSel?.selectedOptions?.[0]?.value ? subCatSel.selectedOptions[0].text.trim() : '',
+                                language: langSel?.selectedOptions?.[0]?.value ? langSel.selectedOptions[0].text.trim() : '',
                                 difficulty: diffSel?.value || 'intermediate'
                             })
                         });
                         const data = await res.json();
+                        if (!res.ok || !data.success) {
+                            pillsEl.innerHTML = '';
+                            if (statusEl) statusEl.innerHTML = `<span class="text-danger">${data.message || 'Unable to fetch AI prompt suggestions.'}</span>`;
+                            return;
+                        }
                         const list = Array.isArray(data.suggestions) ? data.suggestions : [];
                         pillsEl.innerHTML = '';
                         window._suggestedPromptsMap = {};
@@ -1635,6 +1670,13 @@
                 if (promptEl && !promptEl.value.trim()) promptEl.value = prompt;
                 const fd = new FormData();
                 fd.append('prompt', prompt);
+                if (titleInput?.value.trim()) fd.append('title', titleInput.value.trim());
+                const catSel = document.getElementById('course_category_id');
+                const langSel = document.getElementById('course_language_id');
+                const diffSel = document.querySelector('select[name="difficulty"]');
+                if (catSel?.value) fd.append('category', catSel.selectedOptions[0].text.trim());
+                if (langSel?.value) fd.append('language', langSel.selectedOptions[0].text.trim());
+                if (diffSel?.value) fd.append('difficulty', diffSel.value);
                 if (docEl?.files?.[0]) fd.append('document', docEl.files[0]);
                 if (refUrlEl?.value.trim()) fd.append('reference_url', refUrlEl.value.trim());
                 previewEl.innerHTML = '<div class="text-muted small"><i class="fa-solid fa-spinner fa-spin me-1"></i>Drafting full course...</div>';
@@ -1654,9 +1696,7 @@
                     const totalQuizzes = draftTopics.reduce((acc, t) => acc + ((t.quizzes || []).length), 0);
                     const totalAssignments = draftTopics.reduce((acc, t) => acc + ((t.assignments || []).length), 0);
                     const totalFaqs = Array.isArray(data.draft.faqs) ? data.draft.faqs.length : 0;
-                    const srcBadge = data.source === 'template'
-                        ? '<span class="badge badge-warning bg-warning text-dark">Template Fallback (Add API Key for AI)</span>'
-                        : '<span class="badge badge-success bg-success">Wolinet AI Draft</span>';
+                    const srcBadge = '<span class="badge badge-success bg-success">Wolinet AI Draft</span>';
                     previewEl.innerHTML = `
                         <div class="border rounded p-2 bg-light small">
                             <div class="d-flex justify-content-between align-items-center mb-1">
@@ -1860,10 +1900,20 @@
                 if (statusEl) statusEl.innerHTML = '';
 
                 try {
+                    const catSel = document.getElementById('course_category_id');
+                    const langSel = document.getElementById('course_language_id');
+                    const diffSel = document.querySelector('select[name="difficulty"]');
                     const res = await fetch(window.courseBuilderRoutes.aiStudio, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': window.courseBuilderRoutes.csrf },
-                        body: JSON.stringify({ mode: 'additional_bundle', prompt: prompt, course_title: title })
+                        body: JSON.stringify({
+                            mode: 'additional_bundle',
+                            prompt: prompt,
+                            course_title: title,
+                            category: catSel?.value ? catSel.selectedOptions[0].text.trim() : '',
+                            language: langSel?.value ? langSel.selectedOptions[0].text.trim() : '',
+                            difficulty: diffSel?.value || 'intermediate'
+                        })
                     });
                     const data = await res.json();
                     if (!res.ok || !data.success || !data.data) throw new Error(data.message || 'AI suggestion failed');

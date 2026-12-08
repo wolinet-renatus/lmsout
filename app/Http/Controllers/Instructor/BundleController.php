@@ -212,21 +212,29 @@ class BundleController extends Controller
         $topicHint = trim((string) ($request->input('prompt') ?: implode(', ', $courseNames) ?: 'Instructor Bundle'));
 
         $studioResult = $geminiService->generateStudioContent('additional_bundle', $topicHint);
-        $studioData = is_array($studioResult['data'] ?? null) ? $studioResult['data'] : [];
+        if (! ($studioResult['ok'] ?? false) || empty($studioResult['data']) || ! is_array($studioResult['data'])) {
+            return response()->json([
+                'success' => false,
+                'message' => $studioResult['error'] ?? 'Wolinet AI could not generate a bundle draft.',
+            ], (int) ($studioResult['status'] ?? 502));
+        }
 
-        $fallbackTitle = $courseNames !== []
-            ? (Str::limit($courseNames[0], 32, '') . ' & Mastery Track (' . count($courseNames) . '-Course Bundle)')
-            : (Str::title(Str::limit($topicHint, 45, '')) . ' Complete Bundle');
-
+        $studioData = $studioResult['data'];
         $bullets = $courseNames !== []
             ? implode("\n", array_map(fn ($t) => "• Full access to {$t}", $courseNames))
-            : "• Structured multi-course curriculum\n• Interactive labs, quizzes, and verifiable certificates";
+            : '';
+
+        $seoDesc = trim((string) ($studioData['seo_description'] ?? ''));
+        $description = $bullets !== ''
+            ? trim($seoDesc . "\n\nIncluded Courses:\n{$bullets}")
+            : $seoDesc;
 
         return response()->json([
             'success' => true,
+            'source' => $studioResult['source'],
             'draft' => [
-                'title' => $studioData['seo_title'] ?? $fallbackTitle,
-                'description' => "Complete multi-course specialization pathway.\n\nIncluded Courses:\n{$bullets}\n\n" . ($studioData['seo_description'] ?? ''),
+                'title' => (string) ($studioData['seo_title'] ?? $topicHint),
+                'description' => $description,
                 'suggested_price' => $suggestedPrice,
             ],
         ]);

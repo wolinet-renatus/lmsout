@@ -109,7 +109,15 @@
 document.getElementById('instBundleAiBtn')?.addEventListener('click', async function () {
     const btn = this;
     const courseSelect = document.getElementById('courses');
-    const courseIds = Array.from(courseSelect?.selectedOptions || []).map(o => parseInt(o.value, 10));
+    const courseIds = Array.from(courseSelect?.selectedOptions || []).map(o => parseInt(o.value, 10)).filter(Boolean);
+    let statusEl = document.getElementById('instBundleAiStatus');
+    if (!statusEl) {
+        statusEl = document.createElement('div');
+        statusEl.id = 'instBundleAiStatus';
+        statusEl.className = 'small mt-2';
+        btn.parentElement?.appendChild(statusEl);
+    }
+    statusEl.innerHTML = '<span class="text-muted">Drafting bundle with Wolinet AI...</span>';
     btn.disabled = true;
     try {
         const res = await fetch('{{ route("instructor.bundles.ai-draft") }}', {
@@ -125,13 +133,17 @@ document.getElementById('instBundleAiBtn')?.addEventListener('click', async func
             })
         });
         const data = await res.json();
-        if (data.success && data.draft) {
-            document.getElementById('title').value = data.draft.title || '';
-            document.getElementById('description').value = data.draft.description || '';
-            if (data.draft.suggested_price > 0) {
-                document.getElementById('price').value = data.draft.suggested_price;
-            }
+        if (!res.ok || !data.success || !data.draft) {
+            throw new Error(data.message || 'AI bundle draft failed.');
         }
+        document.getElementById('title').value = data.draft.title || '';
+        document.getElementById('description').value = data.draft.description || '';
+        if (data.draft.suggested_price > 0) {
+            document.getElementById('price').value = data.draft.suggested_price;
+        }
+        statusEl.innerHTML = '<span class="text-success">Bundle draft applied cleanly.</span>';
+    } catch (e) {
+        statusEl.innerHTML = `<span class="text-danger">${e.message || 'Could not draft bundle with Wolinet AI.'}</span>`;
     } finally {
         btn.disabled = false;
     }

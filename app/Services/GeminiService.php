@@ -50,89 +50,292 @@ class GeminiService
     }
 
     /**
-     * Request structured JSON from Wolinet AI, falling back to a deterministic draft when unconfigured or offline.
+     * Request structured JSON from Wolinet AI with zero silent dummy template fallbacks.
      */
-    public function generateJson(string $prompt, callable $fallbackBuilder, int $maxOutputTokens = 4096): array
+    public function generateJson(string $prompt, ?callable $fallbackBuilder = null, int $maxOutputTokens = 4096): array
     {
-        if ($this->wolinetAi->isConfigured()) {
-            $parsed = $this->wolinetAi->generateJson($prompt, $maxOutputTokens);
-            if (is_array($parsed)) {
-                return [
-                    'source' => WolinetAiService::PROVIDER_WOLINET,
-                    'data' => $parsed,
-                ];
-            }
+        if (! $this->wolinetAi->isConfigured()) {
+            return [
+                'ok' => false,
+                'status' => 422,
+                'source' => WolinetAiService::PROVIDER_WOLINET,
+                'data' => null,
+                'error' => 'Wolinet AI API key is not configured. Please add your API key in Admin Settings → AI Settings.',
+            ];
         }
 
-        return ['source' => 'template', 'data' => $fallbackBuilder()];
+        $parsed = $this->wolinetAi->generateJson($prompt, $maxOutputTokens);
+        if (is_array($parsed) && $parsed !== []) {
+            return [
+                'ok' => true,
+                'status' => 200,
+                'source' => WolinetAiService::PROVIDER_WOLINET,
+                'data' => $parsed,
+                'error' => null,
+            ];
+        }
+
+        return [
+            'ok' => false,
+            'status' => 502,
+            'source' => WolinetAiService::PROVIDER_WOLINET,
+            'data' => null,
+            'error' => 'Wolinet AI could not return a valid structured response. Please check your AI configuration and try again.',
+        ];
     }
 
     /**
-     * Suggest 3 tailored, ready-to-run curriculum prompt pills from a course title & context.
+     * Detect whether the live course title, prompt, or explicit language requests Swahili vs English (or another language).
+     */
+    protected function resolveLanguageDirective(string $primaryText, ?string $explicitLanguage = null): string
+    {
+        $langTrimmed = trim((string) $explicitLanguage);
+        $langLower = mb_strtolower($langTrimmed);
+
+        if ($langLower !== '' && (str_contains($langLower, 'swahili') || str_contains($langLower, 'kiswahili'))) {
+            return 'Write ALL generated copy in fluent, academic, natural Kiswahili (Swahili).';
+        }
+
+        // Heuristic detection for Swahili titles/prompts when explicit language is missing or defaulted to English.
+        $padded = ' ' . mb_strtolower($primaryText) . ' ';
+        $swahiliMarkers = [
+            ' kwa ', ' ya ', ' na ', ' wa ', ' za ', ' katika ', ' misingi ', ' mafunzo ', ' ujuzi ',
+            ' elimu ', ' biashara ', ' kilimo ', ' afya ', ' tehama ', ' usimamizi ', ' ufundi ',
+            ' sheria ', ' hisabati ', ' kiswahili ', ' uhasibu ', ' utafiti ', ' jamii ', ' maendeleo ',
+            ' ujenzi ', ' sayansi ', ' uchumi ',
+        ];
+        $hits = 0;
+        foreach ($swahiliMarkers as $marker) {
+            if (str_contains($padded, $marker)) {
+                $hits++;
+            }
+        }
+
+        if ($hits >= 2 || ($hits >= 1 && ($langTrimmed === '' || str_contains($langLower, 'sw')))) {
+            return 'The course title/prompt is in Kiswahili. Write ALL generated text naturally in fluent academic Kiswahili (Swahili), NOT English.';
+        }
+
+        if ($langTrimmed !== '' && ! str_contains($langLower, 'english')) {
+            return "Write ALL generated copy in {$langTrimmed} matching the course language.";
+        }
+
+        return 'Write ALL generated copy in clear, engaging academic English matching the subject domain.';
+    }
+
+    /**
+     * Format full live course context block for prompts across course description, prompt suggestions, and AI Studio.
+     */
+    protected function formatLiveCourseContext(string $title, array $context = []): string
+    {
+        $lines = ['Course Title: ' . ($title !== '' ? $title : 'Untitled Course')];
+
+        if (! empty($context['category'])) {
+            $lines[] = 'Category: ' . trim((string) $context['category']);
+        }
+        if (! empty($context['subcategory'])) {
+            $lines[] = 'Subcategory: ' . trim((string) $context['subcategory']);
+        }
+        if (! empty($context['language'])) {
+            $lines[] = 'Language: ' . trim((string) $context['language']);
+        }
+        if (! empty($context['difficulty'])) {
+            $lines[] = 'Difficulty Level: ' . trim((string) $context['difficulty']);
+        }
+
+        $topics = $context['topics'] ?? [];
+        if (is_array($topics) && $topics !== []) {
+            $topicSummary = [];
+            foreach (array_slice($topics, 0, 12) as $t) {
+                if (is_string($t) && trim($t) !== '') {
+                    $topicSummary[] = trim($t);
+                } elseif (is_array($t) && ! empty($t['title'])) {
+                    $lessons = array_filter(array_map(
+                        static fn ($l) => is_array($l) ? trim((string) ($l['title'] ?? '')) : trim((string) $l),
+                        is_array($t['lessons'] ?? null) ? $t['lessons'] : []
+                    ));
+                    $lessonPart = $lessons !== [] ? ' (' . implode(', ', array_slice($lessons, 0, 4)) . ')' : '';
+                    $topicSummary[] = trim((string) $t['title']) . $lessonPart;
+                }
+            }
+            if ($topicSummary !== []) {
+                $lines[] = 'Existing Modules/Topics: ' . implode(' | ', $topicSummary);
+            }
+        }
+
+        $existingNotes = trim(strip_tags((string) ($context['existing_notes'] ?? '')));
+        if ($existingNotes !== '') {
+            $lines[] = 'Instructor Existing Draft Notes: ' . mb_substr($existingNotes, 0, 1200);
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Title-, context-, and language-aware course description generator (never returns boilerplate templates).
+     */
+    public function generateCourseDescription(string $title, array $context = []): array
+    {
+        $cleanTitle = trim($title);
+        if ($cleanTitle === '') {
+            return [
+                'ok' => false,
+                'status' => 422,
+                'source' => WolinetAiService::PROVIDER_WOLINET,
+                'description' => null,
+                'error' => 'Course title is required before generating a description.',
+            ];
+        }
+
+        if (! $this->wolinetAi->isConfigured()) {
+            return [
+                'ok' => false,
+                'status' => 422,
+                'source' => WolinetAiService::PROVIDER_WOLINET,
+                'description' => null,
+                'error' => 'Wolinet AI API key is not configured. Please set WOLINET_API_KEY in Admin Settings → AI Settings.',
+            ];
+        }
+
+        $languageDirective = $this->resolveLanguageDirective($cleanTitle, $context['language'] ?? null);
+        $contextBlock = $this->formatLiveCourseContext($cleanTitle, $context);
+
+        $prompt = "Analyze the exact subject domain and live course metadata below and write a bespoke, topic-specific university course description.\n\n"
+            . "{$contextBlock}\n\n"
+            . "Requirements:\n"
+            . "1. {$languageDirective}\n"
+            . "2. Reflect the concrete discipline, tools, concepts, modules, and learner audience implied by the Course Title, Category, Subcategory, Difficulty, and any existing Modules/Notes.\n"
+            . "3. STRICTLY FORBIDDEN: boilerplate templates, generic filler phrases (such as 'designed for learners who want clear academic frameworks' or placeholder text), or markdown fences.\n"
+            . "4. Return ONLY clean semantic HTML ready for a rich editor using <h2>, <p>, and <ul><li> tags covering Overview, Key Learning Outcomes, and Who Should Enroll.";
+
+        $result = $this->wolinetAi->generateText(
+            $prompt,
+            [],
+            'You are an academic curriculum writer for OUT LMS Academic AI powered by Wolinet AI. Output ONLY clean topic-specific HTML without markdown code fences or meta commentary.',
+            ['temperature' => 0.45, 'max_tokens' => 1400]
+        );
+
+        if (! ($result['ok'] ?? false) || trim((string) ($result['content'] ?? '')) === '') {
+            return [
+                'ok' => false,
+                'status' => 502,
+                'source' => WolinetAiService::PROVIDER_WOLINET,
+                'description' => null,
+                'error' => (string) ($result['error'] ?? 'Wolinet AI is currently unavailable. Please try again later.'),
+            ];
+        }
+
+        $html = preg_replace('/^```(?:html)?\s*|\s*```$/mi', '', trim((string) $result['content']));
+        $html = trim((string) $html);
+
+        if ($html === '') {
+            return [
+                'ok' => false,
+                'status' => 502,
+                'source' => WolinetAiService::PROVIDER_WOLINET,
+                'description' => null,
+                'error' => 'Wolinet AI returned an empty course description.',
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'status' => 200,
+            'source' => WolinetAiService::PROVIDER_WOLINET,
+            'description' => $html,
+            'error' => null,
+        ];
+    }
+
+    /**
+     * Suggest 3 tailored, ready-to-run curriculum prompt pills from a course title & live context (zero templates).
      */
     public function suggestCoursePrompts(string $title, array $context = []): array
     {
         $cleanTitle = trim($title);
         if ($cleanTitle === '') {
-            return ['source' => 'template', 'suggestions' => []];
+            return [
+                'ok' => false,
+                'status' => 422,
+                'source' => WolinetAiService::PROVIDER_WOLINET,
+                'suggestions' => [],
+                'error' => 'Course title is required to generate prompt suggestions.',
+            ];
         }
 
-        $category = trim((string) ($context['category'] ?? ''));
-        $difficulty = trim((string) ($context['difficulty'] ?? 'intermediate'));
-        $metaHint = trim(($category !== '' ? "Category: {$category}. " : '') . "Target level: {$difficulty}.");
+        $languageDirective = $this->resolveLanguageDirective($cleanTitle, $context['language'] ?? null);
+        $contextBlock = $this->formatLiveCourseContext($cleanTitle, $context);
 
-        $aiPrompt = "For the university/professional course titled \"{$cleanTitle}\" ({$metaHint}), return ONLY valid JSON: "
-            . "{ \"suggestions\": [ "
-            . "{ \"label\": \"4-Week Practical Bootcamp\", \"badge\": \"Bootcamp\", \"prompt\": string }, "
-            . "{ \"label\": \"Academic Semester + Labs\", \"badge\": \"Academic\", \"prompt\": string }, "
-            . "{ \"label\": \"Self-Paced Certification\", \"badge\": \"Certification\", \"prompt\": string } "
-            . "] }. Each prompt (45-85 words) must specify target learners, weekly modules, hands-on labs/tables, H5P interactive flashcards/drag-drop, auto-graded quizzes, and a rubric-graded capstone.";
+        $aiPrompt = "For the university/professional course below, generate 3 domain-specific curriculum prompt ideas.\n\n"
+            . "{$contextBlock}\n\n"
+            . "{$languageDirective}\n"
+            . "Return ONLY valid JSON: { \"suggestions\": [ "
+            . "{ \"label\": string, \"badge\": string, \"prompt\": string } "
+            . "] } (exactly 3 tailored items covering Bootcamp/Applied, Academic/Research, and Self-Paced Certification angles). Each prompt (45-85 words) must reference specific topics and skills for \"{$cleanTitle}\" rather than generic filler.";
 
-        $result = $this->generateJson($aiPrompt, function () use ($cleanTitle, $category, $difficulty) {
-            $domainNote = $category !== '' ? " in {$category}" : '';
+        $result = $this->generateJson($aiPrompt, null, 1400);
+        if (! ($result['ok'] ?? false)) {
             return [
-                'suggestions' => [
-                    [
-                        'label' => '4-Week Practical Bootcamp',
-                        'badge' => 'Hands-On',
-                        'prompt' => "Build a complete 4-week {$difficulty} applied bootcamp on \"{$cleanTitle}\"{$domainNote} with 4 modules, concise rich-text lessons with comparison tables, interactive flashcard and drag-and-drop drills, weekly auto-graded quizzes, discussion prompts, and a rubric-graded capstone project.",
-                    ],
-                    [
-                        'label' => 'Academic Semester + Labs',
-                        'badge' => 'University',
-                        'prompt' => "Design a structured 6-module academic course for \"{$cleanTitle}\"{$domainNote} combining foundational theory, guided lab worksheets, collaborative data table exercises, progressive module unlock checkpoints (70% quiz threshold), peer discussion forums, and a comprehensive final assessment.",
-                    ],
-                    [
-                        'label' => 'Self-Paced Certification',
-                        'badge' => 'Career Track',
-                        'prompt' => "Create a self-paced certification track for \"{$cleanTitle}\"{$domainNote} at {$difficulty} level with outcome-focused modules, study checklists, interactive scenario activities, randomized multi-format mastery quizzes (MCQ, matching, short answer), downloadable templates, and final verification project.",
-                    ],
-                ],
+                'ok' => false,
+                'status' => $result['status'] ?? 502,
+                'source' => $result['source'] ?? WolinetAiService::PROVIDER_WOLINET,
+                'suggestions' => [],
+                'error' => $result['error'] ?? 'Unable to generate prompt suggestions from Wolinet AI.',
             ];
-        }, 1200);
+        }
 
         $suggestions = $result['data']['suggestions'] ?? [];
+        if (! is_array($suggestions) || $suggestions === []) {
+            return [
+                'ok' => false,
+                'status' => 502,
+                'source' => $result['source'],
+                'suggestions' => [],
+                'error' => 'Wolinet AI did not return any prompt suggestions.',
+            ];
+        }
 
         return [
+            'ok' => true,
+            'status' => 200,
             'source' => $result['source'],
-            'suggestions' => array_slice(is_array($suggestions) ? $suggestions : [], 0, 3),
+            'suggestions' => array_slice($suggestions, 0, 3),
+            'error' => null,
         ];
     }
 
     /**
-     * AI Course Builder: one prompt drafts complete course metadata, curriculum, rich lessons, H5P activities, quizzes, assignments, rules, and FAQs.
+     * AI Course Builder: one prompt drafts complete course metadata, curriculum, rich lessons, H5P activities, quizzes, assignments, rules, and FAQs (zero templates).
      */
     public function draftFullCourse(string $prompt, ?string $documentText = null, array $context = []): array
     {
-        $topic = trim($prompt) ?: 'Modern Practical Mastery';
+        $topic = trim($prompt);
+        if ($topic === '') {
+            return [
+                'ok' => false,
+                'status' => 422,
+                'source' => WolinetAiService::PROVIDER_WOLINET,
+                'data' => null,
+                'error' => 'A course prompt is required for AI Course Builder.',
+            ];
+        }
+
+        $languageDirective = $this->resolveLanguageDirective(
+            trim(($context['title'] ?? '') . ' ' . $topic),
+            $context['language'] ?? null
+        );
+        $contextDetails = $this->formatLiveCourseContext((string) ($context['title'] ?? $topic), $context);
+
         $docSnippet = $documentText ? "\n\nReference document excerpt:\n" . mb_substr(trim($documentText), 0, 6000) : '';
         $urlSnippet = ! empty($context['reference_excerpt'])
             ? "\n\nReference URL notes:\n" . mb_substr(trim((string) $context['reference_excerpt']), 0, 4000)
             : '';
 
-        $aiPrompt = "You are an expert university curriculum architect. Based on the following request{$docSnippet}{$urlSnippet}, return ONLY a valid JSON object with keys: "
+        $aiPrompt = "You are an expert university curriculum architect.\n"
+            . "{$languageDirective}\n"
+            . "Live Course Context:\n{$contextDetails}{$docSnippet}{$urlSnippet}\n\n"
+            . "Avoid generic boilerplate and tailor every module, lesson, quiz question, rubric criterion, and FAQ strictly to the request subject. Return ONLY a valid JSON object with keys: "
             . "title (string), subtitle (string), description (string, 2-3 rich HTML paragraphs including a compact <table> summary of outcomes), "
-            . "difficulty (one of: beginner, intermediate, advanced), duration_label (string, e.g. '4 Weeks • Self-Paced'), "
+            . "difficulty (one of: beginner, intermediate, advanced), duration_label (string), "
             . "outcomes (array of 5 learning objectives), requirements (array of 3 prerequisite strings), "
             . "seo_title (string), seo_description (string), seo_tags (comma-separated string), "
             . "marketing_copy (object with email and social strings), "
@@ -143,131 +346,32 @@ class GeminiService
             . "assignments: array of 1 assignment object with title, description, instructions, max_score (int 100), rubric (array of {criterion, points, description})). "
             . "Request: {$topic}";
 
-        return $this->generateJson($aiPrompt, function () use ($topic, $documentText) {
-            $cleanTitle = ucwords(mb_substr($topic, 0, 72));
-            $excerpt = $documentText ? ' Built from your uploaded reference material.' : '';
-            return [
-                'title' => $cleanTitle,
-                'subtitle' => "A structured, hands-on program on {$cleanTitle} from fundamentals to real-world execution.",
-                'description' => "<p>Master <strong>{$cleanTitle}</strong> with step-by-step lessons, guided practice, assessments, and measurable checkpoints.{$excerpt}</p><p>Designed for learners who want clear academic frameworks, practical templates, and immediate application.</p>",
-                'difficulty' => 'intermediate',
-                'duration_label' => '4 Weeks • Self-Paced',
-                'outcomes' => [
-                    "Explain core principles and architecture behind {$cleanTitle}",
-                    'Apply structured workflows to solve real-world scenarios',
-                    'Evaluate trade-offs, troubleshoot bottlenecks, and verify quality',
-                    'Build and present a complete capstone deliverable',
-                    'Demonstrate mastery through module quizzes and graded assignments',
-                ],
-                'requirements' => [
-                    'Basic computer literacy and willingness to practice',
-                    'Internet access for interactive modules and assessments',
-                    'No prior advanced experience required; fundamentals are covered in Module 1',
-                ],
-                'seo_title' => "{$cleanTitle} — Complete Course & Practical Guide",
-                'seo_description' => "Learn {$cleanTitle} with structured modules, quizzes, assignments, and practical outcomes.",
-                'seo_tags' => strtolower(implode(', ', array_slice(preg_split('/\s+/', preg_replace('/[^a-zA-Z0-9\s]/', '', $cleanTitle)), 0, 6))) . ', online course, certification',
-                'marketing_copy' => [
-                    'email' => "Subject: New Course Open — {$cleanTitle}\n\nReady to master {$cleanTitle}? Enroll today for step-by-step modules, hands-on assignments, quizzes, and verified progress.",
-                    'social' => "Launch alert: {$cleanTitle} is now live with interactive lessons, quizzes, and practical projects. Start Module 1 free preview today!",
-                ],
-                'faqs' => [
-                    ['question' => "Who is {$cleanTitle} designed for?", 'answer' => 'Students and practitioners seeking structured mastery from fundamentals to applied project work.'],
-                    ['question' => 'Are quizzes and assignments included?', 'answer' => 'Yes. Each module includes knowledge-check quizzes and hands-on assignments with clear grading instructions.'],
-                    ['question' => 'Do I receive a certificate upon completion?', 'answer' => 'Yes, completing all modules and passing required assessments unlocks your verified LMS OUT certificate.'],
-                    ['question' => 'Can I study at my own pace?', 'answer' => 'Yes, all lessons and study materials remain accessible anytime across desktop and mobile devices.'],
-                ],
-                'topics' => [
-                    [
-                        'title' => 'Module 1: Foundations & Core Mental Models',
-                        'description' => 'Establish terminology, setup, and core principles.',
-                        'lessons' => [
-                            ['title' => "Welcome & Roadmap for {$cleanTitle}", 'duration_minutes' => 8, 'is_preview' => true, 'content_text' => '<p>Course overview, learning milestones, and how to get the most from each module.</p>'],
-                            ['title' => 'Core Concepts & Key Terminology', 'duration_minutes' => 14, 'is_preview' => false, 'content_text' => '<p>Essential definitions and foundational patterns.</p>'],
-                        ],
-                        'quizzes' => [
-                            [
-                                'title' => 'Module 1 Foundations Quiz',
-                                'description' => 'Verify your grasp of core definitions and principles.',
-                                'passing_score' => 70,
-                                'time_limit' => 15,
-                                'questions' => [
-                                    [
-                                        'question' => "What is the primary goal of Module 1 in {$cleanTitle}?",
-                                        'type' => 'multiple-choice',
-                                        'options' => ['Establish core foundations and terminology', 'Skip directly to final grading', 'Avoid structured practice', 'Ignore prerequisites'],
-                                        'correct_answer' => 0,
-                                    ],
-                                    [
-                                        'question' => 'Which study approach produces the strongest mastery outcomes?',
-                                        'type' => 'multiple-choice',
-                                        'options' => ['Combining lesson review with practical exercises', 'Memorizing headings without practice', 'Skipping module checkpoints', 'Studying without clear objectives'],
-                                        'correct_answer' => 0,
-                                    ],
-                                ],
-                            ],
-                        ],
-                        'assignments' => [
-                            [
-                                'title' => 'Module 1 Concept Reflection Brief',
-                                'description' => "Summarize 3 core principles of {$cleanTitle} and a real-world use case.",
-                                'instructions' => 'Submit a concise 300-word brief explaining how Module 1 principles apply to your target domain.',
-                            ],
-                        ],
-                    ],
-                    [
-                        'title' => 'Module 2: Practical Implementation',
-                        'description' => 'Step-by-step workflows and guided exercises.',
-                        'lessons' => [
-                            ['title' => 'Guided Walkthrough & Setup', 'duration_minutes' => 18, 'is_preview' => false, 'content_text' => '<p>Hands-on implementation steps with checkpoints.</p>'],
-                            ['title' => 'Common Pitfalls & Best Practices', 'duration_minutes' => 15, 'is_preview' => false, 'content_text' => '<p>How to avoid frequent mistakes and validate results.</p>'],
-                        ],
-                        'quizzes' => [
-                            [
-                                'title' => 'Module 2 Applied Check',
-                                'description' => 'Assess workflow execution and troubleshooting steps.',
-                                'passing_score' => 70,
-                                'time_limit' => 15,
-                                'questions' => [
-                                    [
-                                        'question' => 'What should be validated before finalizing an implementation step?',
-                                        'type' => 'multiple-choice',
-                                        'options' => ['Baseline assumptions and expected outputs', 'Random guesses without testing', 'Deleting audit logs', 'Skipping peer review'],
-                                        'correct_answer' => 0,
-                                    ],
-                                ],
-                            ],
-                        ],
-                        'assignments' => [],
-                    ],
-                    [
-                        'title' => 'Module 3: Mastery & Capstone Review',
-                        'description' => 'Apply everything in a realistic capstone scenario.',
-                        'lessons' => [
-                            ['title' => 'Capstone Brief & Evaluation Rubric', 'duration_minutes' => 12, 'is_preview' => false, 'content_text' => '<p>Capstone instructions and grading criteria.</p>'],
-                        ],
-                        'quizzes' => [],
-                        'assignments' => [
-                            [
-                                'title' => "Final Capstone Project: {$cleanTitle}",
-                                'description' => "Deliver an end-to-end solution applying all techniques from {$cleanTitle}.",
-                                'instructions' => 'Upload your completed capstone report or project link along with verification notes.',
-                            ],
-                        ],
-                    ],
-                ],
-            ];
-        }, 6000);
+        return $this->generateJson($aiPrompt, null, 6000);
     }
 
     /**
-     * AI Studio: generate reviewable artifacts for curriculum, lessons, quizzes, assignments, FAQs, or marketing copy.
+     * AI Studio: generate topic-specific artifacts for curriculum, lessons, quizzes, assignments, FAQs, bundles, or marketing copy (zero templates).
      */
     public function generateStudioContent(string $mode, string $prompt, array $context = []): array
     {
-        $topic = trim($prompt) ?: ($context['course_title'] ?? 'Course Topic');
+        $topic = trim($prompt) ?: trim((string) ($context['course_title'] ?? ''));
+        if ($topic === '') {
+            return [
+                'ok' => false,
+                'status' => 422,
+                'source' => WolinetAiService::PROVIDER_WOLINET,
+                'data' => null,
+                'error' => 'A topic or prompt is required for AI Studio generation.',
+            ];
+        }
+
+        $languageDirective = $this->resolveLanguageDirective(
+            trim((string) ($context['course_title'] ?? '') . ' ' . $topic),
+            $context['language'] ?? null
+        );
         $docText = $context['document_text'] ?? null;
         $docPart = $docText ? "\n\nUploaded Document Content:\n" . mb_substr($docText, 0, 6000) : '';
+        $contextBlock = $this->formatLiveCourseContext((string) ($context['course_title'] ?? $topic), $context);
 
         $instructions = match ($mode) {
             'outline' => 'Return JSON { "topics": [ { "title": string, "description": string, "lessons": [ { "title": string, "duration_minutes": int, "is_preview": bool } ] } ] }.',
@@ -276,133 +380,12 @@ class GeminiService
             'assignment_rubric' => 'Return JSON { "title": string, "description": string, "accepted_submission_types": ["file","text","url"], "max_points": 100, "rubric": [ { "criterion": string, "points": int, "description": string } ] }.',
             'faqs' => 'Return JSON { "faqs": [ { "question": string, "answer": string } ] } with 5 items.',
             'marketing_copy' => 'Return JSON { "titles": [string, string, string], "seo_title": string, "seo_description": string, "seo_tags": string, "email": string, "social": string }.',
-            'additional_bundle' => 'Return JSON { "tags": string, "seo_title": string, "seo_description": string, "seo_tags": string, "requirements": [string, string, string], "objectives": [string, string, string, string, string], "faqs": [ { "question": string, "answer": string } ] } tailored for LMS discovery and learners.',
+            'additional_bundle' => 'Return JSON { "tags": string, "seo_title": string, "seo_description": string, "seo_tags": string, "requirements": [string, string, string], "objectives": [string, string, string, string, string], "faqs": [ { "question": string, "answer": string } ] } tailored strictly to this subject.',
             default => 'Return JSON { "text": string }.',
         };
 
-        $fullPrompt = "AI Studio Mode: {$mode}. {$instructions}\nTopic/Prompt: {$topic}{$docPart}";
+        $fullPrompt = "AI Studio Mode: {$mode}.\n{$languageDirective}\n{$contextBlock}\n{$instructions}\nAvoid boilerplate filler text.\nTopic/Prompt: {$topic}{$docPart}";
 
-        return $this->generateJson($fullPrompt, function () use ($mode, $topic) {
-            return match ($mode) {
-                'outline' => [
-                    'topics' => [
-                        ['title' => "Section 1: Introduction to {$topic}", 'description' => 'Core foundations', 'lessons' => [
-                            ['title' => "Overview of {$topic}", 'duration_minutes' => 10, 'is_preview' => true],
-                            ['title' => 'Key Principles & Setup', 'duration_minutes' => 15, 'is_preview' => false],
-                        ]],
-                        ['title' => "Section 2: Applied {$topic}", 'description' => 'Hands-on execution', 'lessons' => [
-                            ['title' => 'Practical Case Study', 'duration_minutes' => 20, 'is_preview' => false],
-                            ['title' => 'Review & Next Steps', 'duration_minutes' => 12, 'is_preview' => false],
-                        ]],
-                    ],
-                ],
-                'lesson_text' => [
-                    'title' => $topic,
-                    'content_text' => "<h3>{$topic}</h3><p>In this lesson, we break down the essential concepts behind <strong>{$topic}</strong> and walk through practical steps you can apply immediately.</p><ul><li>Understand the primary objective and constraints.</li><li>Follow the repeatable workflow checklist.</li><li>Verify your output against quality benchmarks.</li></ul>",
-                    'key_takeaways' => [
-                        "Core mechanism of {$topic}",
-                        'Step-by-step execution checklist',
-                        'Verification and troubleshooting tips',
-                    ],
-                ],
-                'quiz_questions' => [
-                    'questions' => [
-                        [
-                            'question_text' => "Which statement best describes the primary goal of {$topic}?",
-                            'type' => 'multiple_choice',
-                            'options' => [
-                                "Establishing a repeatable and verifiable workflow for {$topic}",
-                                'Skipping validation to save initial setup time',
-                                'Avoiding structured documentation',
-                                'Relying solely on manual guesswork',
-                            ],
-                            'correct_index' => 0,
-                            'explanation' => 'A structured, verifiable workflow ensures consistent and reliable outcomes.',
-                            'difficulty' => 'easy',
-                        ],
-                        [
-                            'question_text' => "When troubleshooting {$topic}, what should be verified first?",
-                            'type' => 'multiple_choice',
-                            'options' => [
-                                'Input assumptions and baseline configuration',
-                                'Deleting all prior logs',
-                                'Changing every parameter simultaneously',
-                                'Ignoring edge-case constraints',
-                            ],
-                            'correct_index' => 0,
-                            'explanation' => 'Checking input assumptions and baseline settings isolates root causes quickly.',
-                            'difficulty' => 'medium',
-                        ],
-                        [
-                            'question_text' => "What is a recommended best practice before finalizing a {$topic} deliverable?",
-                            'type' => 'multiple_choice',
-                            'options' => [
-                                'Run peer or rubric-based verification checks',
-                                'Skip testing on realistic inputs',
-                                'Hardcode environment-specific values',
-                                'Remove version history',
-                            ],
-                            'correct_index' => 0,
-                            'explanation' => 'Rubric-based verification catches gaps before release.',
-                            'difficulty' => 'medium',
-                        ],
-                    ],
-                ],
-                'assignment_rubric' => [
-                    'title' => "Practical Assignment: {$topic}",
-                    'description' => "Apply what you learned in {$topic} by submitting a concise solution report and supporting artifact.",
-                    'accepted_submission_types' => ['file', 'text', 'url'],
-                    'max_points' => 100,
-                    'rubric' => [
-                        ['criterion' => 'Problem Understanding & Scope', 'points' => 25, 'description' => 'Clearly defines objectives, constraints, and assumptions.'],
-                        ['criterion' => 'Technical Execution', 'points' => 45, 'description' => 'Applies concepts accurately with clean structure.'],
-                        ['criterion' => 'Verification & Clarity', 'points' => 30, 'description' => 'Includes evidence of testing and clear explanation.'],
-                    ],
-                ],
-                'faqs' => [
-                    'faqs' => [
-                        ['question' => "Who is this {$topic} course designed for?", 'answer' => 'Learners seeking practical, step-by-step mastery from foundational concepts to real-world execution.'],
-                        ['question' => 'Do I get lifetime access and updates?', 'answer' => 'Yes, once enrolled you retain full access to all lessons, quizzes, and future updates.'],
-                        ['question' => 'Are quizzes and assignments included?', 'answer' => 'Yes, every module includes knowledge checks and practical exercises to reinforce learning.'],
-                    ],
-                ],
-                'marketing_copy' => [
-                    'titles' => [
-                        "{$topic}: Complete Practical Bootcamp",
-                        "Mastering {$topic} From First Principles",
-                        "Applied {$topic} for Real-World Results",
-                    ],
-                    'seo_title' => "{$topic} | Online Course & Certification",
-                    'seo_description' => "Build real-world skills in {$topic} with structured video lessons, quizzes, and graded assignments.",
-                    'seo_tags' => strtolower($topic) . ', online learning, practical course',
-                    'email' => "Hi there,\n\nEnrollment is open for {$topic}. Inside you will find structured modules, downloadable templates, and feedback-driven assignments.\n\nSee you inside!",
-                    'social' => "Level up your skills with {$topic} — hands-on lessons, interactive quizzes, and real-world projects. Enroll now!",
-                ],
-                'additional_bundle' => [
-                    'tags' => strtolower(implode(', ', array_slice(preg_split('/\s+/', preg_replace('/[^a-zA-Z0-9\s]/', '', $topic)), 0, 5))) . ', applied learning, certification',
-                    'seo_title' => "{$topic} | Structured Course, Labs & Certification",
-                    'seo_description' => "Master {$topic} through structured modules, interactive flashcards, auto-graded quizzes, and practical rubric-graded projects.",
-                    'seo_tags' => strtolower(implode(', ', array_slice(preg_split('/\s+/', preg_replace('/[^a-zA-Z0-9\s]/', '', $topic)), 0, 5))) . ', online course, labs, certificate',
-                    'requirements' => [
-                        'Foundational computer and internet literacy',
-                        'Willingness to complete practical labs and knowledge checks',
-                        'No prior specialist background required; Module 1 establishes core terminology',
-                    ],
-                    'objectives' => [
-                        "Explain core concepts and architecture of {$topic}",
-                        'Build structured workflows using real-world tools and templates',
-                        'Evaluate solutions using clear rubrics and verification checks',
-                        'Collaborate cleanly in class discussions and peer checkpoints',
-                        'Deliver a complete portfolio-ready capstone project',
-                    ],
-                    'faqs' => [
-                        ['question' => "Who should enroll in {$topic}?", 'answer' => 'Students, professionals, and practitioners looking for practical hands-on mastery.'],
-                        ['question' => 'What assessments are included?', 'answer' => 'Interactive drills, auto-graded module quizzes, and rubric-graded assignments.'],
-                        ['question' => 'Will I earn a verifiable certificate?', 'answer' => 'Yes. Completing all required modules and passing assessments unlocks an official verifiable certificate.'],
-                    ],
-                ],
-                default => ['text' => "Generated content for {$topic}."],
-            };
-        });
+        return $this->generateJson($fullPrompt, null, 3500);
     }
 }

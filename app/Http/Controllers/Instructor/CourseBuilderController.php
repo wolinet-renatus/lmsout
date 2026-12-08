@@ -1605,46 +1605,39 @@ class CourseBuilderController extends Controller
      */
     public function generateDescription(Request $request, \App\Services\GeminiService $geminiService)
     {
-        $request->validate([
+        $validated = $request->validate([
             'title' => 'required|string|max:255',
+            'category' => 'nullable|string|max:120',
+            'subcategory' => 'nullable|string|max:120',
+            'language' => 'nullable|string|max:120',
+            'difficulty' => 'nullable|string|max:40',
+            'topics' => 'nullable|array',
+            'existing_notes' => 'nullable|string|max:3000',
         ]);
 
-        if (! app(WolinetAiService::class)->isConfigured()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Wolinet AI is not configured yet. Please add an API key in Admin Settings → AI Settings.',
-            ], 422);
-        }
-
         try {
-            $prompt = "Write a comprehensive and engaging course description for a course titled '{$request->title}'. 
-                      The description should be structured with HTML tags suitable for a rich text editor.
-                      
-                      **Requirements:**
-                      1. **Structure:**
-                         - Start with a compelling **Introduction** (use <p>).
-                         - Include a **What You Will Learn** section with a bulleted list (<ul><li>...</li></ul>).
-                         - Include a **Target Audience** section (use <p>).
-                         - End with a **Conclusion** or call to action (use <p>).
-                      2. **Formatting:**
-                         - Use <h2> for section headings.
-                         - Use <strong> for emphasis.
-                         - Do NOT use markdown code blocks (like ```html ... ```). Return raw HTML only.
-                      3. **Tone:** Professional, encouraging, and informative.
-                      4. **Length:** detailed enough to sell the course (approx. 300-500 words).";
+            $result = $geminiService->generateCourseDescription($validated['title'], [
+                'category' => $validated['category'] ?? null,
+                'subcategory' => $validated['subcategory'] ?? null,
+                'language' => $validated['language'] ?? null,
+                'difficulty' => $validated['difficulty'] ?? null,
+                'topics' => $validated['topics'] ?? [],
+                'existing_notes' => $validated['existing_notes'] ?? null,
+            ]);
 
-            $description = $geminiService->generateContent($prompt);
-
-            // Clean up any potential markdown code blocks if the AI still includes them
-            $description = preg_replace('/^```html\s*|\s*```$/', '', trim($description));
-            // Also remove just ``` if it appears
-            $description = preg_replace('/^```\s*|\s*```$/', '', trim($description));
+            if (! ($result['ok'] ?? false)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $result['error'] ?? 'Failed to generate course description.',
+                ], (int) ($result['status'] ?? 502));
+            }
 
             return response()->json([
                 'success' => true,
-                'description' => $description,
+                'source' => $result['source'] ?? WolinetAiService::PROVIDER_WOLINET,
+                'description' => $result['description'],
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to generate description: ' . $e->getMessage(),
@@ -1653,20 +1646,31 @@ class CourseBuilderController extends Controller
     }
 
     /**
-     * Stage 1 Auto-Prompt Suggestion Engine: returns 3 clickable prompt pills for a course title.
+     * Stage 1 Auto-Prompt Suggestion Engine: returns 3 clickable prompt pills for a course title & live context.
      */
     public function suggestCoursePrompts(Request $request, GeminiService $geminiService): JsonResponse
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'category' => 'nullable|string|max:120',
+            'subcategory' => 'nullable|string|max:120',
+            'language' => 'nullable|string|max:120',
             'difficulty' => 'nullable|string|max:40',
         ]);
 
         $result = $geminiService->suggestCoursePrompts($validated['title'], [
             'category' => $validated['category'] ?? '',
+            'subcategory' => $validated['subcategory'] ?? '',
+            'language' => $validated['language'] ?? '',
             'difficulty' => $validated['difficulty'] ?? 'intermediate',
         ]);
+
+        if (! ($result['ok'] ?? false)) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['error'] ?? 'Unable to generate prompt suggestions.',
+            ], (int) ($result['status'] ?? 502));
+        }
 
         return response()->json([
             'success' => true,
@@ -1708,12 +1712,27 @@ class CourseBuilderController extends Controller
             'prompt' => 'required|string|max:2000',
             'document' => 'nullable|file|mimes:txt,md,csv,html,json,pdf|max:5120',
             'reference_url' => 'nullable|url|max:1000',
+            'title' => 'nullable|string|max:255',
+            'category' => 'nullable|string|max:120',
+            'language' => 'nullable|string|max:120',
+            'difficulty' => 'nullable|string|max:40',
         ]);
 
         $ctx = $fullCourseAction->extractContext($request->file('document'), $request->input('reference_url'));
         $result = $geminiService->draftFullCourse($request->input('prompt'), $ctx['document_text'], [
             'reference_excerpt' => $ctx['reference_excerpt'],
+            'title' => $request->input('title'),
+            'category' => $request->input('category'),
+            'language' => $request->input('language'),
+            'difficulty' => $request->input('difficulty'),
         ]);
+
+        if (! ($result['ok'] ?? false) || empty($result['data'])) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['error'] ?? 'Wolinet AI could not draft this course.',
+            ], (int) ($result['status'] ?? 502));
+        }
 
         return response()->json([
             'success' => true,
@@ -1744,6 +1763,9 @@ class CourseBuilderController extends Controller
             'course_category_id' => 'nullable|exists:course_categories,id',
             'course_subcategory_id' => 'nullable|exists:course_categories,id',
             'course_language_id' => 'nullable|exists:course_languages,id',
+            'language' => 'nullable|string|max:120',
+            'category' => 'nullable|string|max:120',
+            'difficulty' => 'nullable|string|max:40',
             'generate_cover' => 'nullable|boolean',
         ]);
 
@@ -1751,7 +1773,17 @@ class CourseBuilderController extends Controller
             return response()->json(['success' => false, 'message' => 'Please describe the course you want AI to build.'], 422);
         }
 
-        $result = $fullCourseAction->execute($user, $validated, $request->file('document'));
+        try {
+            $result = $fullCourseAction->execute($user, $validated, $request->file('document'));
+        } catch (\RuntimeException $e) {
+            $status = in_array($e->getCode(), [422, 502, 503], true) ? $e->getCode() : 502;
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], $status);
+        }
+
         $course = $result['course'];
         $isAdmin = $user->role === 'admin';
 
@@ -1815,6 +1847,9 @@ class CourseBuilderController extends Controller
             'mode' => 'required|in:outline,lesson_text,quiz_questions,assignment_rubric,faqs,marketing_copy,additional_bundle',
             'prompt' => 'required|string|max:2000',
             'course_title' => 'nullable|string|max:255',
+            'category' => 'nullable|string|max:120',
+            'language' => 'nullable|string|max:120',
+            'difficulty' => 'nullable|string|max:40',
             'document' => 'nullable|file|mimes:txt,md,csv,html,json,pdf|max:5120',
         ]);
 
@@ -1825,8 +1860,19 @@ class CourseBuilderController extends Controller
 
         $result = $geminiService->generateStudioContent($request->input('mode'), $request->input('prompt'), [
             'course_title' => $request->input('course_title'),
+            'category' => $request->input('category'),
+            'language' => $request->input('language'),
+            'difficulty' => $request->input('difficulty'),
             'document_text' => $docText,
         ]);
+
+        if (! ($result['ok'] ?? false) || empty($result['data'])) {
+            return response()->json([
+                'success' => false,
+                'mode' => $request->input('mode'),
+                'message' => $result['error'] ?? 'Wolinet AI Studio could not generate content.',
+            ], (int) ($result['status'] ?? 502));
+        }
 
         return response()->json([
             'success' => true,
@@ -1953,7 +1999,7 @@ class CourseBuilderController extends Controller
 
         return response()->json([
             'success' => (bool) ($result['ok'] ?? false),
-            'provider' => $result['provider'] ?? WolinetAiService::PROVIDER_LANGO,
+            'provider' => $result['provider'] ?? WolinetAiService::PROVIDER_WOLINET,
             'data' => $result['data'] ?? null,
             'message' => $result['error'] ?? 'OCR extraction complete.',
         ], ($result['ok'] ?? false) ? 200 : 422);

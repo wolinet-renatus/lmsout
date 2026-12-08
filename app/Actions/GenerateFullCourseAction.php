@@ -120,10 +120,21 @@ class GenerateFullCourseAction
             $generated = $this->gemini->draftFullCourse(
                 (string) ($validated['prompt'] ?? ''),
                 $ctx['document_text'],
-                ['reference_excerpt' => $ctx['reference_excerpt']]
+                [
+                    'reference_excerpt' => $ctx['reference_excerpt'],
+                    'language' => $validated['language'] ?? null,
+                    'category' => $validated['category'] ?? null,
+                    'difficulty' => $validated['difficulty'] ?? null,
+                ]
             );
-            $draft = is_array($generated['data'] ?? null) ? $generated['data'] : [];
-            $source = (string) ($generated['source'] ?? 'template');
+            if (! ($generated['ok'] ?? false) || empty($generated['data']) || ! is_array($generated['data'])) {
+                throw new \RuntimeException(
+                    (string) ($generated['error'] ?? 'Wolinet AI could not draft this course. Please verify your API key and try again.'),
+                    (int) ($generated['status'] ?? 502)
+                );
+            }
+            $draft = $generated['data'];
+            $source = (string) ($generated['source'] ?? \App\Services\WolinetAiService::PROVIDER_WOLINET);
         }
 
         $isAdmin = $user->role === 'admin';

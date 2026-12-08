@@ -616,6 +616,107 @@ class ZeroLeakHeadlessCourseEngineTest extends TestCase
     {
         Queue::fake();
 
+        app(SettingsRepository::class)->set('ai.config', [
+            'provider' => 'wolinet_ai',
+            'wolinet_ai_url' => 'https://lango.wolinet.com/v1',
+            'wolinet_ai_key' => 'sk-wolinet-stage-test',
+            'wolinet_ai_model' => 'Wolinet Max',
+            'wolinet_knowledge_id' => '',
+        ], 'ai', 'array', true);
+
+        Http::fake([
+            'https://example.org/*' => Http::response('Cloud engineering syllabus notes', 200),
+            'https://lango.wolinet.com/v1/chat/completions' => Http::sequence()
+                ->push([
+                    'model' => 'Wolinet Max',
+                    'choices' => [[
+                        'message' => [
+                            'content' => json_encode([
+                                'suggestions' => [
+                                    ['label' => '4-Week Bootcamp', 'badge' => 'Bootcamp', 'prompt' => 'Build an Applied Cloud Engineering 4-week bootcamp with labs and capstone.'],
+                                    ['label' => 'Academic Track', 'badge' => 'University', 'prompt' => 'Build an Applied Cloud Engineering academic course with progressive unlock checks.'],
+                                    ['label' => 'Certification', 'badge' => 'Career', 'prompt' => 'Build an Applied Cloud Engineering certification track with quizzes and labs.'],
+                                ],
+                            ]),
+                        ],
+                    ]],
+                ], 200)
+                ->push([
+                    'model' => 'Wolinet Max',
+                    'choices' => [[
+                        'message' => [
+                            'content' => json_encode([
+                                'title' => 'Applied Cloud Engineering',
+                                'subtitle' => 'Container orchestration, observability, and distributed architecture.',
+                                'description' => '<h2>Overview</h2><p>Applied Cloud Engineering curriculum with Kubernetes and IaC labs.</p>',
+                                'difficulty' => 'intermediate',
+                                'duration_label' => '4 Weeks • Self-Paced',
+                                'outcomes' => ['Deploy scalable cloud clusters', 'Automate infrastructure pipelines'],
+                                'requirements' => ['Basic Linux command line knowledge'],
+                                'seo_title' => 'Applied Cloud Engineering',
+                                'seo_description' => 'Learn applied cloud engineering with hands-on labs.',
+                                'seo_tags' => 'cloud, kubernetes, devops',
+                                'faqs' => [['question' => 'Who should enroll?', 'answer' => 'Software engineers and cloud learners.']],
+                                'topics' => [
+                                    [
+                                        'title' => 'Module 1: Cloud Foundations',
+                                        'description' => 'Containers and networking basics.',
+                                        'xp_points' => 40,
+                                        'unlock_after_previous' => false,
+                                        'unlock_min_score' => 0,
+                                        'lessons' => [
+                                            ['title' => 'Container Runtime Internals', 'lesson_type' => 'rich_page', 'duration_minutes' => 15, 'is_preview' => true, 'content_text' => '<p>Linux namespaces and cgroups.</p>'],
+                                        ],
+                                        'quizzes' => [
+                                            [
+                                                'title' => 'Module 1 Checkpoint Quiz',
+                                                'description' => 'Verify container basics.',
+                                                'passing_score' => 70,
+                                                'time_limit' => 15,
+                                                'questions' => [
+                                                    ['question' => 'Which Linux primitive isolates process trees?', 'type' => 'multiple-choice', 'options' => ['PID Namespace', 'BIOS', 'SMTP', 'DHCP'], 'correct_answer' => 0],
+                                                ],
+                                            ],
+                                        ],
+                                        'assignments' => [
+                                            ['title' => 'Container Lab Report', 'description' => 'Document multi-stage Docker build.', 'instructions' => 'Submit build summary.'],
+                                        ],
+                                    ],
+                                    [
+                                        'title' => 'Module 2: Kubernetes & Observability',
+                                        'description' => 'Orchestration and telemetry.',
+                                        'xp_points' => 60,
+                                        'unlock_after_previous' => true,
+                                        'unlock_min_score' => 70,
+                                        'lessons' => [
+                                            ['title' => 'Deployments & Readiness Probes', 'lesson_type' => 'rich_page', 'duration_minutes' => 20, 'is_preview' => false, 'content_text' => '<p>Rolling updates and health probes.</p>'],
+                                        ],
+                                        'quizzes' => [],
+                                        'assignments' => [],
+                                    ],
+                                ],
+                            ]),
+                        ],
+                    ]],
+                ], 200)
+                ->push([
+                    'model' => 'Wolinet Max',
+                    'choices' => [[
+                        'message' => [
+                            'content' => json_encode([
+                                'tags' => 'cloud, kubernetes, observability',
+                                'seo_title' => 'Applied Cloud Engineering | OUT LMS',
+                                'seo_description' => 'Master container orchestration and telemetry.',
+                                'seo_tags' => 'cloud, kubernetes, devops',
+                                'requirements' => ['Basic Linux CLI', 'Git workflow', 'Container basics'],
+                                'objectives' => ['Design cluster topologies', 'Configure CI/CD', 'Monitor latency', 'Automate IaC', 'Secure workloads'],
+                                'faqs' => [['question' => 'Is there a capstone?', 'answer' => 'Yes, rubric-graded cluster deployment.']],
+                            ]),
+                        ],
+                    ]],
+                ], 200),
+        ]);
+
         $admin = User::factory()->create([
             'role' => 'admin',
             'is_approved' => true,
@@ -942,6 +1043,50 @@ class ZeroLeakHeadlessCourseEngineTest extends TestCase
         $checkoutRes->assertRedirect(route('student.courses.access', $course1->id));
 
         // 4. Bundle AI Draft + Store with Category, Language, RustFS media
+        app(SettingsRepository::class)->set('ai.config', [
+            'provider' => 'wolinet_ai',
+            'wolinet_ai_url' => 'https://lango.wolinet.com/v1',
+            'wolinet_ai_key' => 'sk-wolinet-bundle-test',
+            'wolinet_ai_model' => 'Wolinet Max',
+            'wolinet_knowledge_id' => '',
+        ], 'ai', 'array', true);
+
+        Http::fake([
+            'https://lango.wolinet.com/v1/chat/completions' => Http::sequence()
+                ->push([
+                    'model' => 'Wolinet Max',
+                    'choices' => [[
+                        'message' => [
+                            'content' => json_encode([
+                                'tags' => 'cloud, devops, bootcamp',
+                                'seo_title' => 'Cloud & DevOps Career Specialization Bundle',
+                                'seo_description' => 'Combine cloud architecture and DevOps automation labs into one cohesive program.',
+                                'seo_tags' => 'cloud, devops, containers',
+                                'requirements' => ['Basic Linux', 'CLI', 'Networking'],
+                                'objectives' => ['Deploy', 'Automate', 'Monitor', 'Scale', 'Secure'],
+                                'faqs' => [['question' => 'Included?', 'answer' => 'All listed courses.']],
+                            ]),
+                        ],
+                    ]],
+                ], 200)
+                ->push([
+                    'model' => 'Wolinet Max',
+                    'choices' => [[
+                        'message' => [
+                            'content' => json_encode([
+                                'tags' => 'instructor, cloud, career',
+                                'seo_title' => 'Instructor Career Pack — Cloud Track',
+                                'seo_description' => 'Guided multi-course path with practical cloud assessments.',
+                                'seo_tags' => 'cloud, career, labs',
+                                'requirements' => ['Basic Linux', 'CLI', 'Git'],
+                                'objectives' => ['Build', 'Test', 'Deploy', 'Audit', 'Deliver'],
+                                'faqs' => [['question' => 'Certificate?', 'answer' => 'Included on completion.']],
+                            ]),
+                        ],
+                    ]],
+                ], 200),
+        ]);
+
         $this->actingAs($admin)->postJson(route('admin.bundles.ai-draft'), [
             'course_ids' => [$course1->id, $course2->id],
             'prompt' => 'Cloud specialization bundle',

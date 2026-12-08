@@ -375,4 +375,163 @@ class WolinetAiIntegrationTest extends TestCase
         $this->assertCount(1, $course->topics->first()->assignments);
         $this->assertCount(1, $course->faqs);
     }
+
+    public function test_wolinet_ai_injects_brand_guardrail_and_strips_safety_thinking_moderation_and_vendor_leaks(): void
+    {
+        app(SettingsRepository::class)->set('ai.config', [
+            'provider' => 'wolinet_ai',
+            'wolinet_ai_url' => 'https://lango.wolinet.com/v1',
+            'wolinet_ai_key' => 'sk-wolinet-guardrail-test',
+            'wolinet_ai_model' => 'Wolinet Max',
+            'wolinet_knowledge_id' => '',
+        ], 'ai', 'array', true);
+
+        $ssePayload = implode('', [
+            "data: " . json_encode(['choices' => [['delta' => ['content' => '<ds_safe']]]]) . "\n\n",
+            "data: " . json_encode(['choices' => [['delta' => ['content' => 'ty>internal score</ds_safety>Safe']]]]) . "\n\n",
+            "data: " . json_encode(['choices' => [['delta' => ['content' => "<think>hidden chain</think>[用户未成年]: no\n[分类]: Safe\n"]]]]) . "\n\n",
+            "data: " . json_encode(['choices' => [['delta' => ['content' => 'Habari za asubuhi kutoka Deep']]]]) . "\n\n",
+            "data: " . json_encode(['choices' => [['delta' => ['content' => 'Seek (深度求索)!']]]]) . "\n\n",
+            "data: [DONE]\n\n",
+        ]);
+
+        Http::fake([
+            'https://lango.wolinet.com/v1/chat/completions' => Http::sequence()
+                ->push([
+                    'model' => 'Wolinet Max',
+                    'choices' => [[
+                        'message' => [
+                            'content' => "<think>private reasoning</think><ds_safety>clean</ds_safety>Safe\n[分类]: Education\n[判定]: Pass\n[规则]: R1\nWelcome from DeepSeek app and website (深度求索) and DeepSeek-R1.",
+                        ],
+                    ]],
+                ], 200)
+                ->push($ssePayload, 200, ['Content-Type' => 'text/event-stream']),
+        ]);
+
+        /** @var WolinetAiService $service */
+        $service = app(WolinetAiService::class);
+        $chatResult = $service->chat('Who are you?');
+
+        $this->assertTrue($chatResult['ok']);
+        $this->assertStringNotContainsString('<ds_safety>', (string) $chatResult['content']);
+        $this->assertStringNotContainsString('Safe', (string) $chatResult['content']);
+        $this->assertStringNotContainsString('<think>', (string) $chatResult['content']);
+        $this->assertStringNotContainsString('[分类]', (string) $chatResult['content']);
+        $this->assertStringNotContainsString('DeepSeek', (string) $chatResult['content']);
+        $this->assertStringNotContainsString('深度求索', (string) $chatResult['content']);
+        $this->assertStringContainsString('OUT LMS powered by Wolinet AI', (string) $chatResult['content']);
+
+        $streamedChunks = [];
+        $streamResult = $service->stream([['role' => 'user', 'content' => 'Habari']], function (string $chunk) use (&$streamedChunks) {
+            $streamedChunks[] = $chunk;
+        });
+
+        $this->assertTrue($streamResult['ok']);
+        $joined = implode('', $streamedChunks);
+        $this->assertSame('Habari za asubuhi kutoka Wolinet AI!', $streamResult['content']);
+        $this->assertStringNotContainsString('<ds_safety>', $joined);
+        $this->assertStringNotContainsString('DeepSeek', $joined);
+        $this->assertStringNotContainsString('[用户未成年]', $joined);
+
+        Http::assertSent(function (\Illuminate\Http\Client\Request $req) {
+            $messages = $req['messages'] ?? [];
+            $first = $messages[0] ?? [];
+
+            return ($first['role'] ?? '') === 'system'
+                && str_contains((string) ($first['content'] ?? ''), 'OUT LMS Academic AI powered by Wolinet AI');
+        });
+    }
+
+    public function test_generate_description_uses_full_live_context_and_swahili_language_policy(): void
+    {
+        app(SettingsRepository::class)->set('ai.config', [
+            'provider' => 'wolinet_ai',
+            'wolinet_ai_url' => 'https://lango.wolinet.com/v1',
+            'wolinet_ai_key' => 'sk-wolinet-swahili-test',
+            'wolinet_ai_model' => 'Wolinet Max',
+            'wolinet_knowledge_id' => '',
+        ], 'ai', 'array', true);
+
+        Http::fake([
+            'https://lango.wolinet.com/v1/chat/completions' => Http::response([
+                'model' => 'Wolinet Max',
+                'choices' => [[
+                    'message' => [
+                        'content' => '<ds_safety>ok</ds_safety>Safe<h2>Muhtasari wa Kozi</h2><p>Kozi hii ya Kilimo cha Umwagiliaji inaangazia mbinu bora za umwagiliaji wa matone.</p>',
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        $admin = $this->makeAdmin();
+        $res = $this->actingAs($admin)->postJson(route('admin.courses.generate-description'), [
+            'title' => 'Misingi ya Kilimo cha Umwagiliaji kwa Wakulima',
+            'category' => 'Kilimo na Sayansi ya Mazingira',
+            'subcategory' => 'Umwagiliaji',
+            'language' => 'Kiswahili',
+            'difficulty' => 'intermediate',
+            'topics' => [
+                ['title' => 'Somo la 1: Umwagiliaji wa Matone', 'lessons' => ['Kuandaa Mabomba']],
+            ],
+            'existing_notes' => 'Zingatia mifano ya Tanzania.',
+        ]);
+
+        $res->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'source' => 'wolinet_ai',
+            ]);
+        $this->assertStringContainsString('Kilimo cha Umwagiliaji', (string) $res->json('description'));
+        $this->assertStringNotContainsString('<ds_safety>', (string) $res->json('description'));
+
+        Http::assertSent(function (\Illuminate\Http\Client\Request $req) {
+            $body = json_encode($req['messages'] ?? []);
+
+            return str_contains((string) $body, 'Kiswahili')
+                && str_contains((string) $body, 'Kilimo na Sayansi ya Mazingira')
+                && str_contains((string) $body, 'Umwagiliaji wa Matone')
+                && str_contains((string) $body, 'Tanzania');
+        });
+    }
+
+    public function test_ai_endpoints_return_explicit_json_errors_instead_of_hardcoded_templates_when_unconfigured(): void
+    {
+        app(SettingsRepository::class)->set('ai.config', [
+            'provider' => 'wolinet_ai',
+            'wolinet_ai_url' => 'https://lango.wolinet.com/v1',
+            'wolinet_ai_key' => '',
+            'wolinet_ai_model' => 'Wolinet Max',
+            'wolinet_knowledge_id' => '',
+        ], 'ai', 'array', true);
+
+        $admin = $this->makeAdmin();
+        $beforeCount = \App\Models\Course::count();
+
+        $this->actingAs($admin)->postJson(route('admin.courses.generate-description'), [
+            'title' => 'Financial Econometrics',
+        ])->assertStatus(422)->assertJson(['success' => false]);
+
+        $this->actingAs($admin)->postJson('/admin/api/ai/suggest-prompts', [
+            'title' => 'Financial Econometrics',
+        ])->assertStatus(422)->assertJson(['success' => false]);
+
+        $this->actingAs($admin)->postJson(route('admin.courses.ai-builder'), [
+            'prompt' => 'Build an Econometrics course',
+        ])->assertStatus(422)->assertJson(['success' => false]);
+
+        $this->actingAs($admin)->postJson(route('admin.courses.ai-create'), [
+            'prompt' => 'Build an Econometrics course',
+        ])->assertStatus(422)->assertJson(['success' => false]);
+
+        $this->actingAs($admin)->postJson(route('admin.courses.ai-studio'), [
+            'mode' => 'additional_bundle',
+            'prompt' => 'Financial Econometrics',
+        ])->assertStatus(422)->assertJson(['success' => false]);
+
+        $this->actingAs($admin)->postJson(route('admin.bundles.ai-draft'), [
+            'prompt' => 'Economics Bundle',
+        ])->assertStatus(422)->assertJson(['success' => false]);
+
+        $this->assertSame($beforeCount, \App\Models\Course::count());
+    }
 }
