@@ -40,7 +40,6 @@
                                     <div>
                                         <span class="lmsout-doc-type-badge">INVOICE VERIFICATION</span>
                                         <div class="fw-bold">{{ $invoice->invoice_number }}</div>
-                                        <div class="lmsout-doc-control-pill">Control No: {{ $invoice->control_number ?? '-' }}</div>
                                     </div>
                                     <div class="lmsout-doc-logo-frame lmsout-doc-logo-frame--right">
                                         <img src="{{ $secondaryLogoUrl }}" alt="{{ $siteName }} Official Seal" class="lmsout-invoice-logo-right">

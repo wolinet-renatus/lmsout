@@ -22,9 +22,10 @@
                             <thead>
                                 <tr>
                                     <th>Bundle Title</th>
-                                    <th>Vendor</th>
+                                    <th>Category &amp; Vendor</th>
                                     <th>Price</th>
-                                    <th>Courses Included</th>
+                                    <th>Courses</th>
+                                    <th>Engine</th>
                                     <th>Status</th>
                                     <th>Approval</th>
                                     <th>Actions</th>
@@ -36,7 +37,7 @@
                                         <td>
                                             <div class="d-flex align-items-center">
                                                 @if ($bundle->featured_image)
-                                                    <img src="{{ asset('storage/' . $bundle->featured_image) }}"
+                                                    <img src="{{ $bundle->thumbnail }}"
                                                         alt="{{ $bundle->title }}" class="mr-3 rounded p-1"
                                                         style="width: 60px; height: 60px; object-fit: cover;">
                                                 @else
@@ -47,12 +48,27 @@
                                                 @endif
                                                 <div>
                                                     <h6 class="mb-0">{{ Str::limit($bundle->title, 50) }}</h6>
+                                                    @if($bundle->intro_video)
+                                                        <span class="badge badge-light border mt-1"><i class="fas fa-video text-primary mr-1"></i>Trailer</span>
+                                                    @endif
                                                 </div>
                                             </div>
                                         </td>
-                                        <td>{{ $bundle->vendor ? $bundle->vendor->name : 'N/A' }}</td>
+                                        <td>
+                                            @if($bundle->categoryRelation)
+                                                <span class="badge badge-light border d-block mb-1" style="width:fit-content;">{{ $bundle->categoryRelation->name }}</span>
+                                            @endif
+                                            <span class="small text-muted">{{ $bundle->vendor ? $bundle->vendor->name : 'N/A' }}</span>
+                                        </td>
                                         <td>{{ currency_format($bundle->price) }}</td>
                                         <td><span class="badge badge-info">{{ $bundle->courses->count() }} Courses</span></td>
+                                        <td>
+                                            @if($bundle->moodle_cohort_id)
+                                                <span class="badge badge-info" title="Cohort #{{ $bundle->moodle_cohort_id }}"><i class="fas fa-check-circle mr-1"></i>Synced</span>
+                                            @else
+                                                <span class="badge badge-light border">OUT Local</span>
+                                            @endif
+                                        </td>
                                         <td>
                                             @if($bundle->status === 'active')
                                                 <span class="badge badge-success">Active</span>
@@ -85,6 +101,12 @@
                                                         </button>
                                                     </form>
                                                 @endif
+                                                <form action="{{ route('admin.bundles.sync-engine', $bundle->id) }}" method="POST" class="d-inline">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-outline-info" title="Sync Cohort to Academic Engine">
+                                                        <i class="fas fa-sync-alt"></i>
+                                                    </button>
+                                                </form>
                                                 <a href="{{ route('admin.bundles.edit', $bundle->id) }}"
                                                     class="btn btn-sm btn-primary" title="Edit">
                                                     <i class="fas fa-edit"></i>
@@ -104,7 +126,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="7" class="text-center">
+                                        <td colspan="8" class="text-center">
                                             <div class="py-4">
                                                 <i class="fas fa-layer-group fa-3x text-muted mb-3"></i>
                                                 <p class="text-muted">No course bundles found.</p>

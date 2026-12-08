@@ -30,6 +30,7 @@ class CourseLanguageController extends Controller
     public function index(Request $request): View
     {
         $query = CourseLanguage::query()
+            ->withCount('courses')
             ->orderBy('display_order')
             ->orderBy('name');
 

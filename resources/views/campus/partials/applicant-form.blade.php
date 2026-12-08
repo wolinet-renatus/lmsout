@@ -247,18 +247,18 @@
                 <div class="form-check">
                     <input class="form-check-input" type="radio" name="payment_option" id="pay_offline" value="offline" {{ old('payment_option', $public ? 'pay_later' : 'offline') === 'offline' ? 'checked' : '' }}>
                     <label class="form-check-label" for="pay_offline">
-                        <strong>Offline</strong> &mdash; {{ $public ? 'I have paid via Control Number / bank and will attach the receipt' : 'Payment received at the desk (cash / bank / mobile money)' }}
+                        <strong>Offline</strong> &mdash; {{ $public ? 'I have paid via bank transfer / deposit and will attach the receipt' : 'Payment received at the desk (cash / bank / mobile money)' }}
                     </label>
                 </div>
                 @if ($public)
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="payment_option" id="pay_later" value="pay_later" {{ old('payment_option', 'pay_later') === 'pay_later' ? 'checked' : '' }}>
-                        <label class="form-check-label" for="pay_later"><strong>Pay Later</strong> &mdash; issue my Invoice &amp; Control Number now; I will pay before the due date</label>
+                        <label class="form-check-label" for="pay_later"><strong>Pay Later</strong> &mdash; issue my Official Invoice now; I will pay before the due date</label>
                     </div>
                 @else
                     <div class="form-check">
                         <input class="form-check-input" type="radio" name="payment_option" id="pay_later" value="pay_later" {{ old('payment_option') === 'pay_later' ? 'checked' : '' }}>
-                        <label class="form-check-label" for="pay_later"><strong>Pay Later</strong> &mdash; issue Invoice &amp; Control Number only</label>
+                        <label class="form-check-label" for="pay_later"><strong>Pay Later</strong> &mdash; issue Official Invoice only</label>
                     </div>
                 @endif
                 <div class="form-check" id="pay_online_wrap">

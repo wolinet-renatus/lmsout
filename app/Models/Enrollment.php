@@ -51,8 +51,17 @@ class Enrollment extends Model
      */
     protected static function booted()
     {
+        static::created(function ($enrollment) {
+            if ($enrollment->status === self::STATUS_APPROVED && $enrollment->user_id && $enrollment->course_id) {
+                \App\Jobs\EnrolLearnerInEngineJob::dispatch((int) $enrollment->user_id, (int) $enrollment->course_id);
+            }
+        });
+
         static::updated(function ($enrollment) {
             if ($enrollment->wasChanged('status') && $enrollment->status === self::STATUS_APPROVED) {
+                if ($enrollment->user_id && $enrollment->course_id) {
+                    \App\Jobs\EnrolLearnerInEngineJob::dispatch((int) $enrollment->user_id, (int) $enrollment->course_id);
+                }
                 // Pre-load payment to ensure we have bundle_id
                 $enrollment->loadMissing('payment');
 

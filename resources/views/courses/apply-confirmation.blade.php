@@ -46,15 +46,11 @@
 
                         <div class="p-3 rounded mb-4" style="background:#eef4ff; border:1px solid #cddffe;">
                             <div class="row text-center">
-                                <div class="col-md-4 mb-2 mb-md-0">
+                                <div class="col-md-6 mb-2 mb-md-0">
                                     <small class="text-muted d-block">Invoice Number</small>
-                                    <strong class="fs-5">{{ $invoice->invoice_number }}</strong>
+                                    <strong class="fs-5 text-primary">{{ $invoice->invoice_number }}</strong>
                                 </div>
-                                <div class="col-md-4 mb-2 mb-md-0">
-                                    <small class="text-muted d-block">GePG Control Number</small>
-                                    <strong class="fs-5 text-primary">{{ $invoice->control_number }}</strong>
-                                </div>
-                                <div class="col-md-4">
+                                <div class="col-md-6">
                                     <small class="text-muted d-block">Balance Due</small>
                                     <strong class="fs-5 text-danger">{{ currency_format($invoice->balance) }}</strong>
                                 </div>

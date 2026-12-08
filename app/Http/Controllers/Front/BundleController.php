@@ -48,7 +48,7 @@ class BundleController extends Controller
     {
         $bundle = Bundle::where('status', 'active')
             ->where('approval_status', 'approved')
-            ->with(['vendor:id,name,profile_photo', 'courses.instructor', 'courses.reviews'])
+            ->with(['vendor:id,name,profile_photo', 'categoryRelation:id,name', 'languageRelation:id,name', 'courses.instructor', 'courses.reviews'])
             ->findOrFail($id);
 
         // Check if the logged-in user already owns all courses in this bundle

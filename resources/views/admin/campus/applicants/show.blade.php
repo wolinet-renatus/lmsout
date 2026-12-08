@@ -55,7 +55,7 @@
                     @foreach ($applicant->invoices as $inv)
                         <div class="d-flex justify-content-between align-items-center border rounded p-3 mb-2">
                             <div>
-                                <strong>{{ $inv->invoice_number }}</strong> <small class="text-muted">CN: {{ $inv->control_number ?? '-' }}</small><br>
+                                <strong>{{ $inv->invoice_number }}</strong><br>
                                 <small>Total: {{ number_format($inv->net_amount, 2) }} | Paid: {{ number_format($inv->paid_amount, 2) }} | Balance: {{ number_format($inv->balance, 2) }}</small>
                             </div>
                             <a href="{{ route('admin.campus.invoices.show', $inv) }}" class="btn btn-sm btn-primary">Manage Invoice</a>

@@ -383,7 +383,6 @@ class PesapalIntegrationTest extends TestCase
 
         $invoice = \App\Models\Invoice::withoutGlobalScope('branch')->create([
             'invoice_number'   => 'INV-TEST-' . Str::random(6),
-            'control_number'   => '9910' . random_int(10000000, 99999999),
             'applicant_id'     => $applicant->id,
             'user_id'          => $this->student->id,
             'course_id'        => $f2fCourseA->id,

@@ -19,6 +19,7 @@ class QuizAttemptAnswer extends Model
         'quiz_attempt_id',
         'question_id',
         'selected_answer',
+        'answer_text',
         'is_correct',
     ];
 

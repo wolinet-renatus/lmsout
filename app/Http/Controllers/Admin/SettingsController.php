@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\SettingsRepository;
 use App\Services\FileUploadService;
+use App\Services\WolinetAiService;
 use Devrabiul\ToastMagic\Facades\ToastMagic;
 use Illuminate\Http\Request;
 
@@ -808,24 +809,17 @@ class SettingsController extends Controller
      *
      * @return \Illuminate\Contracts\View\View
      */
-    public function ai()
+    public function ai(WolinetAiService $wolinetAi)
     {
         $settings = $this->settings->get('ai.config', []);
-        $defaultModel = 'gemini-2.5-flash';
+        $resolved = $wolinetAi->getConfig();
+        $wolinetModels = $wolinetAi->modelsCatalog();
 
-        $models = [
-            'gemini-pro' => 'Gemini Pro',
-            'gemini-1.5-pro' => 'Gemini 1.5 Pro',
-            'gemini-1.5-flash' => 'Gemini 1.5 Flash',
-            'gemini-2.0-flash' => 'Gemini 2.0 Flash',
-            'gemini-2.5-flash' => 'Gemini 2.5 Flash',
-        ];
-
-        return view('admin.settings.ai', compact('settings', 'models', 'defaultModel'));
+        return view('admin.settings.ai', compact('settings', 'resolved', 'wolinetModels'));
     }
 
     /**
-     * Update the AI settings
+     * Update Wolinet AI settings while preserving the stored API key when left blank.
      *
      * @param \Illuminate\Http\Request $request
      * @return \Illuminate\Http\RedirectResponse
@@ -833,15 +827,68 @@ class SettingsController extends Controller
     public function updateAi(Request $request)
     {
         $data = $request->validate([
-            'gemini_api_key' => ['nullable', 'string', 'max:255'],
-            'gemini_model' => ['required', 'string', 'max:50'],
+            'wolinet_ai_url' => ['required', 'url', 'max:255'],
+            'wolinet_ai_key' => ['nullable', 'string', 'max:500'],
+            'wolinet_ai_model' => ['nullable', 'string', 'max:120'],
+            'wolinet_knowledge_id' => ['nullable', 'string', 'max:160'],
         ]);
 
-        $this->settings->set('ai.config', $data, 'ai', 'array', true);
+        $existing = $this->settings->get('ai.config', []);
+        if (! is_array($existing)) {
+            $existing = [];
+        }
 
-        ToastMagic::success('AI configuration updated.');
+        $incomingKey = trim((string) ($data['wolinet_ai_key'] ?? ''));
+        $preservedKey = $incomingKey !== ''
+            ? $incomingKey
+            : ($existing['wolinet_ai_key'] ?? $existing['wolinet_wolinex_key'] ?? $existing['wolinet_lango_key'] ?? null);
+
+        $payload = [
+            'provider' => WolinetAiService::PROVIDER_WOLINET,
+            'wolinet_ai_url' => rtrim((string) $data['wolinet_ai_url'], '/'),
+            'wolinet_ai_key' => $preservedKey,
+            'wolinet_ai_model' => trim((string) ($data['wolinet_ai_model'] ?? '')) ?: 'Wolinet Pro Free',
+            'wolinet_knowledge_id' => trim((string) ($data['wolinet_knowledge_id'] ?? '')),
+        ];
+
+        $this->settings->set('ai.config', $payload, 'ai', 'array', true);
+
+        ToastMagic::success('Wolinet AI configuration updated.');
 
         return back();
+    }
+
+    /**
+     * Probe live Wolinet AI connectivity from Admin AI settings.
+     */
+    public function testAi(Request $request, WolinetAiService $wolinetAi)
+    {
+        $baseUrl = $request->filled('base_url') ? (string) $request->input('base_url') : null;
+        $apiKey = $request->filled('api_key') ? (string) $request->input('api_key') : null;
+
+        $probe = $wolinetAi->probeHealth($baseUrl, $apiKey);
+        $models = $wolinetAi->listModels($baseUrl, $apiKey);
+
+        return response()->json([
+            'ok' => (bool) ($probe['ok'] ?? false),
+            'probe' => $probe,
+            'model_count' => count($models),
+            'models' => $models,
+        ], ($probe['ok'] ?? false) ? 200 : 422);
+    }
+
+    /**
+     * Fetch live model list from Wolinet AI.
+     */
+    public function syncAiModels(WolinetAiService $wolinetAi)
+    {
+        $models = $wolinetAi->listModels();
+
+        return response()->json([
+            'ok' => true,
+            'provider' => WolinetAiService::PROVIDER_WOLINET,
+            'models' => $models,
+        ]);
     }
 
     /**
@@ -1040,7 +1087,7 @@ class SettingsController extends Controller
     /**
      * Display OUT RustFS Object Vault & OUT Moodle Bridge settings.
      */
-    public function ecosystem(\App\Services\RustFsMediaService $rustFs, \App\Services\MoodleBridgeService $moodle)
+    public function ecosystem(Request $request, \App\Services\RustFsMediaService $rustFs, \App\Services\MoodleBridgeService $moodle)
     {
         $rustfsSettings = $rustFs->getConfig();
         $moodleSettings = $moodle->getConfig();
@@ -1057,14 +1104,20 @@ class SettingsController extends Controller
             'failed' => \App\Models\Lesson::whereIn('video_type', ['upload', 'rustfs'])->where('hls_status', 'failed')->count(),
         ];
 
-        $moodleLessonsCount = \App\Models\Lesson::where('video_type', 'moodle')->count();
+        $moodleLessonsCount = \App\Models\Lesson::whereIn('video_type', ['moodle', 'interactive', 'h5p', 'scorm'])->count();
+        $moodleInventory = $moodle->getSystemInventory(true, $request->boolean('refresh'));
+        $questionBanksCount = \App\Models\QuestionBank::count();
+        $questionItemsCount = \App\Models\QuestionBankItem::count();
 
         return view('admin.settings.ecosystem', compact(
             'rustfsSettings',
             'moodleSettings',
             'hlsLessons',
             'hlsCounts',
-            'moodleLessonsCount'
+            'moodleLessonsCount',
+            'moodleInventory',
+            'questionBanksCount',
+            'questionItemsCount'
         ));
     }
 
@@ -1150,6 +1203,16 @@ class SettingsController extends Controller
     public function testMoodle(\App\Services\MoodleBridgeService $moodle)
     {
         return response()->json($moodle->testConnection());
+    }
+
+    /**
+     * Synchronize all LMSOUT Categories, Courses, Curriculum, Users & Question Banks into OUT Moodle.
+     */
+    public function syncAllEngine(\App\Services\MoodleBridgeService $moodle)
+    {
+        $result = $moodle->syncAllToEngine();
+
+        return response()->json($result);
     }
 
     /**

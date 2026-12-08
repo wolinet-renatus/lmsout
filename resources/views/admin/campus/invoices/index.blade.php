@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Campus Invoices & Control Numbers')
+@section('title', 'Campus Invoices')
 
 @section('breadcrumb')
     <div class="section-header-breadcrumb">
@@ -58,7 +58,7 @@
         </div>
         <div class="card-body">
             <form method="GET" class="form-inline mb-3">
-                <input type="text" name="search" class="form-control form-control-sm mr-2" value="{{ request('search') }}" placeholder="Invoice #, Control #, Student...">
+                <input type="text" name="search" class="form-control form-control-sm mr-2" value="{{ request('search') }}" placeholder="Invoice #, Student...">
                 <select name="status" class="form-control form-control-sm mr-2">
                     <option value="">All Status</option>
                     @foreach (['unpaid', 'partial', 'paid'] as $s)
@@ -79,7 +79,7 @@
                 <table class="table table-striped">
                     <thead>
                         <tr>
-                            <th>Invoice &amp; Control No.</th>
+                            <th>Invoice #</th>
                             <th>Student</th>
                             <th>Course / Branch</th>
                             <th>Plan</th>
@@ -95,7 +95,6 @@
                             <tr>
                                 <td>
                                     <strong>{{ $inv->invoice_number }}</strong>
-                                    <br><small class="text-primary">CN: {{ $inv->control_number ?? '-' }}</small>
                                 </td>
                                 <td>{{ $inv->user?->name ?? $inv->applicant?->full_name ?? '-' }}<br><small class="text-muted">{{ $inv->user?->email ?? '' }}</small></td>
                                 <td>{{ $inv->course?->title ?? '-' }}<br><small class="text-muted">{{ $inv->branch?->name ?? '-' }}</small></td>

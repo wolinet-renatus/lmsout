@@ -159,6 +159,7 @@
                 <ul class="course-header-tabs">
                     <li class="active" id="tab-learning"><a href="javascript:void(0)" onclick="switchTab('learning')"><i class="fas fa-graduation-cap"></i> {{ __('student.curriculum') ?? 'Curriculum' }}</a></li>
                     <li id="tab-forum"><a href="javascript:void(0)" onclick="switchTab('forum')"><i class="fas fa-comments"></i> {{ __('student.discussion_forum') ?? 'Forum' }}</a></li>
+                    <li id="tab-gradebook"><a href="javascript:void(0)" onclick="switchTab('gradebook')"><i class="fas fa-chart-bar"></i> {{ __('Gradebook & XP') }}</a></li>
                 </ul>
             </div>
 
@@ -239,6 +240,40 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Gradebook & XP View Wrapper -->
+            <div class="forum-view-wrapper" id="gradebook-view-wrapper" style="display: none; width: 100%; height: 100%; overflow-y: auto; background: #f8f9fa;">
+                <div class="container-fluid py-4 px-md-5" style="max-width: 1100px;">
+                    @php $gb = $gradebook ?? ['rows' => [], 'earned_xp' => 0, 'total_xp' => 0, 'certificate_ready' => false]; @endphp
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4"><div class="card border-0 shadow-sm p-3"><div class="small text-muted">Course Completion</div><div class="h4 fw-bold text-primary mb-0">{{ $summary['percentage'] ?? 0 }}%</div></div></div>
+                        <div class="col-md-4"><div class="card border-0 shadow-sm p-3"><div class="small text-muted">Gamification XP</div><div class="h4 fw-bold text-success mb-0">{{ $gb['earned_xp'] ?? 0 }} / {{ $gb['total_xp'] ?? 0 }} XP</div></div></div>
+                        <div class="col-md-4"><div class="card border-0 shadow-sm p-3"><div class="small text-muted">Certificate Status</div><div class="h5 fw-bold mb-0">{{ !empty($gb['certificate_ready']) ? 'Cleared & Available ✓' : 'In Progress' }}</div></div></div>
+                    </div>
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white fw-bold"><i class="fas fa-award text-primary me-2"></i>Unified Course Gradebook</div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light"><tr><th>Module</th><th>Activity</th><th>Type</th><th>Score</th><th>Status</th><th>XP</th></tr></thead>
+                                <tbody>
+                                    @forelse ($gb['rows'] ?? [] as $row)
+                                        <tr>
+                                            <td class="small text-muted">{{ $row['module'] }}</td>
+                                            <td class="fw-semibold">{{ $row['title'] }}</td>
+                                            <td class="small">{{ $row['category'] }}</td>
+                                            <td><strong>{{ $row['score'] }}</strong></td>
+                                            <td><span class="badge {{ str_contains($row['status'], 'Pass') || str_contains($row['status'], 'Complet') || str_contains($row['status'], 'Grad') ? 'bg-success' : 'bg-secondary' }}">{{ $row['status'] }}</span></td>
+                                            <td class="small fw-semibold text-primary">+{{ $row['xp'] }}</td>
+                                        </tr>
+                                    @empty
+                                        <tr><td colspan="6" class="text-center text-muted py-4">Complete lessons, interactive drills, quizzes, or assignments to see scores here.</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Floating Navigation Buttons -->
@@ -263,20 +298,23 @@
             let videoPlayer = null;
             
             function switchTab(tab) {
+                $('#forum-view-wrapper, #gradebook-view-wrapper').hide();
+                $('#tab-learning, #tab-forum, #tab-gradebook').removeClass('active');
                 if (tab === 'learning') {
-                    $('#forum-view-wrapper').hide();
                     $('#learning-view-wrapper').css('display', 'flex');
                     $('.floating-navigation-buttons').show();
-                    $('#tab-forum').removeClass('active');
                     $('#tab-learning').addClass('active');
                 } else if (tab === 'forum') {
                     $('#learning-view-wrapper').hide();
                     $('#forum-view-wrapper').show();
                     $('.floating-navigation-buttons').hide();
-                    $('#tab-learning').removeClass('active');
                     $('#tab-forum').addClass('active');
-                    // Trigger discussions loading
                     loadDiscussions();
+                } else if (tab === 'gradebook') {
+                    $('#learning-view-wrapper').hide();
+                    $('#gradebook-view-wrapper').show();
+                    $('.floating-navigation-buttons').hide();
+                    $('#tab-gradebook').addClass('active');
                 }
             }
         </script>

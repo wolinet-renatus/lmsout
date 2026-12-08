@@ -28,6 +28,8 @@ class AssignmentSubmission extends Model
         'similarity_score',
         'similarity_report',
         'external_similarity_provider',
+        'external_submission_id',
+        'synced_at',
     ];
 
     protected $casts = [
@@ -35,6 +37,8 @@ class AssignmentSubmission extends Model
         'grade' => 'integer',
         'similarity_score' => 'decimal:2',
         'similarity_report' => 'array',
+        'external_submission_id' => 'integer',
+        'synced_at' => 'datetime',
     ];
 
     const STATUS_PENDING = 'pending';

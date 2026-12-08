@@ -102,14 +102,20 @@ $(document).ready(function () {
                 id: topic.id || Date.now() + Math.random(),
                 title: topic.title || '',
                 description: topic.description || '',
+                completionRule: topic.completionRule || 'all_items',
+                unlockRule: topic.unlockRule || null,
+                xpPoints: topic.xpPoints ?? 20,
                 lessons: (topic.lessons || []).map(function (lesson) {
                     return {
                         id: lesson.id || Date.now() + Math.random(),
                         title: lesson.title || '',
                         type: 'lesson',
+                        lessonType: lesson.lessonType || lesson.videoType || 'video',
                         description: lesson.description || '',
+                        contentText: lesson.contentText || '',
+                        interactiveConfig: lesson.interactiveConfig || null,
                         videoType: lesson.videoType || 'url',
-                        videoUrl: lesson.videoUrl || '',
+                        videoUrl: /youtube\.com|youtu\.be|vimeo\.com/i.test(lesson.videoUrl || '') ? '' : (lesson.videoUrl || ''),
                         videoFile: null,
                         videoPath: lesson.videoPath || null,
                         storageDisk: lesson.storageDisk || 'public',
@@ -118,22 +124,35 @@ $(document).ready(function () {
                         moodleCmid: lesson.moodleCmid || '',
                         moodleLaunchUrl: lesson.moodleLaunchUrl || '',
                         duration: lesson.duration || '',
-                        isPreview: lesson.isPreview || false
+                        completionRule: lesson.completionRule || 'manual',
+                        minQuizPassScore: lesson.minQuizPassScore ?? '',
+                        xpPoints: lesson.xpPoints ?? 10,
+                        isPreview: lesson.isPreview || false,
+                        attachments: (lesson.attachments || []).map(a => ({ id: a.id || null, name: a.name || a.title || 'Attachment', title: a.title || '' }))
                     };
                 }),
                 quizzes: (topic.quizzes || []).map(function (quiz) {
                     return {
                         id: quiz.id || Date.now() + Math.random(),
+                        questionBankId: quiz.questionBankId || '',
+                        randomQuestionsCount: quiz.randomQuestionsCount || '',
+                        shuffleQuestions: quiz.shuffleQuestions !== false,
+                        maxAttempts: quiz.maxAttempts ?? 3,
                         title: quiz.title || '',
                         type: 'quiz',
                         description: quiz.description || '',
+                        completionRule: quiz.completionRule || 'pass_grade',
+                        xpPoints: quiz.xpPoints ?? 25,
                         questions: (quiz.questions || []).map(function (q) {
                             return {
                                 id: q.id || Date.now() + Math.random(),
                                 question: q.question || '',
                                 type: q.type || 'multiple-choice',
                                 options: q.options || [],
-                                correctAnswer: q.correctAnswer || 0
+                                correctAnswer: Math.max(0, parseInt(q.correctAnswer ?? 0, 10) || 0),
+                                correctAnswerText: q.correctAnswerText || '',
+                                explanation: q.explanation || '',
+                                marks: q.marks || 1
                             };
                         }),
                         passingScore: quiz.passingScore || 60,
@@ -147,6 +166,10 @@ $(document).ready(function () {
                         type: 'assignment',
                         description: assignment.description || '',
                         instructions: assignment.instructions || '',
+                        rubric: Array.isArray(assignment.rubric) ? assignment.rubric : [],
+                        maxScore: assignment.maxScore || 100,
+                        completionRule: assignment.completionRule || 'submit',
+                        xpPoints: assignment.xpPoints ?? 30,
                         attachments: assignment.attachments || []
                     };
                 })
@@ -154,15 +177,26 @@ $(document).ready(function () {
         });
 
         if (courseData.featured_image) {
-            $('#featuredImagePreview').html(`<img src="${courseData.featured_image}" alt="Featured Image">`);
+            $('#featuredImagePreview').html(`
+                <div class="position-relative w-100 h-100" style="width:100%;height:100%;">
+                    <img src="${courseData.featured_image}" alt="Featured Image" style="width:100%;height:100%;object-fit:cover;border-radius:10px;">
+                    <span class="badge bg-dark text-white" style="position:absolute;bottom:8px;right:8px;font-size:11px;opacity:0.9;">Click to replace</span>
+                </div>
+            `);
+            $('#removeFeaturedImageContainer').removeClass('d-none');
         }
 
         if (courseData.intro_video) {
             $('#introVideoPreview').html(`
-                <i class="fa-solid fa-play-circle"></i>
-                <span>Current video</span>
-                <small>Click to change</small>
+                <div style="width:100%;border-radius:10px;overflow:hidden;background:#0f172a;border:2px solid #013BA6;">
+                    <div style="padding:5px 10px;background:#013BA6;color:#F4ED2D;font-size:11px;font-weight:700;display:flex;justify-content:space-between;align-items:center;">
+                        <span>LMS OUT NATIVE OVERVIEW</span>
+                        <span style="color:#fff;font-weight:600;cursor:pointer;text-decoration:underline;">Replace Video</span>
+                    </div>
+                    <video src="${courseData.intro_video}" controls preload="metadata" style="width:100%;max-height:200px;display:block;background:#000;" onclick="event.stopPropagation();"></video>
+                </div>
             `);
+            $('#removeIntroVideoContainer').removeClass('d-none');
         }
 
         if (topics.length > 0) {
@@ -292,7 +326,14 @@ $(document).ready(function () {
         if (file) {
             const reader = new FileReader();
             reader.onload = function (e) {
-                $('#featuredImagePreview').html(`<img src="${e.target.result}" alt="Featured Image">`);
+                $('#featuredImagePreview').html(`
+                    <div class="position-relative w-100 h-100" style="width:100%;height:100%;">
+                        <img src="${e.target.result}" alt="Featured Image" style="width:100%;height:100%;object-fit:cover;border-radius:10px;">
+                        <span class="badge bg-primary text-white" style="position:absolute;bottom:8px;right:8px;font-size:11px;">Ready to upload</span>
+                    </div>
+                `);
+                $('#removeFeaturedImageFlag').val('0');
+                $('#removeFeaturedImageContainer').removeClass('d-none');
             };
             reader.readAsDataURL(file);
         }
@@ -304,11 +345,18 @@ $(document).ready(function () {
     $('#introVideo').on('change', function (e) {
         const file = e.target.files[0];
         if (file) {
+            const objectUrl = URL.createObjectURL(file);
             $('#introVideoPreview').html(`
-                <i class="fa-solid fa-play-circle"></i>
-                <span>${file.name}</span>
-                <small>00:15 min</small>
+                <div style="width:100%;border-radius:10px;overflow:hidden;background:#0f172a;border:2px solid #013BA6;">
+                    <div style="padding:5px 10px;background:#013BA6;color:#F4ED2D;font-size:11px;font-weight:700;display:flex;justify-content:space-between;align-items:center;">
+                        <span class="text-truncate" style="max-width:70%;">${file.name}</span>
+                        <span style="color:#fff;font-weight:600;cursor:pointer;text-decoration:underline;">Replace Video</span>
+                    </div>
+                    <video src="${objectUrl}" controls preload="metadata" style="width:100%;max-height:200px;display:block;background:#000;" onclick="event.stopPropagation();"></video>
+                </div>
             `);
+            $('#removeIntroVideoFlag').val('0');
+            $('#removeIntroVideoContainer').removeClass('d-none');
         }
     });
     $('#introVideoPreview').on('click', function () {
@@ -375,12 +423,29 @@ function submitForm(publish = false) {
         formData.append('_method', methodInput.val());
     }
 
-    $(form).find('input[type="text"], input[type="number"], input[type="email"], input[type="url"], input[type="datetime-local"], select, textarea, input[type="radio"]:checked').each(function () {
+    $(form).find('input[type="text"], input[type="number"], input[type="email"], input[type="url"], input[type="datetime-local"], input[type="hidden"], select, textarea, input[type="radio"]:checked').each(function () {
         const name = $(this).attr('name');
         const value = $(this).val();
-        if (name && value !== null && value !== undefined) {
+        if (!name || name === '_token' || name === '_method' || name === 'public_course' || name === 'schedule_enabled' || name === 'is_live_course') {
+            return;
+        }
+        // Skip hidden fallback if a checkbox with the same name exists in the form
+        if ($(this).attr('type') === 'hidden' && $(form).find(`input[type="checkbox"][name="${name}"]`).length > 0) {
+            return;
+        }
+        if (value !== null && value !== undefined) {
             formData.append(name, value);
         }
+    });
+
+    const handledCheckboxes = new Set(['public_course', 'schedule_enabled', 'is_live_course']);
+    $(form).find('input[type="checkbox"]').each(function () {
+        const name = $(this).attr('name');
+        if (!name || handledCheckboxes.has(name)) {
+            return;
+        }
+        handledCheckboxes.add(name);
+        formData.append(name, $(this).is(':checked') ? '1' : '0');
     });
 
     const publicCourseCheckbox = $('#public_course');
@@ -423,6 +488,11 @@ function submitForm(publish = false) {
     topics.forEach((topic, topicIndex) => {
         formData.append(`topics[${topicIndex}][title]`, topic.title || '');
         formData.append(`topics[${topicIndex}][description]`, topic.description || '');
+        formData.append(`topics[${topicIndex}][completion_rule]`, topic.completionRule || 'all_items');
+        formData.append(`topics[${topicIndex}][xp_points]`, topic.xpPoints ?? 20);
+        if (topic.unlockRule) {
+            formData.append(`topics[${topicIndex}][unlock_rule]`, JSON.stringify(topic.unlockRule));
+        }
         formData.append(`topics[${topicIndex}][order]`, topicIndex);
 
         if (topic.id) {
@@ -432,10 +502,20 @@ function submitForm(publish = false) {
         if (topic.lessons && topic.lessons.length > 0) {
             topic.lessons.forEach((lesson, lessonIndex) => {
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][title]`, lesson.title || '');
+                formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][lesson_type]`, lesson.lessonType || lesson.videoType || 'video');
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][description]`, lesson.description || '');
+                formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][content_text]`, lesson.contentText || '');
+                if (lesson.interactiveConfig) {
+                    formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][interactive_config]`, JSON.stringify(lesson.interactiveConfig));
+                }
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][video_type]`, lesson.videoType || 'url');
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][video_url]`, lesson.videoUrl || '');
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][duration]`, lesson.duration || '');
+                formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][completion_rule]`, lesson.completionRule || 'manual');
+                if (lesson.minQuizPassScore !== undefined && lesson.minQuizPassScore !== '' && lesson.minQuizPassScore !== null) {
+                    formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][min_quiz_pass_score]`, lesson.minQuizPassScore);
+                }
+                formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][xp_points]`, lesson.xpPoints ?? 10);
                 const isPreview = lesson.isPreview === true || lesson.isPreview === 'true' || lesson.isPreview === 1 || lesson.isPreview === '1';
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][is_preview]`, isPreview ? '1' : '0');
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][order]`, lessonIndex);
@@ -466,6 +546,20 @@ function submitForm(publish = false) {
                         formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][video_file]`, videoFile);
                     }
                 }
+
+                if (Array.isArray(lesson.attachments) && lesson.attachments.length > 0) {
+                    let attachUploadIdx = 0;
+                    let existingAttachIdx = 0;
+                    lesson.attachments.forEach(att => {
+                        if (att && att.file instanceof File) {
+                            formData.append(`lesson_attachment_${topicIndex}_${lessonIndex}_${attachUploadIdx}`, att.file);
+                            attachUploadIdx++;
+                        } else if (att && att.id) {
+                            formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][existing_attachments][${existingAttachIdx}][id]`, att.id);
+                            existingAttachIdx++;
+                        }
+                    });
+                }
             });
         }
 
@@ -476,6 +570,16 @@ function submitForm(publish = false) {
                 formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][description]`, quiz.description || '');
                 formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][passing_score]`, quiz.passingScore || 60);
                 formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][time_limit]`, quiz.timeLimit || '');
+                formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][shuffle_questions]`, quiz.shuffleQuestions === false ? '0' : '1');
+                formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][max_attempts]`, quiz.maxAttempts || 3);
+                formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][completion_rule]`, quiz.completionRule || 'pass_grade');
+                formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][xp_points]`, quiz.xpPoints ?? 25);
+                if (quiz.questionBankId) {
+                    formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][question_bank_id]`, quiz.questionBankId);
+                }
+                if (quiz.randomQuestionsCount) {
+                    formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][random_questions_count]`, quiz.randomQuestionsCount);
+                }
                 formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][order]`, quizIndex);
 
                 if (quiz.id) {
@@ -486,7 +590,10 @@ function submitForm(publish = false) {
                     quiz.questions.forEach((question, qIndex) => {
                         formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][questions][${qIndex}][question]`, question.question || '');
                         formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][questions][${qIndex}][type]`, question.type || 'multiple-choice');
-                        formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][questions][${qIndex}][correct_answer]`, question.correctAnswer || 0);
+                        formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][questions][${qIndex}][correct_answer]`, Math.max(0, parseInt(question.correctAnswer ?? 0, 10) || 0));
+                        formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][questions][${qIndex}][correct_answer_text]`, question.correctAnswerText || '');
+                        formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][questions][${qIndex}][explanation]`, question.explanation || '');
+                        formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][questions][${qIndex}][marks]`, question.marks || 1);
                         formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][questions][${qIndex}][order]`, qIndex);
 
                         if (question.id) {
@@ -495,7 +602,8 @@ function submitForm(publish = false) {
 
                         if (question.options && Array.isArray(question.options)) {
                             question.options.forEach((option, optIndex) => {
-                                formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][questions][${qIndex}][options][${optIndex}]`, option || '');
+                                const val = typeof option === 'object' && option !== null ? JSON.stringify(option) : (option || '');
+                                formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][questions][${qIndex}][options][${optIndex}]`, val);
                             });
                         }
                     });
@@ -509,6 +617,12 @@ function submitForm(publish = false) {
                 formData.append(`topics[${topicIndex}][assignments][${assignmentIndex}][title]`, assignment.title || '');
                 formData.append(`topics[${topicIndex}][assignments][${assignmentIndex}][description]`, assignment.description || '');
                 formData.append(`topics[${topicIndex}][assignments][${assignmentIndex}][instructions]`, assignment.instructions || '');
+                formData.append(`topics[${topicIndex}][assignments][${assignmentIndex}][max_score]`, assignment.maxScore || 100);
+                formData.append(`topics[${topicIndex}][assignments][${assignmentIndex}][completion_rule]`, assignment.completionRule || 'submit');
+                formData.append(`topics[${topicIndex}][assignments][${assignmentIndex}][xp_points]`, assignment.xpPoints ?? 30);
+                if (Array.isArray(assignment.rubric)) {
+                    formData.append(`topics[${topicIndex}][assignments][${assignmentIndex}][rubric]`, JSON.stringify(assignment.rubric));
+                }
                 formData.append(`topics[${topicIndex}][assignments][${assignmentIndex}][order]`, assignmentIndex);
 
                 if (assignment.id) {
@@ -590,12 +704,15 @@ function submitForm(publish = false) {
             $('html, body').animate({ scrollTop: 0 }, 500);
 
             setTimeout(function () {
-                if (response.course && response.course.url) {
+                const fallbackCoursesUrl = (window.courseBuilderRoutes && window.courseBuilderRoutes.coursesIndex) || '/admin/courses';
+                if (response && response.course && response.course.url) {
                     window.location.href = response.course.url;
+                } else if (response && response.redirect_url) {
+                    window.location.href = response.redirect_url;
                 } else {
-                    window.location.href = '{{ route("instructor.courses") }}';
+                    window.location.href = fallbackCoursesUrl;
                 }
-            }, 2500);
+            }, 1500);
         },
         error: function (xhr) {
             submitBtn.prop('disabled', false).html(originalNextText);
@@ -685,6 +802,11 @@ function renderTopics() {
             topic.items = [];
         }
 
+        const lockPill = topic.unlockRule && topic.unlockRule.type
+            ? `<span style="background:#fef3c7;color:#92400e;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;margin-right:6px;"><i class="fa-solid fa-lock me-1"></i>Conditional Unlock</span>`
+            : '';
+        const xpPill = `<span style="background:#eef2ff;color:#1e40af;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;margin-right:6px;">${topic.xpPoints ?? 20} XP</span>`;
+
         const topicHtml = `
             <div class="topic-card" data-topic-id="${topic.id}">
                 <div class="topic-header">
@@ -692,34 +814,53 @@ function renderTopics() {
                         <i class="fa-solid fa-grip-vertical"></i>
                     </div>
                     <input type="text" class="topic-title-input" value="${topic.title}" placeholder="Topic Title" onchange="updateTopic(${topic.id}, 'title', this.value)">
-                    <div class="topic-actions">
-                        <button type="button" class="topic-action-btn" onclick="copyTopic(${topic.id})" title="Copy">
+                    <div class="topic-actions d-flex align-items-center">
+                        ${lockPill}${xpPill}
+                        <button type="button" class="topic-action-btn topic-action-rules" onclick="openRulesModal('topic', ${topic.id})" title="Rules, Completion &amp; Conditional Path">
+                            <i class="fa-solid fa-sliders"></i>
+                        </button>
+                        <button type="button" class="topic-action-btn topic-action-copy" onclick="copyTopic(${topic.id})" title="Duplicate Module">
                             <i class="fa-solid fa-copy"></i>
                         </button>
-                        <button type="button" class="topic-action-btn" onclick="deleteTopic(${topic.id})" title="Delete">
+                        <button type="button" class="topic-action-btn topic-action-delete" onclick="deleteTopic(${topic.id})" title="Delete Module">
                             <i class="fa-solid fa-trash"></i>
                         </button>
-                        <button type="button" class="topic-action-btn" onclick="toggleTopic(${topic.id})" title="Collapse">
-                            <i class="fa-solid fa-chevron-up"></i>
+                        <button type="button" class="topic-action-btn topic-action-collapse" onclick="toggleTopic(${topic.id})" title="Collapse / Expand Module">
+                            <i class="fa-solid fa-chevron-${expandedStates[topic.id] === false ? 'down' : 'up'}" id="topic-chevron-${topic.id}"></i>
                         </button>
                     </div>
                 </div>
                 <div class="topic-body" data-topic-body="${topic.id}" style="display: ${expandedStates[topic.id] === false ? 'none' : 'block'};">
                     <div class="topic-description">
-                        <textarea class="form-control" rows="3" placeholder="Topic description..." onchange="updateTopic(${topic.id}, 'description', this.value)">${topic.description}</textarea>
+                        <textarea class="form-control" rows="2" placeholder="Module objectives & overview..." onchange="updateTopic(${topic.id}, 'description', this.value)">${topic.description || ''}</textarea>
                     </div>
-                    <div class="topic-actions-row">
-                        <button type="button" class="btn-add-content" onclick="addLesson(${topic.id})">
-                            <i class="fa-solid fa-plus"></i> Lesson
+                    <div class="topic-actions-row d-flex flex-wrap gap-2">
+                        <button type="button" class="btn-add-content" onclick="addLesson(${topic.id}, 'rich_page')">
+                            <i class="fa-solid fa-file-lines"></i> Rich Lesson
                         </button>
-                        <button type="button" class="btn-add-content" onclick="addLiveLesson(${topic.id})" style="background: rgba(229,62,62,0.1); color:#e53e3e; border-color:#e53e3e;">
-                            <i class="fa-solid fa-circle" style="font-size:0.6rem;"></i> Live Lesson
+                        <button type="button" class="btn-add-content" onclick="addLesson(${topic.id}, 'rustfs')" style="color:#0f766e;border-color:#0f766e;">
+                            <i class="fa-solid fa-video"></i> Video (HLS)
+                        </button>
+                        <button type="button" class="btn-add-content" onclick="addInteractiveActivity(${topic.id}, 'flashcards')" style="color:#013BA6;border-color:#013BA6;">
+                            <i class="fa-solid fa-puzzle-piece"></i> Interactive (H5P)
                         </button>
                         <button type="button" class="btn-add-content" onclick="addQuiz(${topic.id})">
-                            <i class="fa-solid fa-plus"></i> Quiz
+                            <i class="fa-solid fa-circle-question"></i> Quiz
                         </button>
                         <button type="button" class="btn-add-content" onclick="addAssignment(${topic.id})">
-                            <i class="fa-solid fa-plus"></i> Assignment
+                            <i class="fa-solid fa-clipboard-check"></i> Assignment
+                        </button>
+                        <button type="button" class="btn-add-content" onclick="addWorkspaceActivity(${topic.id}, 'forum', 'Module Discussion & Q&A')">
+                            <i class="fa-solid fa-comments"></i> Discussion
+                        </button>
+                        <button type="button" class="btn-add-content" onclick="addWorkspaceActivity(${topic.id}, 'table', 'Collaborative Data Table')">
+                            <i class="fa-solid fa-table"></i> Data Table / Board
+                        </button>
+                        <button type="button" class="btn-add-content" onclick="addWorkspaceActivity(${topic.id}, 'checklist', 'Module Study Checklist')">
+                            <i class="fa-solid fa-list-check"></i> Checklist
+                        </button>
+                        <button type="button" class="btn-add-content" onclick="addLiveLesson(${topic.id})" style="background: rgba(229,62,62,0.08); color:#e53e3e; border-color:#e53e3e;">
+                            <i class="fa-solid fa-circle" style="font-size:0.55rem;"></i> Live Class
                         </button>
                     </div>
                     <div class="topic-content-list" data-content-list="${topic.id}">
@@ -800,29 +941,112 @@ function copyTopic(topicId) {
 }
 
 function toggleTopic(topicId) {
-    $(`.topic-body[data-topic-body="${topicId}"]`).slideToggle();
+    const body = $(`.topic-body[data-topic-body="${topicId}"]`);
+    const chev = $(`#topic-chevron-${topicId}`);
+    body.slideToggle(200, function () {
+        if (chev.length) {
+            chev.toggleClass('fa-chevron-up', body.is(':visible'))
+                .toggleClass('fa-chevron-down', !body.is(':visible'));
+        }
+    });
 }
 
-function addLesson(topicId) {
+function addLesson(topicId, mode = 'url') {
     const topic = topics.find(t => t.id === topicId);
     if (topic) {
         const lessonId = Date.now();
+        const isRich = mode === 'rich_page';
+        const isRustfs = mode === 'rustfs' || mode === 'upload';
         topic.lessons.push({
             id: lessonId,
-            title: 'New Lesson',
+            title: isRich ? 'New Rich Lesson' : (isRustfs ? 'New Video Lesson' : 'New Lesson'),
             type: 'lesson',
+            lessonType: isRich ? 'rich_page' : (isRustfs ? 'video' : 'video'),
             description: '',
-            videoType: 'url',
+            contentText: isRich ? '<p>Start authoring structured content, comparison tables, code blocks, or study attachments...</p>' : '',
+            interactiveConfig: null,
+            videoType: isRich ? 'rich_page' : (isRustfs ? 'rustfs' : 'url'),
             videoUrl: '',
             videoFile: null,
-            duration: '',
+            duration: '10',
+            completionRule: isRich ? 'view' : 'manual',
+            xpPoints: 10,
             isPreview: false,
             isLive: false,
         });
         topic.items.push({ id: lessonId, type: 'lesson' });
         renderTopicContent(topicId);
-        setTimeout(() => toggleContentEdit(topicId, lessonId, 'lesson'), 100);
+        setTimeout(() => {
+            if (isRich) {
+                openRichLessonModal(topicId, lessonId);
+            } else {
+                toggleContentEdit(topicId, lessonId, 'lesson');
+            }
+        }, 100);
     }
+}
+
+function addInteractiveActivity(topicId, activityFormat = 'flashcards') {
+    const topic = topics.find(t => t.id === topicId);
+    if (!topic) return;
+    const lessonId = Date.now();
+    topic.lessons.push({
+        id: lessonId,
+        title: 'Interactive Learning Activity',
+        type: 'lesson',
+        lessonType: 'interactive',
+        description: 'Interactive activity with automatic mastery tracking.',
+        contentText: '',
+        interactiveConfig: {
+            activity_type: activityFormat,
+            cards: [{ front: 'Key Concept', back: 'Clear definition and example' }]
+        },
+        videoType: 'interactive',
+        videoUrl: '',
+        videoFile: null,
+        duration: '10',
+        completionRule: 'min_score',
+        xpPoints: 20,
+        isPreview: false,
+        isLive: false,
+    });
+    topic.items.push({ id: lessonId, type: 'lesson' });
+    renderTopicContent(topicId);
+    setTimeout(() => openInteractiveActivityModal(topicId, lessonId), 100);
+}
+
+function addWorkspaceActivity(topicId, wsType = 'forum', defaultTitle = 'Collaborative Activity') {
+    const topic = topics.find(t => t.id === topicId);
+    if (!topic) return;
+    const lessonId = Date.now();
+    const defaultCfg = wsType === 'checklist'
+        ? { activity_type: 'checklist', items: ['Review lesson readings', 'Complete practical drill', 'Verify module checkpoint'] }
+        : wsType === 'table'
+            ? { activity_type: 'table', columns: ['Topic / Item', 'Observation', 'Action'], rows: [['Example Entry', 'Baseline checked', 'Proceed to next step']] }
+            : wsType === 'board'
+                ? { activity_type: 'board', columns: ['Ideas', 'In Progress', 'Verified'], notes: [{ column: 'Ideas', text: 'Share key insight here' }] }
+                : { activity_type: 'forum', prompt: 'Discuss core concepts, questions, and real-world applications for this module.' };
+
+    topic.lessons.push({
+        id: lessonId,
+        title: defaultTitle,
+        type: 'lesson',
+        lessonType: wsType,
+        description: defaultCfg.prompt || defaultTitle,
+        contentText: '',
+        interactiveConfig: defaultCfg,
+        videoType: wsType,
+        videoUrl: '',
+        videoFile: null,
+        duration: '10',
+        completionRule: 'view',
+        xpPoints: 15,
+        isPreview: false,
+        isLive: false,
+    });
+    topic.items.push({ id: lessonId, type: 'lesson' });
+    renderTopicContent(topicId);
+    setTimeout(() => openInteractiveActivityModal(topicId, lessonId), 100);
 }
 
 function addLiveLesson(topicId) {
@@ -899,90 +1123,166 @@ function renderTopicContent(topicId) {
             return;
         }
 
-        const icon = item.type === 'lesson' ? 'fa-play-circle' : item.type === 'quiz' ? 'fa-question-circle' : 'fa-file-alt';
+        const lType = item.lessonType || item.videoType || 'url';
+        const icon = item.type === 'quiz'
+            ? 'fa-question-circle'
+            : item.type === 'assignment'
+                ? 'fa-file-alt'
+                : (lType === 'interactive' || lType === 'moodle')
+                    ? 'fa-puzzle-piece'
+                    : lType === 'forum'
+                        ? 'fa-comments'
+                        : (lType === 'table' || lType === 'board')
+                            ? 'fa-table'
+                            : lType === 'checklist'
+                                ? 'fa-list-check'
+                                : lType === 'rich_page'
+                                    ? 'fa-file-lines'
+                                    : (item.videoType === 'live' ? 'fa-broadcast-tower' : 'fa-play-circle');
         const isExpanded = item.expanded || false;
 
         let optionsHtml = '';
         if (item.type === 'lesson') {
             const videoType = item.videoType || 'url';
+            const lessonType = item.lessonType || videoType || 'video';
             const isLive = videoType === 'live';
             const isMoodle = videoType === 'moodle';
+            const isInteractive = videoType === 'interactive' || ['interactive', 'forum', 'table', 'board', 'checklist'].includes(lessonType);
+            const isRichPage = videoType === 'rich_page' || lessonType === 'rich_page';
             const isUpload = videoType === 'upload' || videoType === 'rustfs';
             const liveBadge = isLive
                 ? `<span style="display:inline-block;background:#e53e3e;color:#fff;font-size:0.65rem;font-weight:700;padding:2px 7px;border-radius:4px;margin-left:8px;letter-spacing:0.5px;vertical-align:middle;">LIVE</span>`
-                : isMoodle
-                    ? `<span style="display:inline-block;background:#013BA6;color:#F4ED2D;font-size:0.65rem;font-weight:700;padding:2px 7px;border-radius:4px;margin-left:8px;letter-spacing:0.5px;vertical-align:middle;">MOODLE OER</span>`
-                    : (videoType === 'rustfs' || (item.storageDisk && item.storageDisk.startsWith('rustfs')))
-                        ? `<span style="display:inline-block;background:#0f766e;color:#fff;font-size:0.65rem;font-weight:700;padding:2px 7px;border-radius:4px;margin-left:8px;letter-spacing:0.5px;vertical-align:middle;">RUSTFS VAULT${item.hlsStatus === 'ready' ? ' · HLS' : ''}</span>`
-                        : '';
+                : isInteractive
+                    ? `<span style="display:inline-block;background:#013BA6;color:#F4ED2D;font-size:0.65rem;font-weight:700;padding:2px 7px;border-radius:4px;margin-left:8px;letter-spacing:0.5px;vertical-align:middle;">${lessonType.toUpperCase()}</span>`
+                    : isMoodle
+                        ? `<span style="display:inline-block;background:#013BA6;color:#F4ED2D;font-size:0.65rem;font-weight:700;padding:2px 7px;border-radius:4px;margin-left:8px;letter-spacing:0.5px;vertical-align:middle;">INTERACTIVE LAB</span>`
+                        : isRichPage
+                            ? `<span style="display:inline-block;background:#4f46e5;color:#fff;font-size:0.65rem;font-weight:700;padding:2px 7px;border-radius:4px;margin-left:8px;letter-spacing:0.5px;vertical-align:middle;">RICH LESSON</span>`
+                            : (videoType === 'rustfs' || (item.storageDisk && item.storageDisk.startsWith('rustfs')))
+                                ? `<span style="display:inline-block;background:#0f766e;color:#fff;font-size:0.65rem;font-weight:700;padding:2px 7px;border-radius:4px;margin-left:8px;letter-spacing:0.5px;vertical-align:middle;">ADAPTIVE VIDEO${item.hlsStatus === 'ready' ? ' · HLS' : ''}</span>`
+                                : '';
             optionsHtml = `
                 <div class="content-item-options" style="display: ${isExpanded ? 'block' : 'none'};">
-                    <div class="form-group" style="margin-top: 15px;">
-                        <label>Description</label>
-                        <textarea class="form-control" rows="3" placeholder="Lesson description..." onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'description', this.value)">${item.description || ''}</textarea>
+                    <div class="d-flex flex-wrap gap-2 mt-3 mb-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="openRichLessonModal(${topicId}, ${item.id})">
+                            <i class="fa-solid fa-pen-to-square me-1"></i> Open Rich Content &amp; Table Editor
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-info" onclick="openInteractiveActivityModal(${topicId}, ${item.id})">
+                            <i class="fa-solid fa-puzzle-piece me-1"></i> Configure Interactive / Workspace
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="openRulesModal('item', ${topicId}, ${item.id}, 'lesson')">
+                            <i class="fa-solid fa-sliders me-1"></i> Rules (${item.completionRule || 'manual'} · ${item.xpPoints ?? 10} XP)
+                        </button>
+                    </div>
+                    <div class="form-group" style="margin-top: 10px;">
+                        <label>Short Summary / Notes</label>
+                        <textarea class="form-control" rows="2" placeholder="Lesson summary..." onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'description', this.value)">${item.description || ''}</textarea>
                     </div>
                     <div class="form-group" style="margin-top: 15px;">
-                        <label>Delivery / Media Source</label>
-                        <div style="display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 12px;">
-                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px;">
-                                <input type="radio" name="videoType-${item.id}" value="url" ${videoType === 'url' ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoType', 'url'); renderTopicContent(${topicId});" style="width: 18px; height: 18px; cursor: pointer; margin: 0;">
-                                <span>Video URL</span>
+                        <label>Delivery / Activity Type</label>
+                        <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px;">
+                                <input type="radio" name="videoType-${item.id}" value="rich_page" ${isRichPage ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoType', 'rich_page'); updateContentItem(${topicId}, ${item.id}, 'lesson', 'lessonType', 'rich_page'); renderTopicContent(${topicId});" style="width: 16px; height: 16px; cursor: pointer; margin: 0;">
+                                <span style="color:#4f46e5;font-weight:600;">Rich Lesson Page</span>
                             </label>
-                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px;">
-                                <input type="radio" name="videoType-${item.id}" value="upload" ${isUpload ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoType', 'rustfs'); renderTopicContent(${topicId});" style="width: 18px; height: 18px; cursor: pointer; margin: 0;">
-                                <span style="color:#0f766e;font-weight:600;">OUT RustFS Vault Upload (HLS)</span>
+                            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px;">
+                                <input type="radio" name="videoType-${item.id}" value="url" ${videoType === 'url' ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoType', 'url'); updateContentItem(${topicId}, ${item.id}, 'lesson', 'lessonType', 'video'); renderTopicContent(${topicId});" style="width: 16px; height: 16px; cursor: pointer; margin: 0;">
+                                <span>Direct Stream URL (.mp4 / .m3u8)</span>
                             </label>
-                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px;">
-                                <input type="radio" name="videoType-${item.id}" value="moodle" ${isMoodle ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoType', 'moodle'); renderTopicContent(${topicId});" style="width: 18px; height: 18px; cursor: pointer; margin: 0;">
-                                <span style="color:#013BA6;font-weight:600;">OUT Moodle OER / Lab</span>
+                            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px;">
+                                <input type="radio" name="videoType-${item.id}" value="upload" ${isUpload ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoType', 'rustfs'); updateContentItem(${topicId}, ${item.id}, 'lesson', 'lessonType', 'video'); renderTopicContent(${topicId});" style="width: 16px; height: 16px; cursor: pointer; margin: 0;">
+                                <span style="color:#0f766e;font-weight:600;">Upload Video (Adaptive HLS)</span>
                             </label>
-                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px;">
-                                <input type="radio" name="videoType-${item.id}" value="live" ${isLive ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoType', 'live'); updateContentItem(${topicId}, ${item.id}, 'lesson', 'isLive', true); renderTopicContent(${topicId});" style="width: 18px; height: 18px; cursor: pointer; margin: 0;">
-                                <span style="color:#e53e3e;font-weight:600;">Live Session</span>
+                            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px;">
+                                <input type="radio" name="videoType-${item.id}" value="interactive" ${isInteractive ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoType', 'interactive'); updateContentItem(${topicId}, ${item.id}, 'lesson', 'lessonType', 'interactive'); renderTopicContent(${topicId});" style="width: 16px; height: 16px; cursor: pointer; margin: 0;">
+                                <span style="color:#013BA6;font-weight:600;">Interactive (H5P / Workspace)</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px;">
+                                <input type="radio" name="videoType-${item.id}" value="moodle" ${isMoodle ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoType', 'moodle'); updateContentItem(${topicId}, ${item.id}, 'lesson', 'lessonType', 'interactive'); renderTopicContent(${topicId});" style="width: 16px; height: 16px; cursor: pointer; margin: 0;">
+                                <span>Interactive Library Picker</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px;">
+                                <input type="radio" name="videoType-${item.id}" value="live" ${isLive ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoType', 'live'); updateContentItem(${topicId}, ${item.id}, 'lesson', 'lessonType', 'live'); updateContentItem(${topicId}, ${item.id}, 'lesson', 'isLive', true); renderTopicContent(${topicId});" style="width: 16px; height: 16px; cursor: pointer; margin: 0;">
+                                <span style="color:#e53e3e;font-weight:600;">Live Classroom</span>
                             </label>
                         </div>
                         ${isLive ? `
                             <div style="padding:12px 16px;background:rgba(229,62,62,0.08);border:1px dashed #e53e3e;border-radius:8px;">
-                                <p style="margin:0;color:#e53e3e;font-size:13px;font-weight:600;"><i class="fa-solid fa-circle" style="font-size:0.55rem;margin-right:6px;"></i> Live Session Lesson</p>
-                                <p style="margin:4px 0 0;color:#555;font-size:12px;">No video upload needed. Schedule a live class from your <a href="${appBaseUrl}/instructor/live-classes" target="_blank">Live Classes</a> page and link it to this lesson.</p>
+                                <p style="margin:0;color:#e53e3e;font-size:13px;font-weight:600;"><i class="fa-solid fa-circle" style="font-size:0.55rem;margin-right:6px;"></i> Live Classroom Session</p>
+                                <p style="margin:4px 0 0;color:#555;font-size:12px;">Schedule a live classroom from <a href="${appBaseUrl}/instructor/live-classes" target="_blank">Live Classes</a> or launch via the branded classroom theater.</p>
+                            </div>
+                        ` : isInteractive ? `
+                            <div style="padding:12px 16px;background:rgba(1,59,166,0.06);border:1px solid rgba(1,59,166,0.22);border-radius:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                                <div class="small">
+                                    <strong style="color:#013BA6;">Native Interactive Activity:</strong> ${(item.interactiveConfig && item.interactiveConfig.activity_type) ? item.interactiveConfig.activity_type.toUpperCase() : (lessonType || 'FLASHCARDS').toUpperCase()}
+                                    <span class="text-muted ms-2">Renders natively for learners with automatic score &amp; completion tracking.</span>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-primary" onclick="openInteractiveActivityModal(${topicId}, ${item.id})">Edit Activity</button>
+                            </div>
+                        ` : isRichPage ? `
+                            <div style="padding:12px 16px;background:rgba(79,70,229,0.06);border:1px solid rgba(79,70,229,0.22);border-radius:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                                <div class="small">
+                                    <strong style="color:#4f46e5;">Rich Content Page:</strong> ${item.contentText ? `${item.contentText.replace(/<[^>]*>/g, '').slice(0, 90)}...` : 'No formatted rich content yet.'}
+                                </div>
+                                <button type="button" class="btn btn-sm btn-primary" onclick="openRichLessonModal(${topicId}, ${item.id})">Launch Rich Editor</button>
                             </div>
                         ` : isMoodle ? `
                             <div style="padding:14px 16px;background:rgba(1,59,166,0.06);border:1px solid rgba(1,59,166,0.25);border-radius:8px;">
                                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-                                    <span style="font-size:13px;font-weight:700;color:#013BA6;"><i class="fa-solid fa-graduation-cap" style="margin-right:6px;"></i>Link OUT Moodle OER / SCORM / H5P Activity</span>
+                                    <span style="font-size:13px;font-weight:700;color:#013BA6;"><i class="fa-solid fa-puzzle-piece" style="margin-right:6px;"></i>Link Interactive H5P / SCORM / Puzzle Activity</span>
                                     <button type="button" class="btn btn-sm btn-outline-primary" onclick="loadMoodleCoursesForLesson(${topicId}, ${item.id})">
-                                        <i class="fa-solid fa-rotate"></i> Browse OUT Moodle Courses
+                                        <i class="fa-solid fa-rotate"></i> Browse Interactive Library
                                     </button>
                                 </div>
                                 <div id="moodle-picker-${item.id}" style="margin-bottom:10px;"></div>
                                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;">
                                     <div>
-                                        <label style="font-size:12px;">Moodle Course ID</label>
+                                        <label style="font-size:12px;">Module Container ID</label>
                                         <input type="number" class="form-control" min="1" placeholder="e.g. 2" value="${item.moodleCourseId || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'moodleCourseId', this.value)">
                                     </div>
                                     <div>
-                                        <label style="font-size:12px;">Moodle Activity CMID (Optional)</label>
+                                        <label style="font-size:12px;">Activity ID (Optional)</label>
                                         <input type="number" class="form-control" min="1" placeholder="e.g. 14" value="${item.moodleCmid || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'moodleCmid', this.value)">
                                     </div>
                                 </div>
                                 <div>
-                                    <label style="font-size:12px;">Direct Moodle Activity URL (Optional)</label>
-                                    <input type="url" class="form-control" placeholder="https://moodle.lmsout.wolinet.com/mod/h5pactivity/view.php?id=..." value="${item.moodleLaunchUrl || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'moodleLaunchUrl', this.value)">
+                                    <label style="font-size:12px;">Activity Launch Endpoint (Optional)</label>
+                                    <input type="url" class="form-control" placeholder="/mod/h5pactivity/view.php?id=..." value="${item.moodleLaunchUrl || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'moodleLaunchUrl', this.value)">
                                 </div>
                             </div>
                         ` : videoType === 'url' ? `
-                            <input type="url" class="form-control" placeholder="https://..." value="${item.videoUrl || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoUrl', this.value)">
+                            <input type="url" class="form-control" placeholder="https://.../lecture.mp4 or .m3u8 (Sovereign direct stream)" value="${item.videoUrl || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'videoUrl', this.value)">
+                            <small class="text-muted d-block mt-1">External YouTube/Vimeo embeds are disabled; use Upload Video (Adaptive HLS) or a direct sovereign .mp4 / .m3u8 stream URL.</small>
                         ` : `
                             <div class="file-upload-area">
                                 <input type="file" class="file-upload-input" id="lesson-video-${item.id}" accept="video/*" style="display: none;" onchange="handleVideoUpload(${topicId}, ${item.id}, this.files)">
                                 <div class="video-upload-dropzone" onclick="document.getElementById('lesson-video-${item.id}').click()">
                                     <i class="fa-solid fa-video"></i>
-                                    <p>Upload sovereign lecture video to OUT RustFS Vault</p>
+                                    <p>Upload lecture video (Adaptive Media Vault)</p>
                                     <small>MP4, AVI, MOV, WEBM, MKV (Max 512MB) — automatically queued for adaptive 360p/480p/720p HLS streaming</small>
-                                    ${item.videoFile ? `<div style="margin-top: 10px; color: var(--theme); font-weight: 600;">${item.videoFile.name} (Pending upload)</div>` : (item.videoPath ? `<div style="margin-top: 10px; color: var(--theme); font-weight: 600;">Stored in ${item.storageDisk || 'public'} · HLS: <span id="builder-hls-status-${item.id}">${item.hlsStatus || 'raw'}</span>${item.id ? ` <button type="button" onclick="event.stopPropagation(); retranscodeBuilderLesson(${item.id})" class="btn btn-xs btn-outline-secondary" style="margin-left:8px;padding:2px 8px;font-size:11px;">Re-transcode HLS</button>` : ''}</div>` : '')}
+                                    ${item.videoFile ? `<div style="margin-top: 10px; color: var(--theme); font-weight: 600;">${item.videoFile.name} (Pending upload)</div>` : (item.videoPath ? `<div style="margin-top: 10px; color: var(--theme); font-weight: 600;">Media Stored · HLS: <span id="builder-hls-status-${item.id}">${item.hlsStatus || 'raw'}</span>${item.id ? ` <button type="button" onclick="event.stopPropagation(); retranscodeBuilderLesson(${item.id})" class="btn btn-xs btn-outline-secondary" style="margin-left:8px;padding:2px 8px;font-size:11px;">Re-transcode HLS</button>` : ''}</div>` : '')}
                                 </div>
                             </div>
                         `}
+                    </div>
+                    <div class="form-group" style="margin-top: 12px;">
+                        <label>Study Files &amp; Lesson Attachments (PDF, DOCX, PPTX, ZIP)</label>
+                        <div class="file-upload-area">
+                            <input type="file" id="lesson-attachments-${item.id}" multiple style="display:none;" onchange="handleLessonAttachments(${topicId}, ${item.id}, this.files)">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('lesson-attachments-${item.id}').click()">
+                                <i class="fa-solid fa-paperclip"></i> Attach Course Files
+                            </button>
+                            ${Array.isArray(item.attachments) && item.attachments.length > 0 ? `
+                                <div style="margin-top:8px;">
+                                    ${item.attachments.map((att, aIdx) => `
+                                        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;margin-top:4px;font-size:13px;">
+                                            <span><i class="fa-solid fa-file text-primary me-1"></i> ${att.name || 'Study File'}</span>
+                                            <button type="button" onclick="removeLessonAttachment(${topicId}, ${item.id}, ${aIdx})" class="btn btn-xs btn-outline-danger" style="padding:2px 6px;font-size:11px;"><i class="fa-solid fa-times"></i></button>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            ` : ''}
+                        </div>
                     </div>
                     <div class="form-group">
                         <label>Duration (minutes)</label>
@@ -1013,6 +1313,33 @@ function renderTopicContent(topicId) {
                             <label>Time Limit (minutes)</label>
                             <input type="number" class="form-control" placeholder="Unlimited" min="0" value="${item.timeLimit || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'quiz', 'timeLimit', this.value)">
                         </div>
+                        <div class="form-group">
+                            <label>Max Attempts</label>
+                            <input type="number" class="form-control" placeholder="3" min="1" max="50" value="${item.maxAttempts || 3}" onchange="updateContentItem(${topicId}, ${item.id}, 'quiz', 'maxAttempts', this.value)">
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-3 align-items-center mt-2">
+                        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;margin:0;">
+                            <input type="checkbox" ${item.shuffleQuestions !== false ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'quiz', 'shuffleQuestions', this.checked)" style="width:16px;height:16px;margin:0;">
+                            <span>Shuffle Questions Automatically</span>
+                        </label>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="openRulesModal('item', ${topicId}, ${item.id}, 'quiz')">
+                            <i class="fa-solid fa-sliders me-1"></i> Rules (${item.completionRule || 'pass_grade'} · ${item.xpPoints ?? 25} XP)
+                        </button>
+                    </div>
+                    <div class="form-row" style="margin-top: 10px;">
+                        <div class="form-group">
+                            <label>Link Question Bank (Optional Randomized Pool)</label>
+                            <div class="d-flex gap-2">
+                                <input type="number" class="form-control" placeholder="Bank ID (optional)" min="1" value="${item.questionBankId || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'quiz', 'questionBankId', this.value)">
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="loadQuestionBanksIntoQuiz(${topicId}, ${item.id}, 'qb-select-${item.id}')" title="Browse Question Banks"><i class="fa-solid fa-database"></i></button>
+                            </div>
+                            <div id="qb-select-${item.id}" style="margin-top:6px;"></div>
+                        </div>
+                        <div class="form-group">
+                            <label>Random Questions to Draw</label>
+                            <input type="number" class="form-control" placeholder="e.g. 10" min="1" max="100" value="${item.randomQuestionsCount || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'quiz', 'randomQuestionsCount', this.value)">
+                        </div>
                     </div>
                     <div class="form-group" style="margin-top: 20px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
@@ -1029,15 +1356,45 @@ function renderTopicContent(topicId) {
             `;
         } else if (item.type === 'assignment') {
             if (!item.attachments) item.attachments = [];
+            if (!Array.isArray(item.rubric)) item.rubric = [];
             optionsHtml = `
                 <div class="content-item-options" style="display: ${isExpanded ? 'block' : 'none'};">
-                    <div class="form-group" style="margin-top: 15px;">
+                    <div class="d-flex justify-content-end mt-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="openRulesModal('item', ${topicId}, ${item.id}, 'assignment')">
+                            <i class="fa-solid fa-sliders me-1"></i> Rules (${item.completionRule || 'submit'} · ${item.xpPoints ?? 30} XP)
+                        </button>
+                    </div>
+                    <div class="form-group" style="margin-top: 10px;">
                         <label>Description</label>
                         <textarea class="form-control" rows="3" placeholder="Assignment description..." onchange="updateContentItem(${topicId}, ${item.id}, 'assignment', 'description', this.value)">${item.description || ''}</textarea>
                     </div>
                     <div class="form-group">
                         <label>Instructions</label>
                         <textarea class="form-control" rows="4" placeholder="Detailed instructions for students..." onchange="updateContentItem(${topicId}, ${item.id}, 'assignment', 'instructions', this.value)">${item.instructions || ''}</textarea>
+                    </div>
+                    <div class="form-group border rounded p-2 bg-light mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="mb-0 small font-weight-bold"><i class="fa-solid fa-table-cells me-1 text-primary"></i>Grading Rubric Grid (Max Score: ${item.maxScore || 100} pts)</label>
+                            <div class="d-flex gap-2 align-items-center">
+                                <input type="number" class="form-control form-control-sm" style="width:90px;" min="1" max="1000" value="${item.maxScore || 100}" onchange="updateContentItem(${topicId}, ${item.id}, 'assignment', 'maxScore', this.value)" title="Max Score">
+                                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="addRubricRow(${topicId}, ${item.id})"><i class="fa-solid fa-plus me-1"></i>Criterion</button>
+                            </div>
+                        </div>
+                        ${item.rubric.length === 0 ? '<div class="small text-muted">No rubric criteria yet. Click "+ Criterion" to add structured grading criteria.</div>' : `
+                            <table class="table table-sm table-bordered bg-white mb-0">
+                                <thead><tr class="small"><th>Criterion</th><th style="width:90px;">Points</th><th>Expectation / Level Description</th><th style="width:45px;"></th></tr></thead>
+                                <tbody>
+                                    ${item.rubric.map((row, rIdx) => `
+                                        <tr>
+                                            <td><input type="text" class="form-control form-control-sm" value="${(row.criterion || '').replace(/"/g, '&quot;')}" onchange="updateRubricRow(${topicId}, ${item.id}, ${rIdx}, 'criterion', this.value)" placeholder="e.g. Technical Execution"></td>
+                                            <td><input type="number" class="form-control form-control-sm" min="0" value="${row.points ?? 25}" onchange="updateRubricRow(${topicId}, ${item.id}, ${rIdx}, 'points', this.value)"></td>
+                                            <td><input type="text" class="form-control form-control-sm" value="${(row.description || '').replace(/"/g, '&quot;')}" onchange="updateRubricRow(${topicId}, ${item.id}, ${rIdx}, 'description', this.value)" placeholder="Grading standard..."></td>
+                                            <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="removeRubricRow(${topicId}, ${item.id}, ${rIdx})"><i class="fa-solid fa-times"></i></button></td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        `}
                     </div>
                     <div class="form-group">
                         <label>Assignment Files</label>
@@ -1072,13 +1429,16 @@ function renderTopicContent(topicId) {
         const itemHtml = `
             <div class="content-item" data-item-id="${item.id}" data-item-type="${item.type}">
                 <div class="content-item-header">
-                    <i class="fa-solid ${icon}"></i>
+                    <i class="fa-solid ${icon} content-type-icon"></i>
                     <input type="text" class="content-item-title" value="${item.title}" placeholder="${item.type} title" onchange="updateContentItem(${topicId}, ${item.id}, '${item.type}', 'title', this.value)">
                     <div class="content-item-actions">
-                        <button type="button" class="content-action-btn" onclick="toggleContentEdit(${topicId}, ${item.id}, '${item.type}')" title="${isExpanded ? 'Collapse' : 'Expand'}">
-                            <i class="fa-solid fa-${isExpanded ? 'chevron-up' : 'chevron-down'}"></i>
+                        <button type="button" class="content-action-btn content-action-rules" onclick="openRulesModal('item', ${topicId}, ${item.id}, '${item.type}')" title="Completion Rules &amp; XP">
+                            <i class="fa-solid fa-sliders"></i>
                         </button>
-                        <button type="button" class="content-action-btn" onclick="deleteContentItem(${topicId}, ${item.id}, '${item.type}')" title="Delete">
+                        <button type="button" class="content-action-btn content-action-edit" onclick="toggleContentEdit(${topicId}, ${item.id}, '${item.type}')" title="${isExpanded ? 'Collapse Editor' : 'Edit / Expand Item'}">
+                            <i class="fa-solid fa-${isExpanded ? 'chevron-up' : 'pen-to-square'}"></i>
+                        </button>
+                        <button type="button" class="content-action-btn content-action-delete" onclick="deleteContentItem(${topicId}, ${item.id}, '${item.type}')" title="Delete Item">
                             <i class="fa-solid fa-trash"></i>
                         </button>
                     </div>
@@ -1192,39 +1552,71 @@ function addQuestion(topicId, quizId) {
 }
 
 function renderQuestion(question, index, topicId, quizId) {
+    const qType = question.type || 'multiple-choice';
+    const matchingPairs = qType === 'matching'
+        ? (Array.isArray(question.options) && question.options.length ? question.options : [{ prompt: '', match: '' }, { prompt: '', match: '' }])
+        : [];
     return `
         <div class="question-item" style="background: rgba(108, 112, 111, 0.05); padding: 15px; border-radius: 8px; margin-bottom: 10px; border: 1px solid rgba(108, 112, 111, 0.1);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                 <strong style="color: var(--header);">Question ${index}</strong>
-                <button type="button" onclick="deleteQuestion(${topicId}, ${quizId}, ${question.id})" style="background: #ef4444; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px;">
-                    <i class="fa-solid fa-trash"></i> Delete
-                </button>
+                <div class="d-flex align-items-center gap-2">
+                    <input type="number" class="form-control form-control-sm" style="width:76px;" min="1" value="${question.marks || 1}" onchange="updateQuestion(${topicId}, ${quizId}, ${question.id}, 'marks', this.value)" title="Marks">
+                    <button type="button" onclick="deleteQuestion(${topicId}, ${quizId}, ${question.id})" style="background: #ef4444; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px;">
+                        <i class="fa-solid fa-trash"></i> Delete
+                    </button>
+                </div>
             </div>
             <div class="form-group">
                 <label>Question Text</label>
-                <input type="text" class="form-control" placeholder="Enter your question..." value="${question.question || ''}" onchange="updateQuestion(${topicId}, ${quizId}, ${question.id}, 'question', this.value)">
+                <input type="text" class="form-control" placeholder="Enter your question..." value="${(question.question || '').replace(/"/g, '&quot;')}" onchange="updateQuestion(${topicId}, ${quizId}, ${question.id}, 'question', this.value)">
             </div>
             <div class="form-group">
                 <label>Question Type</label>
                 <select class="form-control" onchange="updateQuestionType(${topicId}, ${quizId}, ${question.id}, this.value)">
-                    <option value="multiple-choice" ${question.type === 'multiple-choice' ? 'selected' : ''}>Multiple Choice</option>
-                    <option value="true-false" ${question.type === 'true-false' ? 'selected' : ''}>True/False</option>
+                    <option value="multiple-choice" ${qType === 'multiple-choice' ? 'selected' : ''}>Multiple Choice</option>
+                    <option value="true-false" ${qType === 'true-false' ? 'selected' : ''}>True / False</option>
+                    <option value="matching" ${qType === 'matching' ? 'selected' : ''}>Matching Pairs</option>
+                    <option value="short-answer" ${qType === 'short-answer' ? 'selected' : ''}>Short Answer (Auto-Graded)</option>
+                    <option value="essay" ${qType === 'essay' ? 'selected' : ''}>Essay / Open Response</option>
                 </select>
             </div>
-            ${question.type === 'multiple-choice' || question.type === 'true-false' ? `
+            ${qType === 'multiple-choice' || qType === 'true-false' ? `
                 <div class="form-group">
-                    <label>Options ${question.type === 'true-false' ? '(Select Correct Answer)' : ''}</label>
-                    ${(question.type === 'true-false' ? ['True', 'False'] : (question.options || ['', '', '', ''])).map((opt, optIdx) => {
-        if (question.type === 'multiple-choice' && optIdx >= 4) return '';
+                    <label>Options ${qType === 'true-false' ? '(Select Correct Answer)' : ''}</label>
+                    ${(qType === 'true-false' ? ['True', 'False'] : (question.options || ['', '', '', ''])).map((opt, optIdx) => {
+        if (qType === 'multiple-choice' && optIdx >= 4) return '';
+        const textVal = typeof opt === 'object' ? (opt.prompt || '') : (opt || '');
         return `
                             <div style="display: flex; gap: 10px; margin-bottom: 8px; align-items: center;">
                                 <input type="radio" name="correct-${question.id}" value="${optIdx}" ${question.correctAnswer === optIdx ? 'checked' : ''} onchange="updateQuestion(${topicId}, ${quizId}, ${question.id}, 'correctAnswer', ${optIdx})" style="width: auto; cursor: pointer;">
-                                <input type="text" class="form-control" placeholder="${question.type === 'true-false' ? opt : 'Option ' + (optIdx + 1)}" value="${opt}" ${question.type === 'true-false' ? 'readonly' : ''} onchange="updateQuestionOption(${topicId}, ${quizId}, ${question.id}, ${optIdx}, this.value)" style="${question.type === 'true-false' ? 'background: #f5f5f5; cursor: not-allowed;' : ''}">
+                                <input type="text" class="form-control" placeholder="${qType === 'true-false' ? textVal : 'Option ' + (optIdx + 1)}" value="${String(textVal).replace(/"/g, '&quot;')}" ${qType === 'true-false' ? 'readonly' : ''} onchange="updateQuestionOption(${topicId}, ${quizId}, ${question.id}, ${optIdx}, this.value)" style="${qType === 'true-false' ? 'background: #f5f5f5; cursor: not-allowed;' : ''}">
                             </div>
                         `;
     }).join('')}
                 </div>
-            ` : ''}
+            ` : qType === 'matching' ? `
+                <div class="form-group">
+                    <label>Matching Pairs (Prompt → Correct Match)</label>
+                    ${matchingPairs.map((pair, pIdx) => `
+                        <div class="row g-2 mb-1">
+                            <div class="col-6"><input type="text" class="form-control form-control-sm" placeholder="Prompt ${pIdx + 1}" value="${(pair.prompt || pair.left || '').replace(/"/g, '&quot;')}" onchange="updateMatchingPair(${topicId}, ${quizId}, ${question.id}, ${pIdx}, 'prompt', this.value)"></div>
+                            <div class="col-6"><input type="text" class="form-control form-control-sm" placeholder="Match ${pIdx + 1}" value="${(pair.match || pair.right || '').replace(/"/g, '&quot;')}" onchange="updateMatchingPair(${topicId}, ${quizId}, ${question.id}, ${pIdx}, 'match', this.value)"></div>
+                        </div>
+                    `).join('')}
+                </div>
+            ` : qType === 'short-answer' ? `
+                <div class="form-group">
+                    <label>Expected Exact / Keyword Answer</label>
+                    <input type="text" class="form-control form-control-sm" placeholder="e.g. Kubernetes" value="${(question.correctAnswerText || '').replace(/"/g, '&quot;')}" onchange="updateQuestion(${topicId}, ${quizId}, ${question.id}, 'correctAnswerText', this.value)">
+                </div>
+            ` : `
+                <div class="small text-muted mb-2">Open-ended essay prompt reviewed with rubric / instructor grading.</div>
+            `}
+            <div class="form-group mb-0">
+                <label class="small">Feedback / Explanation (shown after grading)</label>
+                <input type="text" class="form-control form-control-sm" placeholder="Optional explanation..." value="${(question.explanation || '').replace(/"/g, '&quot;')}" onchange="updateQuestion(${topicId}, ${quizId}, ${question.id}, 'explanation', this.value)">
+            </div>
         </div>
     `;
 }
@@ -1267,8 +1659,12 @@ function updateQuestionType(topicId, quizId, questionId, type) {
         if (type === 'true-false') {
             question.options = ['True', 'False'];
             question.correctAnswer = 0;
+        } else if (type === 'matching') {
+            question.options = [{ prompt: '', match: '' }, { prompt: '', match: '' }, { prompt: '', match: '' }];
+        } else if (type === 'short-answer' || type === 'essay') {
+            question.options = [];
         } else if (type === 'multiple-choice') {
-            if (!question.options || question.options.length < 4) {
+            if (!question.options || question.options.length < 4 || typeof question.options[0] === 'object') {
                 question.options = ['', '', '', ''];
             }
             if (question.correctAnswer >= question.options.length) {
@@ -1364,6 +1760,54 @@ function removeAssignmentFile(topicId, itemId, fileIndex) {
     assignment.attachments.splice(fileIndex, 1);
     assignment.expanded = true;
     renderTopicContent(topicId);
+}
+
+function handleLessonAttachments(topicId, itemId, files) {
+    const topic = topics.find(t => t.id === topicId);
+    if (!topic) return;
+    const lesson = topic.lessons.find(l => l.id === itemId);
+    if (!lesson || !files || files.length === 0) return;
+    if (!Array.isArray(lesson.attachments)) lesson.attachments = [];
+
+    Array.from(files).forEach(file => {
+        if (file.size > 25 * 1024 * 1024) {
+            alert(`${file.name} exceeds the 25MB attachment limit.`);
+            return;
+        }
+        lesson.attachments.push({ id: null, name: file.name, size: file.size, file: file });
+    });
+
+    lesson.expanded = true;
+    renderTopicContent(topicId);
+}
+
+function removeLessonAttachment(topicId, itemId, fileIndex) {
+    const topic = topics.find(t => t.id === topicId);
+    if (!topic) return;
+    const lesson = topic.lessons.find(l => l.id === itemId);
+    if (!lesson || !Array.isArray(lesson.attachments)) return;
+    lesson.attachments.splice(fileIndex, 1);
+    lesson.expanded = true;
+    renderTopicContent(topicId);
+}
+
+async function loadQuestionBanksIntoQuiz(topicId, quizId, targetDivId) {
+    const box = document.getElementById(targetDivId);
+    if (!box || !window.courseBuilderRoutes?.questionBanksList) return;
+    box.innerHTML = '<div style="font-size:12px;color:#013BA6;">Loading question banks...</div>';
+    try {
+        const res = await fetch(window.courseBuilderRoutes.questionBanksList, { headers: { 'Accept': 'application/json' } });
+        const data = await res.json();
+        const banks = Array.isArray(data.banks) ? data.banks : [];
+        if (banks.length === 0) {
+            box.innerHTML = '<div style="font-size:12px;color:#64748b;">No question banks found yet.</div>';
+            return;
+        }
+        const opts = banks.map(b => `<option value="${b.id}">${b.title} (${b.items_count || 0} Qs)</option>`).join('');
+        box.innerHTML = `<select class="form-control form-control-sm" onchange="updateContentItem(${topicId}, ${quizId}, 'quiz', 'questionBankId', this.value); renderTopicContent(${topicId});"><option value="">-- Select Question Bank --</option>${opts}</select>`;
+    } catch (e) {
+        box.innerHTML = '<div style="font-size:12px;color:#dc2626;">Could not load question banks.</div>';
+    }
 }
 
 function initialiseTopicItemsFromChildren(topic) {
@@ -1568,24 +2012,24 @@ async function loadMoodleCoursesForLesson(topicId, itemId) {
     const picker = document.getElementById(`moodle-picker-${itemId}`);
     if (!picker || !window.courseBuilderRoutes?.moodleCourses) return;
 
-    picker.innerHTML = '<div style="font-size:12px;color:#013BA6;"><i class="fa-solid fa-spinner fa-spin"></i> Loading OUT Moodle courses...</div>';
+    picker.innerHTML = '<div style="font-size:12px;color:#013BA6;"><i class="fa-solid fa-spinner fa-spin"></i> Loading Interactive Library...</div>';
     try {
         const res = await fetch(window.courseBuilderRoutes.moodleCourses, { headers: { 'Accept': 'application/json' } });
         const data = await res.json();
         if (!data.success || !Array.isArray(data.courses) || data.courses.length === 0) {
-            picker.innerHTML = `<div style="font-size:12px;color:#b45309;">${data.message || 'No Moodle courses returned. You can enter Course ID / Activity ID manually below.'}</div>`;
+            picker.innerHTML = `<div style="font-size:12px;color:#b45309;">${data.message || 'No interactive containers returned. You can enter Module Container / Activity ID manually below.'}</div>`;
             return;
         }
         const options = data.courses.map(c => `<option value="${c.id}">${c.fullname} (${c.shortname})</option>`).join('');
         picker.innerHTML = `
             <select class="form-control form-control-sm" onchange="loadMoodleActivitiesForLesson(${topicId}, ${itemId}, this.value)">
-                <option value="">-- Select OUT Moodle Course --</option>
+                <option value="">-- Select Curriculum Container --</option>
                 ${options}
             </select>
             <div id="moodle-activities-${itemId}" style="margin-top:8px;"></div>
         `;
     } catch (e) {
-        picker.innerHTML = '<div style="font-size:12px;color:#dc2626;">Failed to query OUT Moodle bridge.</div>';
+        picker.innerHTML = '<div style="font-size:12px;color:#dc2626;">Failed to load interactive library.</div>';
     }
 }
 
@@ -1596,13 +2040,13 @@ async function loadMoodleActivitiesForLesson(topicId, itemId, moodleCourseId) {
     const container = document.getElementById(`moodle-activities-${itemId}`);
     if (!container || !window.courseBuilderRoutes?.moodleContentsBase) return;
 
-    container.innerHTML = '<div style="font-size:12px;color:#013BA6;"><i class="fa-solid fa-spinner fa-spin"></i> Fetching OER/SCORM/H5P modules...</div>';
+    container.innerHTML = '<div style="font-size:12px;color:#013BA6;"><i class="fa-solid fa-spinner fa-spin"></i> Fetching H5P/SCORM/Interactive activities...</div>';
     try {
         const res = await fetch(`${window.courseBuilderRoutes.moodleContentsBase}/${moodleCourseId}/contents`, { headers: { 'Accept': 'application/json' } });
         const data = await res.json();
         const activities = Array.isArray(data.activities) ? data.activities : [];
         if (activities.length === 0) {
-            container.innerHTML = '<div style="font-size:12px;color:#64748b;">No modules found in selected Moodle course. Course launch ID is linked.</div>';
+            container.innerHTML = '<div style="font-size:12px;color:#64748b;">No sub-modules found. Container launch ID is linked.</div>';
             return;
         }
         window._moodleActivityCache = window._moodleActivityCache || {};
@@ -1611,12 +2055,12 @@ async function loadMoodleActivitiesForLesson(topicId, itemId, moodleCourseId) {
         const opts = activities.map(a => `<option value="${a.cmid}">[${a.modname.toUpperCase()}] ${a.section}: ${a.name}</option>`).join('');
         container.innerHTML = `
             <select class="form-control form-control-sm" onchange="selectMoodleActivityForLesson(${topicId}, ${itemId}, ${moodleCourseId}, this.value)">
-                <option value="">-- Optional: Select Specific OER Activity / Lab --</option>
+                <option value="">-- Optional: Select Specific Interactive Activity / Lab --</option>
                 ${opts}
             </select>
         `;
     } catch (e) {
-        container.innerHTML = '<div style="font-size:12px;color:#dc2626;">Could not load Moodle activities.</div>';
+        container.innerHTML = '<div style="font-size:12px;color:#dc2626;">Could not load interactive activities.</div>';
     }
 }
 
@@ -1649,4 +2093,257 @@ async function retranscodeBuilderLesson(lessonId) {
     } catch (e) {
         if (statusEl) statusEl.textContent = 'error';
     }
+}
+
+function updateMatchingPair(topicId, quizId, questionId, pairIdx, side, value) {
+    const topic = topics.find(t => t.id === topicId);
+    const quiz = topic?.quizzes?.find(q => q.id === quizId);
+    const question = quiz?.questions?.find(q => q.id === questionId);
+    if (!question) return;
+    if (!Array.isArray(question.options)) question.options = [];
+    if (!question.options[pairIdx] || typeof question.options[pairIdx] !== 'object') {
+        question.options[pairIdx] = { prompt: '', match: '' };
+    }
+    question.options[pairIdx][side] = value;
+}
+
+function addRubricRow(topicId, assignmentId) {
+    const topic = topics.find(t => t.id === topicId);
+    const item = topic?.assignments?.find(a => a.id === assignmentId);
+    if (!item) return;
+    if (!Array.isArray(item.rubric)) item.rubric = [];
+    item.rubric.push({ criterion: '', points: 25, description: '' });
+    item.expanded = true;
+    renderTopicContent(topicId);
+}
+
+function updateRubricRow(topicId, assignmentId, rowIdx, field, value) {
+    const topic = topics.find(t => t.id === topicId);
+    const item = topic?.assignments?.find(a => a.id === assignmentId);
+    if (!item || !Array.isArray(item.rubric) || !item.rubric[rowIdx]) return;
+    item.rubric[rowIdx][field] = field === 'points' ? (parseInt(value, 10) || 0) : value;
+}
+
+function removeRubricRow(topicId, assignmentId, rowIdx) {
+    const topic = topics.find(t => t.id === topicId);
+    const item = topic?.assignments?.find(a => a.id === assignmentId);
+    if (!item || !Array.isArray(item.rubric)) return;
+    item.rubric.splice(rowIdx, 1);
+    item.expanded = true;
+    renderTopicContent(topicId);
+}
+
+function openRichLessonModal(topicId, itemId) {
+    const topic = topics.find(t => t.id === topicId);
+    const item = topic?.lessons?.find(l => l.id === itemId);
+    if (!item) return;
+    document.getElementById('richLessonTopicId').value = topicId;
+    document.getElementById('richLessonItemId').value = itemId;
+    document.getElementById('richLessonTitleInput').value = item.title || '';
+    document.getElementById('richLessonHtmlEditor').innerHTML = item.contentText || item.description || '<p>Author your lesson notes, HTML tables, media, or code examples here...</p>';
+    openBuilderModal('richLessonModal');
+}
+
+async function draftRichLessonWithAi() {
+    const title = document.getElementById('richLessonTitleInput')?.value.trim() || 'Lesson Content';
+    const editor = document.getElementById('richLessonHtmlEditor');
+    if (!editor || !window.courseBuilderRoutes?.aiStudio) return;
+    const prev = editor.innerHTML;
+    editor.innerHTML = '<div class="text-muted small"><i class="fa-solid fa-spinner fa-spin me-1"></i>Drafting rich lesson content with Wolinet AI...</div>';
+    try {
+        const res = await fetch(window.courseBuilderRoutes.aiStudio, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': window.courseBuilderRoutes.csrf },
+            body: JSON.stringify({ mode: 'lesson_text', prompt: title, course_title: document.getElementById('course-title')?.value || '' })
+        });
+        const data = await res.json();
+        if (data.success && data.data?.content_text) {
+            editor.innerHTML = data.data.content_text;
+        } else {
+            editor.innerHTML = prev;
+        }
+    } catch (e) {
+        editor.innerHTML = prev;
+    }
+}
+
+function saveRichLessonModal() {
+    const topicId = parseFloat(document.getElementById('richLessonTopicId').value);
+    const itemId = parseFloat(document.getElementById('richLessonItemId').value);
+    const topic = topics.find(t => t.id === topicId);
+    const item = topic?.lessons?.find(l => l.id === itemId);
+    if (!item) return;
+    item.title = document.getElementById('richLessonTitleInput').value.trim() || item.title;
+    item.contentText = document.getElementById('richLessonHtmlEditor').innerHTML;
+    if (!item.videoType || item.videoType === 'url') {
+        item.videoType = 'rich_page';
+        item.lessonType = 'rich_page';
+    }
+    renderTopicContent(topicId);
+    closeBuilderModal('richLessonModal');
+}
+
+function openInteractiveActivityModal(topicId, itemId) {
+    const topic = topics.find(t => t.id === topicId);
+    const item = topic?.lessons?.find(l => l.id === itemId);
+    if (!item) return;
+    document.getElementById('interTopicId').value = topicId;
+    document.getElementById('interItemId').value = itemId;
+    document.getElementById('interTitleInput').value = item.title || '';
+    const cfg = item.interactiveConfig || {};
+    const fmt = cfg.activity_type || (['forum', 'table', 'board', 'checklist'].includes(item.lessonType) ? item.lessonType : 'flashcards');
+    document.getElementById('interActivityType').value = fmt;
+    window._activeInteractiveConfig = JSON.parse(JSON.stringify(cfg));
+    renderInteractiveBuilderFields();
+    openBuilderModal('interactiveActivityModal');
+}
+
+function renderInteractiveBuilderFields() {
+    const fmt = document.getElementById('interActivityType')?.value || 'flashcards';
+    const box = document.getElementById('interBuilderFields');
+    const cfg = window._activeInteractiveConfig || {};
+    if (!box) return;
+
+    if (fmt === 'flashcards' || fmt === 'drag_drop') {
+        const cards = Array.isArray(cfg.cards) && cfg.cards.length ? cfg.cards : [{ front: 'Term / Concept', back: 'Definition / Answer' }];
+        window._activeInteractiveConfig = Object.assign({}, cfg, { activity_type: fmt, cards });
+        box.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="small font-weight-bold">${fmt === 'flashcards' ? 'Flashcard Pairs (Front → Back)' : 'Drag &amp; Drop Pairs (Item → Target Zone)'}</span>
+                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="window._activeInteractiveConfig.cards.push({front:'',back:''});renderInteractiveBuilderFields();">+ Add Card</button>
+            </div>
+            ${cards.map((c, idx) => `
+                <div class="row g-2 mb-1">
+                    <div class="col-5"><input type="text" class="form-control form-control-sm" value="${(c.front || '').replace(/"/g, '&quot;')}" onchange="window._activeInteractiveConfig.cards[${idx}].front=this.value" placeholder="Front / Prompt"></div>
+                    <div class="col-6"><input type="text" class="form-control form-control-sm" value="${(c.back || '').replace(/"/g, '&quot;')}" onchange="window._activeInteractiveConfig.cards[${idx}].back=this.value" placeholder="Back / Match"></div>
+                    <div class="col-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" onclick="window._activeInteractiveConfig.cards.splice(${idx},1);renderInteractiveBuilderFields();">&times;</button></div>
+                </div>
+            `).join('')}
+        `;
+    } else if (fmt === 'checklist') {
+        const items = Array.isArray(cfg.items) && cfg.items.length ? cfg.items : ['Read overview notes', 'Complete practical exercise'];
+        window._activeInteractiveConfig = Object.assign({}, cfg, { activity_type: fmt, items });
+        box.innerHTML = `
+            <label class="small font-weight-bold mb-1">Checklist Tasks (one per line)</label>
+            <textarea id="interChecklistLines" class="form-control form-control-sm" rows="5" onchange="window._activeInteractiveConfig.items=this.value.split('\\n').map(s=>s.trim()).filter(Boolean)">${items.join('\n')}</textarea>
+        `;
+    } else if (fmt === 'table') {
+        const cols = Array.isArray(cfg.columns) && cfg.columns.length ? cfg.columns : ['Criterion', 'Observation', 'Status'];
+        const rows = Array.isArray(cfg.rows) && cfg.rows.length ? cfg.rows : [['Sample Row', 'Initial data', 'Verified']];
+        window._activeInteractiveConfig = Object.assign({}, cfg, { activity_type: fmt, columns: cols, rows });
+        box.innerHTML = `
+            <div class="mb-2">
+                <label class="small font-weight-bold mb-1">Columns (comma-separated)</label>
+                <input type="text" class="form-control form-control-sm" value="${cols.join(', ')}" onchange="window._activeInteractiveConfig.columns=this.value.split(',').map(s=>s.trim()).filter(Boolean)">
+            </div>
+            <div>
+                <label class="small font-weight-bold mb-1">Starter Rows (comma-separated per line)</label>
+                <textarea class="form-control form-control-sm" rows="4" onchange="window._activeInteractiveConfig.rows=this.value.split('\\n').filter(Boolean).map(r=>r.split(',').map(c=>c.trim()))">${rows.map(r => r.join(', ')).join('\n')}</textarea>
+            </div>
+        `;
+    } else {
+        const promptVal = cfg.prompt || cfg.description || '';
+        window._activeInteractiveConfig = Object.assign({}, cfg, { activity_type: fmt, prompt: promptVal });
+        box.innerHTML = `
+            <label class="small font-weight-bold mb-1">Scenario / Checkpoint / Discussion Prompt</label>
+            <textarea class="form-control form-control-sm" rows="4" onchange="window._activeInteractiveConfig.prompt=this.value" placeholder="Describe the interactive prompt, checkpoints, or board instructions...">${promptVal}</textarea>
+        `;
+    }
+}
+
+function saveInteractiveActivityModal() {
+    const topicId = parseFloat(document.getElementById('interTopicId').value);
+    const itemId = parseFloat(document.getElementById('interItemId').value);
+    const topic = topics.find(t => t.id === topicId);
+    const item = topic?.lessons?.find(l => l.id === itemId);
+    if (!item) return;
+    const fmt = document.getElementById('interActivityType').value;
+    item.title = document.getElementById('interTitleInput').value.trim() || item.title;
+    item.interactiveConfig = Object.assign({}, window._activeInteractiveConfig || {}, { activity_type: fmt });
+    if (['forum', 'table', 'board', 'checklist'].includes(fmt)) {
+        item.lessonType = fmt;
+        item.videoType = fmt;
+    } else {
+        item.lessonType = 'interactive';
+        item.videoType = 'interactive';
+    }
+    renderTopicContent(topicId);
+    closeBuilderModal('interactiveActivityModal');
+}
+
+function openRulesModal(scope, topicId, itemId = null, itemType = null) {
+    document.getElementById('ruleTargetScope').value = scope;
+    document.getElementById('ruleTopicId').value = topicId;
+    document.getElementById('ruleItemId').value = itemId || '';
+    document.getElementById('ruleItemType').value = itemType || '';
+
+    const topic = topics.find(t => t.id === topicId);
+    if (!topic) return;
+
+    const compSelect = document.getElementById('ruleCompletionSelect');
+    const condBlock = document.getElementById('ruleConditionalBlock');
+    const xpInput = document.getElementById('ruleXpPoints');
+
+    if (scope === 'topic') {
+        condBlock.style.display = 'block';
+        compSelect.innerHTML = `
+            <option value="all_items" ${topic.completionRule === 'all_items' ? 'selected' : ''}>Require all activities in module</option>
+            <option value="any_item" ${topic.completionRule === 'any_item' ? 'selected' : ''}>Complete any activity in module</option>
+            <option value="manual" ${topic.completionRule === 'manual' ? 'selected' : ''}>Manual instructor sign-off</option>
+        `;
+        document.getElementById('ruleUnlockType').value = topic.unlockRule?.type || '';
+        document.getElementById('ruleUnlockMinScore').value = topic.unlockRule?.min_score ?? 70;
+        xpInput.value = topic.xpPoints ?? 20;
+    } else {
+        condBlock.style.display = 'none';
+        const item = itemType === 'quiz'
+            ? topic.quizzes?.find(q => q.id === itemId)
+            : itemType === 'assignment'
+                ? topic.assignments?.find(a => a.id === itemId)
+                : topic.lessons?.find(l => l.id === itemId);
+        if (!item) return;
+        const curr = item.completionRule || (itemType === 'quiz' ? 'pass_grade' : itemType === 'assignment' ? 'submit' : 'manual');
+        compSelect.innerHTML = `
+            <option value="manual" ${curr === 'manual' ? 'selected' : ''}>Student manual checkbox</option>
+            <option value="view" ${curr === 'view' ? 'selected' : ''}>Automatic on view / watch</option>
+            <option value="pass_grade" ${curr === 'pass_grade' ? 'selected' : ''}>Minimum quiz pass score required</option>
+            <option value="min_score" ${curr === 'min_score' ? 'selected' : ''}>Minimum activity score required</option>
+            <option value="submit" ${curr === 'submit' ? 'selected' : ''}>Submission required</option>
+        `;
+        xpInput.value = item.xpPoints ?? 10;
+    }
+    openBuilderModal('rulesCompletionModal');
+}
+
+function saveRulesCompletionModal() {
+    const scope = document.getElementById('ruleTargetScope').value;
+    const topicId = parseFloat(document.getElementById('ruleTopicId').value);
+    const topic = topics.find(t => t.id === topicId);
+    if (!topic) return;
+
+    const compRule = document.getElementById('ruleCompletionSelect').value;
+    const xpVal = parseInt(document.getElementById('ruleXpPoints').value || '0', 10) || 0;
+
+    if (scope === 'topic') {
+        topic.completionRule = compRule;
+        topic.xpPoints = xpVal;
+        const unlockType = document.getElementById('ruleUnlockType').value;
+        const minScore = parseInt(document.getElementById('ruleUnlockMinScore').value || '70', 10) || 0;
+        topic.unlockRule = unlockType ? { type: unlockType, min_score: minScore } : null;
+        renderTopics();
+    } else {
+        const itemId = parseFloat(document.getElementById('ruleItemId').value);
+        const itemType = document.getElementById('ruleItemType').value;
+        const item = itemType === 'quiz'
+            ? topic.quizzes?.find(q => q.id === itemId)
+            : itemType === 'assignment'
+                ? topic.assignments?.find(a => a.id === itemId)
+                : topic.lessons?.find(l => l.id === itemId);
+        if (item) {
+            item.completionRule = compRule;
+            item.xpPoints = xpVal;
+            renderTopicContent(topicId);
+        }
+    }
+    closeBuilderModal('rulesCompletionModal');
 }

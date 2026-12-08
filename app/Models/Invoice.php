@@ -21,8 +21,6 @@ class Invoice extends Model
 
     protected $fillable = [
         'invoice_number',
-        'control_number',
-        'control_number_generated_at',
         'applicant_id',
         'user_id',
         'enrollment_id',
@@ -49,7 +47,6 @@ class Invoice extends Model
         'net_amount' => 'decimal:2',
         'paid_amount' => 'decimal:2',
         'balance' => 'decimal:2',
-        'control_number_generated_at' => 'datetime',
         'due_date' => 'date',
         'issued_at' => 'datetime',
         'paid_at' => 'datetime',
@@ -63,7 +60,6 @@ class Invoice extends Model
         return LogOptions::defaults()
             ->logOnly([
                 'invoice_number',
-                'control_number',
                 'net_amount',
                 'paid_amount',
                 'balance',

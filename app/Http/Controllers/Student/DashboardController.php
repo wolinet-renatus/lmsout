@@ -80,7 +80,6 @@ class DashboardController extends Controller
             ->when($dateWindow, fn ($q) => $q->whereBetween('created_at', $dateWindow))
             ->when($search !== '', fn ($q) => $q->where(function ($sub) use ($search): void {
                 $sub->where('invoice_number', 'like', "%{$search}%")
-                    ->orWhere('control_number', 'like', "%{$search}%")
                     ->orWhereHas('course', fn ($c) => $c->where('title', 'like', "%{$search}%"));
             }))
             ->latest()
@@ -178,7 +177,6 @@ class DashboardController extends Controller
             ->map(fn (Invoice $inv): array => [
                 'id' => $inv->id,
                 'invoice_number' => $inv->invoice_number,
-                'control_number' => $inv->control_number ?: '-',
                 'course_title' => Str::limit($inv->course?->title ?? 'Course Fee', 28),
                 'balance_formatted' => currency_format($inv->balance),
                 'payment_status' => $inv->payment_status,

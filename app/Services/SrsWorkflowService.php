@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
 /**
  * SRS Workflow Service
  *
- * Orchestrates GePG-style control number generation, SCMS fee/discount calculations,
+ * Orchestrates institutional invoice issuance, SCMS fee/discount calculations,
  * installment schedule allocation, invoice-to-payment reconciliation, attendance
  * percentage recalculation, and QR/serial certificate issuance.
  *
@@ -33,47 +33,6 @@ class SrsWorkflowService
      */
     public function __construct(private RevenueShareService $revenueShare)
     {
-    }
-
-    /**
-     * Generate a unique OUT/GePG-style 12-digit control number starting with 99104.
-     */
-    public function generateControlNumber(): string
-    {
-        do {
-            $candidate = '99104' . str_pad((string) random_int(1000000, 9999999), 7, '0', STR_PAD_LEFT);
-        } while (Invoice::withoutGlobalScope('branch')->where('control_number', $candidate)->exists());
-
-        return $candidate;
-    }
-
-    /**
-     * Ensure the given invoice has an assigned control number.
-     */
-    public function ensureControlNumber(Invoice $invoice): Invoice
-    {
-        if (! empty($invoice->control_number)) {
-            return $invoice;
-        }
-
-        $invoice->update([
-            'control_number' => $this->generateControlNumber(),
-            'control_number_generated_at' => now(),
-        ]);
-
-        $fresh = $invoice->fresh();
-        $recipient = $fresh->user ?? $fresh->enrollment?->user;
-        if ($recipient && Route::has('student.campus.invoices.index')) {
-            app(PortalNotificationService::class)->notifyUser(
-                $recipient,
-                'Control Number Issued',
-                "Control number {$fresh->control_number} is now ready for invoice {$fresh->invoice_number}.",
-                'info',
-                route('student.campus.invoices.index')
-            );
-        }
-
-        return $fresh;
     }
 
     /**
@@ -207,7 +166,7 @@ class SrsWorkflowService
                 'enrollment_id' => $data['enrollment_id'] ?? $invoice->enrollment_id,
                 'invoice_id' => $invoice->id,
                 'applicant_id' => $data['applicant_id'] ?? $invoice->applicant_id,
-                'payment_method' => $data['payment_method'] ?? 'control_number',
+                'payment_method' => $data['payment_method'] ?? 'bank_transfer',
                 'installment_type' => $data['installment_type'] ?? $invoice->installment_plan ?? 'full',
                 'amount' => $amount,
                 'subtotal' => $amount,
@@ -275,18 +234,12 @@ class SrsWorkflowService
     }
 
     /**
-     * Ensure any completed or enrollment-linked payment has a real DB Invoice + GePG control number.
+     * Ensure any completed or enrollment-linked payment has a real DB Invoice.
      */
     public function ensureInvoiceForPayment(Payment $payment, bool $syncCompleted = true): ?Invoice
     {
         if ($payment->invoice_id) {
             $existing = Invoice::withoutGlobalScope('branch')->find($payment->invoice_id);
-            if ($existing && empty($existing->control_number) && $existing->payment_status !== 'paid') {
-                $existing->forceFill([
-                    'control_number' => $this->generateControlNumber(),
-                    'control_number_generated_at' => now(),
-                ])->saveQuietly();
-            }
 
             if ($existing && $syncCompleted && $payment->status === Payment::STATUS_COMPLETED) {
                 $this->syncInvoiceFromCompletedPayment($payment);
@@ -354,10 +307,6 @@ class SrsWorkflowService
 
             if ($candidate) {
                 $updates = [];
-                if (empty($candidate->control_number)) {
-                    $updates['control_number'] = $this->generateControlNumber();
-                    $updates['control_number_generated_at'] = now();
-                }
                 if (! $candidate->enrollment_id && $enrollment) {
                     $updates['enrollment_id'] = $enrollment->id;
                 }
@@ -380,8 +329,6 @@ class SrsWorkflowService
 
                 $invoice = Invoice::create([
                     'invoice_number' => $this->nextInvoiceNumber(),
-                    'control_number' => $this->generateControlNumber(),
-                    'control_number_generated_at' => now(),
                     'user_id' => $payment->user_id,
                     'enrollment_id' => $enrollment?->id,
                     'course_id' => $courseId,

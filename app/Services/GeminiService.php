@@ -3,152 +3,144 @@
 namespace App\Services;
 
 use App\Services\SettingsRepository;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Gemini service — encapsulates domain business logic and transactional operations.
+ * Backward-compatible AI service facade delegating all requests to WolinetAiService.
  *
- * @author Renatus Bernardo
+ * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
+ * @author    Renatus Bernardo
+ * @license   Wolinet Licence
  */
 class GeminiService
 {
-    protected $apiKey;
-    protected $model;
-    protected $baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models/';
-
     protected $settings;
+    protected WolinetAiService $wolinetAi;
 
     /**
      * Initialize dependencies for this class.
      */
-    public function __construct(SettingsRepository $settings)
+    public function __construct(SettingsRepository $settings, ?WolinetAiService $wolinetAi = null)
     {
         $this->settings = $settings;
-        $config = $settings->get('ai.config', []);
-        $this->apiKey = $config['gemini_api_key'] ?? null;
-        $this->model = $config['gemini_model'] ?? 'gemini-2.5-flash';
+        $this->wolinetAi = $wolinetAi ?? app(WolinetAiService::class);
     }
 
     /**
-     * Generate content using Gemini API
-     *
-     * @param string $prompt
-     * @param array $history
-     * @return string|null
+     * Generate chat/text content using Wolinet AI.
      */
-    public function generateContent(string $prompt, array $history = [])
+    public function generateContent(string $prompt, iterable $history = [])
     {
-        if (empty($this->apiKey)) {
-            Log::error('Gemini API key is not configured.');
+        if (! $this->wolinetAi->isConfigured()) {
+            Log::warning('Wolinet AI API key is not configured.');
             return 'AI configuration is missing. Please contact the administrator.';
         }
 
-        $url = $this->baseUrl . $this->model . ':generateContent?key=' . $this->apiKey;
+        $result = $this->wolinetAi->generateText(
+            $prompt,
+            $history,
+            'You are the LMS OUT Academic AI Assistant for The Open University of Tanzania (OUT). Be accurate, helpful, and encouraging.'
+        );
 
-        $contents = [];
-
-        // Format history for Gemini API
-        foreach ($history as $message) {
-            $contents[] = [
-                'role' => $message->is_ai ? 'model' : 'user',
-                'parts' => [
-                    ['text' => $message->message]
-                ]
-            ];
+        if ($result['ok'] ?? false) {
+            return (string) $result['content'];
         }
 
-        // Add current prompt
-        $contents[] = [
-            'role' => 'user',
-            'parts' => [
-                ['text' => $prompt]
-            ]
-        ];
-
-        try {
-            $response = Http::withHeaders([
-                'Content-Type' => 'application/json',
-            ])->post($url, [
-                        'contents' => $contents,
-                        'generationConfig' => [
-                            'temperature' => 0.7,
-                            'topK' => 40,
-                            'topP' => 0.95,
-                            'maxOutputTokens' => 1024,
-                        ]
-                    ]);
-
-            if ($response->successful()) {
-                $data = $response->json();
-                return $data['candidates'][0]['content']['parts'][0]['text'] ?? 'No response generated.';
-            }
-
-            Log::error('Gemini API Error: ' . $response->body());
-            return 'Sorry, I encountered an error providing a response. Please try again later.';
-
-        } catch (\Exception $e) {
-            Log::error('Gemini Service Exception: ' . $e->getMessage());
-            return 'An error occurred while connecting to the AI service.';
-        }
+        return 'I am currently unable to reach Wolinet AI. Please try again later.';
     }
 
     /**
-     * Request structured JSON from Gemini API, falling back to a deterministic draft when unconfigured or offline.
+     * Request structured JSON from Wolinet AI, falling back to a deterministic draft when unconfigured or offline.
      */
     public function generateJson(string $prompt, callable $fallbackBuilder, int $maxOutputTokens = 4096): array
     {
-        if (empty($this->apiKey)) {
-            return ['source' => 'template', 'data' => $fallbackBuilder()];
-        }
-
-        $url = $this->baseUrl . $this->model . ':generateContent?key=' . $this->apiKey;
-
-        try {
-            $response = Http::timeout(45)->withHeaders([
-                'Content-Type' => 'application/json',
-            ])->post($url, [
-                'contents' => [[
-                    'role' => 'user',
-                    'parts' => [['text' => $prompt]],
-                ]],
-                'generationConfig' => [
-                    'temperature' => 0.5,
-                    'maxOutputTokens' => $maxOutputTokens,
-                    'responseMimeType' => 'application/json',
-                ],
-            ]);
-
-            if ($response->successful()) {
-                $raw = $response->json()['candidates'][0]['content']['parts'][0]['text'] ?? '';
-                $cleaned = trim(preg_replace('/^```(?:json)?\s*|\s*```$/m', '', $raw));
-                $decoded = json_decode($cleaned, true);
-                if (is_array($decoded)) {
-                    return ['source' => 'gemini', 'data' => $decoded];
-                }
+        if ($this->wolinetAi->isConfigured()) {
+            $parsed = $this->wolinetAi->generateJson($prompt, $maxOutputTokens);
+            if (is_array($parsed)) {
+                return [
+                    'source' => WolinetAiService::PROVIDER_WOLINET,
+                    'data' => $parsed,
+                ];
             }
-            Log::warning('Gemini JSON generation fallback used: ' . $response->body());
-        } catch (\Exception $e) {
-            Log::warning('Gemini JSON generation exception: ' . $e->getMessage());
         }
 
         return ['source' => 'template', 'data' => $fallbackBuilder()];
     }
 
     /**
-     * AI Course Builder: one prompt drafts title, sales copy, outcomes, requirements, SEO tags, and full curriculum.
+     * Suggest 3 tailored, ready-to-run curriculum prompt pills from a course title & context.
      */
-    public function draftFullCourse(string $prompt, ?string $documentText = null): array
+    public function suggestCoursePrompts(string $title, array $context = []): array
+    {
+        $cleanTitle = trim($title);
+        if ($cleanTitle === '') {
+            return ['source' => 'template', 'suggestions' => []];
+        }
+
+        $category = trim((string) ($context['category'] ?? ''));
+        $difficulty = trim((string) ($context['difficulty'] ?? 'intermediate'));
+        $metaHint = trim(($category !== '' ? "Category: {$category}. " : '') . "Target level: {$difficulty}.");
+
+        $aiPrompt = "For the university/professional course titled \"{$cleanTitle}\" ({$metaHint}), return ONLY valid JSON: "
+            . "{ \"suggestions\": [ "
+            . "{ \"label\": \"4-Week Practical Bootcamp\", \"badge\": \"Bootcamp\", \"prompt\": string }, "
+            . "{ \"label\": \"Academic Semester + Labs\", \"badge\": \"Academic\", \"prompt\": string }, "
+            . "{ \"label\": \"Self-Paced Certification\", \"badge\": \"Certification\", \"prompt\": string } "
+            . "] }. Each prompt (45-85 words) must specify target learners, weekly modules, hands-on labs/tables, H5P interactive flashcards/drag-drop, auto-graded quizzes, and a rubric-graded capstone.";
+
+        $result = $this->generateJson($aiPrompt, function () use ($cleanTitle, $category, $difficulty) {
+            $domainNote = $category !== '' ? " in {$category}" : '';
+            return [
+                'suggestions' => [
+                    [
+                        'label' => '4-Week Practical Bootcamp',
+                        'badge' => 'Hands-On',
+                        'prompt' => "Build a complete 4-week {$difficulty} applied bootcamp on \"{$cleanTitle}\"{$domainNote} with 4 modules, concise rich-text lessons with comparison tables, interactive flashcard and drag-and-drop drills, weekly auto-graded quizzes, discussion prompts, and a rubric-graded capstone project.",
+                    ],
+                    [
+                        'label' => 'Academic Semester + Labs',
+                        'badge' => 'University',
+                        'prompt' => "Design a structured 6-module academic course for \"{$cleanTitle}\"{$domainNote} combining foundational theory, guided lab worksheets, collaborative data table exercises, progressive module unlock checkpoints (70% quiz threshold), peer discussion forums, and a comprehensive final assessment.",
+                    ],
+                    [
+                        'label' => 'Self-Paced Certification',
+                        'badge' => 'Career Track',
+                        'prompt' => "Create a self-paced certification track for \"{$cleanTitle}\"{$domainNote} at {$difficulty} level with outcome-focused modules, study checklists, interactive scenario activities, randomized multi-format mastery quizzes (MCQ, matching, short answer), downloadable templates, and final verification project.",
+                    ],
+                ],
+            ];
+        }, 1200);
+
+        $suggestions = $result['data']['suggestions'] ?? [];
+
+        return [
+            'source' => $result['source'],
+            'suggestions' => array_slice(is_array($suggestions) ? $suggestions : [], 0, 3),
+        ];
+    }
+
+    /**
+     * AI Course Builder: one prompt drafts complete course metadata, curriculum, rich lessons, H5P activities, quizzes, assignments, rules, and FAQs.
+     */
+    public function draftFullCourse(string $prompt, ?string $documentText = null, array $context = []): array
     {
         $topic = trim($prompt) ?: 'Modern Practical Mastery';
         $docSnippet = $documentText ? "\n\nReference document excerpt:\n" . mb_substr(trim($documentText), 0, 6000) : '';
+        $urlSnippet = ! empty($context['reference_excerpt'])
+            ? "\n\nReference URL notes:\n" . mb_substr(trim((string) $context['reference_excerpt']), 0, 4000)
+            : '';
 
-        $aiPrompt = "You are an expert curriculum architect. Based on the following request{$docSnippet}, return a JSON object with keys: "
-            . "title (string), subtitle (string), description (string, 2-3 paragraphs HTML-safe sales copy), "
-            . "outcomes (array of 5 strings), requirements (array of 3 strings), "
+        $aiPrompt = "You are an expert university curriculum architect. Based on the following request{$docSnippet}{$urlSnippet}, return ONLY a valid JSON object with keys: "
+            . "title (string), subtitle (string), description (string, 2-3 rich HTML paragraphs including a compact <table> summary of outcomes), "
+            . "difficulty (one of: beginner, intermediate, advanced), duration_label (string, e.g. '4 Weeks • Self-Paced'), "
+            . "outcomes (array of 5 learning objectives), requirements (array of 3 prerequisite strings), "
             . "seo_title (string), seo_description (string), seo_tags (comma-separated string), "
             . "marketing_copy (object with email and social strings), "
-            . "topics (array of 3-4 objects, each with title, description, lessons: array of objects with title, duration_minutes, is_preview (bool), content_text (string)). "
+            . "faqs (array of 4 objects with question and answer strings), "
+            . "topics (array of 3-4 module objects, each with title, description, xp_points (int), unlock_after_previous (bool), unlock_min_score (int), "
+            . "lessons: array of 2-3 objects with title, lesson_type ('rich_page'|'interactive'|'checklist'), duration_minutes (int), is_preview (bool), content_text (rich HTML including a clean <table> or checklist), interactive_config (object nullable, e.g. {\"activity_type\":\"flashcards\",\"cards\":[{\"front\":string,\"back\":string}]}), "
+            . "quizzes: array of 1 quiz object with title, description, passing_score (int 60-80), time_limit (int 15), questions: array of 3 objects with question, type ('multiple-choice'|'true-false'|'short-answer'), options (array of 2-4 strings), correct_answer (int 0-3), correct_answer_text (string nullable), explanation (string), "
+            . "assignments: array of 1 assignment object with title, description, instructions, max_score (int 100), rubric (array of {criterion, points, description})). "
             . "Request: {$topic}";
 
         return $this->generateJson($aiPrompt, function () use ($topic, $documentText) {
@@ -157,23 +149,33 @@ class GeminiService
             return [
                 'title' => $cleanTitle,
                 'subtitle' => "A structured, hands-on program on {$cleanTitle} from fundamentals to real-world execution.",
-                'description' => "<p>Master <strong>{$cleanTitle}</strong> with step-by-step lessons, guided practice, and measurable checkpoints.{$excerpt}</p><p>Designed for learners who want clear frameworks, practical templates, and immediate application.</p>",
+                'description' => "<p>Master <strong>{$cleanTitle}</strong> with step-by-step lessons, guided practice, assessments, and measurable checkpoints.{$excerpt}</p><p>Designed for learners who want clear academic frameworks, practical templates, and immediate application.</p>",
+                'difficulty' => 'intermediate',
+                'duration_label' => '4 Weeks • Self-Paced',
                 'outcomes' => [
                     "Explain core principles and architecture behind {$cleanTitle}",
                     'Apply structured workflows to solve real-world scenarios',
                     'Evaluate trade-offs, troubleshoot bottlenecks, and verify quality',
                     'Build and present a complete capstone deliverable',
+                    'Demonstrate mastery through module quizzes and graded assignments',
                 ],
                 'requirements' => [
                     'Basic computer literacy and willingness to practice',
+                    'Internet access for interactive modules and assessments',
                     'No prior advanced experience required; fundamentals are covered in Module 1',
                 ],
                 'seo_title' => "{$cleanTitle} — Complete Course & Practical Guide",
-                'seo_description' => "Learn {$cleanTitle} with structured modules, quizzes, and practical assignments.",
+                'seo_description' => "Learn {$cleanTitle} with structured modules, quizzes, assignments, and practical outcomes.",
                 'seo_tags' => strtolower(implode(', ', array_slice(preg_split('/\s+/', preg_replace('/[^a-zA-Z0-9\s]/', '', $cleanTitle)), 0, 6))) . ', online course, certification',
                 'marketing_copy' => [
-                    'email' => "Subject: New Course Open — {$cleanTitle}\n\nReady to master {$cleanTitle}? Enroll today for step-by-step modules, hands-on assignments, and verified progress.",
+                    'email' => "Subject: New Course Open — {$cleanTitle}\n\nReady to master {$cleanTitle}? Enroll today for step-by-step modules, hands-on assignments, quizzes, and verified progress.",
                     'social' => "Launch alert: {$cleanTitle} is now live with interactive lessons, quizzes, and practical projects. Start Module 1 free preview today!",
+                ],
+                'faqs' => [
+                    ['question' => "Who is {$cleanTitle} designed for?", 'answer' => 'Students and practitioners seeking structured mastery from fundamentals to applied project work.'],
+                    ['question' => 'Are quizzes and assignments included?', 'answer' => 'Yes. Each module includes knowledge-check quizzes and hands-on assignments with clear grading instructions.'],
+                    ['question' => 'Do I receive a certificate upon completion?', 'answer' => 'Yes, completing all modules and passing required assessments unlocks your verified LMS OUT certificate.'],
+                    ['question' => 'Can I study at my own pace?', 'answer' => 'Yes, all lessons and study materials remain accessible anytime across desktop and mobile devices.'],
                 ],
                 'topics' => [
                     [
@@ -183,6 +185,35 @@ class GeminiService
                             ['title' => "Welcome & Roadmap for {$cleanTitle}", 'duration_minutes' => 8, 'is_preview' => true, 'content_text' => '<p>Course overview, learning milestones, and how to get the most from each module.</p>'],
                             ['title' => 'Core Concepts & Key Terminology', 'duration_minutes' => 14, 'is_preview' => false, 'content_text' => '<p>Essential definitions and foundational patterns.</p>'],
                         ],
+                        'quizzes' => [
+                            [
+                                'title' => 'Module 1 Foundations Quiz',
+                                'description' => 'Verify your grasp of core definitions and principles.',
+                                'passing_score' => 70,
+                                'time_limit' => 15,
+                                'questions' => [
+                                    [
+                                        'question' => "What is the primary goal of Module 1 in {$cleanTitle}?",
+                                        'type' => 'multiple-choice',
+                                        'options' => ['Establish core foundations and terminology', 'Skip directly to final grading', 'Avoid structured practice', 'Ignore prerequisites'],
+                                        'correct_answer' => 0,
+                                    ],
+                                    [
+                                        'question' => 'Which study approach produces the strongest mastery outcomes?',
+                                        'type' => 'multiple-choice',
+                                        'options' => ['Combining lesson review with practical exercises', 'Memorizing headings without practice', 'Skipping module checkpoints', 'Studying without clear objectives'],
+                                        'correct_answer' => 0,
+                                    ],
+                                ],
+                            ],
+                        ],
+                        'assignments' => [
+                            [
+                                'title' => 'Module 1 Concept Reflection Brief',
+                                'description' => "Summarize 3 core principles of {$cleanTitle} and a real-world use case.",
+                                'instructions' => 'Submit a concise 300-word brief explaining how Module 1 principles apply to your target domain.',
+                            ],
+                        ],
                     ],
                     [
                         'title' => 'Module 2: Practical Implementation',
@@ -191,17 +222,42 @@ class GeminiService
                             ['title' => 'Guided Walkthrough & Setup', 'duration_minutes' => 18, 'is_preview' => false, 'content_text' => '<p>Hands-on implementation steps with checkpoints.</p>'],
                             ['title' => 'Common Pitfalls & Best Practices', 'duration_minutes' => 15, 'is_preview' => false, 'content_text' => '<p>How to avoid frequent mistakes and validate results.</p>'],
                         ],
+                        'quizzes' => [
+                            [
+                                'title' => 'Module 2 Applied Check',
+                                'description' => 'Assess workflow execution and troubleshooting steps.',
+                                'passing_score' => 70,
+                                'time_limit' => 15,
+                                'questions' => [
+                                    [
+                                        'question' => 'What should be validated before finalizing an implementation step?',
+                                        'type' => 'multiple-choice',
+                                        'options' => ['Baseline assumptions and expected outputs', 'Random guesses without testing', 'Deleting audit logs', 'Skipping peer review'],
+                                        'correct_answer' => 0,
+                                    ],
+                                ],
+                            ],
+                        ],
+                        'assignments' => [],
                     ],
                     [
                         'title' => 'Module 3: Mastery & Capstone Review',
-                        'description' => 'Apply everything in a realistic scenario.',
+                        'description' => 'Apply everything in a realistic capstone scenario.',
                         'lessons' => [
                             ['title' => 'Capstone Brief & Evaluation Rubric', 'duration_minutes' => 12, 'is_preview' => false, 'content_text' => '<p>Capstone instructions and grading criteria.</p>'],
+                        ],
+                        'quizzes' => [],
+                        'assignments' => [
+                            [
+                                'title' => "Final Capstone Project: {$cleanTitle}",
+                                'description' => "Deliver an end-to-end solution applying all techniques from {$cleanTitle}.",
+                                'instructions' => 'Upload your completed capstone report or project link along with verification notes.',
+                            ],
                         ],
                     ],
                 ],
             ];
-        });
+        }, 6000);
     }
 
     /**
@@ -220,6 +276,7 @@ class GeminiService
             'assignment_rubric' => 'Return JSON { "title": string, "description": string, "accepted_submission_types": ["file","text","url"], "max_points": 100, "rubric": [ { "criterion": string, "points": int, "description": string } ] }.',
             'faqs' => 'Return JSON { "faqs": [ { "question": string, "answer": string } ] } with 5 items.',
             'marketing_copy' => 'Return JSON { "titles": [string, string, string], "seo_title": string, "seo_description": string, "seo_tags": string, "email": string, "social": string }.',
+            'additional_bundle' => 'Return JSON { "tags": string, "seo_title": string, "seo_description": string, "seo_tags": string, "requirements": [string, string, string], "objectives": [string, string, string, string, string], "faqs": [ { "question": string, "answer": string } ] } tailored for LMS discovery and learners.',
             default => 'Return JSON { "text": string }.',
         };
 
@@ -320,6 +377,29 @@ class GeminiService
                     'seo_tags' => strtolower($topic) . ', online learning, practical course',
                     'email' => "Hi there,\n\nEnrollment is open for {$topic}. Inside you will find structured modules, downloadable templates, and feedback-driven assignments.\n\nSee you inside!",
                     'social' => "Level up your skills with {$topic} — hands-on lessons, interactive quizzes, and real-world projects. Enroll now!",
+                ],
+                'additional_bundle' => [
+                    'tags' => strtolower(implode(', ', array_slice(preg_split('/\s+/', preg_replace('/[^a-zA-Z0-9\s]/', '', $topic)), 0, 5))) . ', applied learning, certification',
+                    'seo_title' => "{$topic} | Structured Course, Labs & Certification",
+                    'seo_description' => "Master {$topic} through structured modules, interactive flashcards, auto-graded quizzes, and practical rubric-graded projects.",
+                    'seo_tags' => strtolower(implode(', ', array_slice(preg_split('/\s+/', preg_replace('/[^a-zA-Z0-9\s]/', '', $topic)), 0, 5))) . ', online course, labs, certificate',
+                    'requirements' => [
+                        'Foundational computer and internet literacy',
+                        'Willingness to complete practical labs and knowledge checks',
+                        'No prior specialist background required; Module 1 establishes core terminology',
+                    ],
+                    'objectives' => [
+                        "Explain core concepts and architecture of {$topic}",
+                        'Build structured workflows using real-world tools and templates',
+                        'Evaluate solutions using clear rubrics and verification checks',
+                        'Collaborate cleanly in class discussions and peer checkpoints',
+                        'Deliver a complete portfolio-ready capstone project',
+                    ],
+                    'faqs' => [
+                        ['question' => "Who should enroll in {$topic}?", 'answer' => 'Students, professionals, and practitioners looking for practical hands-on mastery.'],
+                        ['question' => 'What assessments are included?', 'answer' => 'Interactive drills, auto-graded module quizzes, and rubric-graded assignments.'],
+                        ['question' => 'Will I earn a verifiable certificate?', 'answer' => 'Yes. Completing all required modules and passing assessments unlocks an official verifiable certificate.'],
+                    ],
                 ],
                 default => ['text' => "Generated content for {$topic}."],
             };

@@ -171,7 +171,7 @@ class PaymentScheduleController extends Controller
                     "Reminder: Installment #{$schedule->installment_number} (Balance: " . number_format($schedule->remaining_amount, 2)
                     . ") for " . ($schedule->invoice?->course?->title ?? 'your course')
                     . " is due on " . optional($schedule->due_date)->format('Y-m-d')
-                    . ". Invoice: {$schedule->invoice?->invoice_number}, Control #: " . ($schedule->invoice?->control_number ?? 'Pending'),
+                    . ". Invoice: {$schedule->invoice?->invoice_number}",
                     fn ($m) => $m->to($email)->subject("Installment Reminder - {$schedule->invoice?->invoice_number}")
                 );
             } catch (\Throwable) {

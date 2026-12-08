@@ -46,12 +46,12 @@
 
             <div class="table-responsive">
                 <table class="table table-striped">
-                    <thead><tr><th>Student</th><th>Invoice / CN</th><th>Course</th><th>Installment</th><th>Due Date</th><th>Remaining</th><th>Reminders</th><th>Action</th></tr></thead>
+                    <thead><tr><th>Student</th><th>Invoice #</th><th>Course</th><th>Installment</th><th>Due Date</th><th>Remaining</th><th>Reminders</th><th>Action</th></tr></thead>
                     <tbody>
                         @forelse ($schedules as $s)
                             <tr>
                                 <td>{{ $s->invoice?->user?->name ?? '-' }}<br><small class="text-muted">{{ $s->invoice?->user?->email ?? '' }}</small></td>
-                                <td><a href="{{ route('admin.campus.invoices.show', $s->invoice_id) }}">{{ $s->invoice?->invoice_number }}</a><br><small>{{ $s->invoice?->control_number ?? '-' }}</small></td>
+                                <td><a href="{{ route('admin.campus.invoices.show', $s->invoice_id) }}">{{ $s->invoice?->invoice_number }}</a></td>
                                 <td>{{ $s->invoice?->course?->title ?? '-' }}</td>
                                 <td>{{ $s->installment_label }}</td>
                                 <td>

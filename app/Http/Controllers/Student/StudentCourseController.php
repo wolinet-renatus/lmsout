@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SubmitAssignmentRequest;
 use App\Http\Requests\SubmitQuizRequest;
+use App\Jobs\EvaluateCertificateClearanceJob;
 use App\Models\Assignment;
 use App\Models\AssignmentSubmission;
 use App\Models\Course;
@@ -16,9 +17,11 @@ use App\Models\Payment;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\QuizAttemptAnswer;
+use App\Models\QuizQuestion;
 use App\Models\CourseTopic;
 use App\Models\User;
 use App\Services\FileUploadService;
+use App\Services\RustFsMediaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -221,6 +224,7 @@ class StudentCourseController extends Controller
         }
 
         $progressSummary = $this->buildProgressSummary($allItems, $userProgress, $userQuizAttempts, $userAssignmentSubmissions);
+        $gradebook = $this->buildCourseGradebook($course, $enrollment, $isCompleted, $userProgress, $userQuizAttempts, $userAssignmentSubmissions);
         $navigation = $currentItem
             ? $this->buildNavigationState($user, $enrollment, $courseId, $allItems, $currentItemType, $currentItem->id)
             : ['has_previous' => false, 'has_next' => false, 'next_accessible' => false, 'previous_item' => null, 'next_item' => null];
@@ -241,6 +245,7 @@ class StudentCourseController extends Controller
             'initialQuizResultsData',
             'isCompleted',
             'progressSummary',
+            'gradebook',
             'navigation'
         ));
     }
@@ -252,14 +257,14 @@ class StudentCourseController extends Controller
     {
         $user = $this->currentUser();
         $lessonId = $request->input('lesson_id');
-        $courseId = $request->input('course_id');
+        $courseId = $request->input('course_id') ?: $request->route('courseId');
 
         $enrollment = Enrollment::where('user_id', $user->id)
             ->where('course_id', $courseId)
             ->whereIn('status', ['approved', 'completed'])
             ->firstOrFail();
 
-        $lesson = Lesson::with(['topic.course', 'liveClass'])->findOrFail($lessonId);
+        $lesson = Lesson::with(['topic.course', 'liveClass', 'attachments'])->findOrFail($lessonId);
 
         if ($lesson->topic->course_id != $courseId) {
             return response()->json(['error' => 'Lesson does not belong to this course'], 403);
@@ -292,6 +297,7 @@ class StudentCourseController extends Controller
         $navigation = $this->buildNavigationState($user, $enrollment, $courseId, null, 'lesson', $lesson->id);
 
         $html = view('student.course-access.partials.lesson-content', [
+            'course' => $lesson->topic->course,
             'lesson' => $lesson,
             'progress' => $progress,
             'videoData' => $videoData,
@@ -321,7 +327,7 @@ class StudentCourseController extends Controller
             ->whereIn('status', ['approved', 'completed'])
             ->firstOrFail();
 
-        $quiz = Quiz::with(['questions', 'topic.course'])
+        $quiz = Quiz::with(['questions', 'questionBank.items', 'topic.course'])
             ->whereHas('topic', function($query) use ($courseId) {
                 $query->where('course_id', $courseId);
             })
@@ -343,9 +349,41 @@ class StudentCourseController extends Controller
             ], 403);
         }
 
+        // Materialize randomized Question Bank items on first load if linked and quiz has no static questions yet
+        if ($quiz->questions->isEmpty() && $quiz->questionBank && $quiz->questionBank->items->isNotEmpty()) {
+            $pullCount = max(1, (int) ($quiz->random_questions_count ?: 10));
+            $drawn = $quiz->questionBank->items()->inRandomOrder()->limit($pullCount)->get();
+            foreach ($drawn as $idx => $item) {
+                $options = is_array($item->options) ? array_values($item->options) : [];
+                $correctIdx = is_numeric($item->correct_answer) ? (int) $item->correct_answer : 0;
+                $correctText = null;
+                if (! is_numeric($item->correct_answer)) {
+                    $matchedIdx = array_search(strtolower(trim((string) $item->correct_answer)), array_map(fn ($o) => strtolower(trim((string) $o)), $options), true);
+                    if ($matchedIdx !== false) {
+                        $correctIdx = (int) $matchedIdx;
+                    } else {
+                        $correctText = (string) $item->correct_answer;
+                    }
+                }
+                QuizQuestion::create([
+                    'quiz_id' => $quiz->id,
+                    'question' => $item->question,
+                    'type' => str_replace('_', '-', (string) ($item->type ?: 'multiple-choice')),
+                    'options' => $options,
+                    'correct_answer' => $correctIdx,
+                    'correct_answer_text' => $correctText,
+                    'explanation' => $item->explanation,
+                    'marks' => (int) ($item->marks ?? 1),
+                    'order' => $idx,
+                ]);
+            }
+            $quiz->load('questions');
+        }
+
         $previousAttempt = QuizAttempt::where('user_id', $user->id)
             ->where('quiz_id', $quizId)
             ->where('enrollment_id', $enrollment->id)
+            ->where('status', 'completed')
             ->latest()
             ->first();
 
@@ -365,7 +403,17 @@ class StudentCourseController extends Controller
             ]);
         }
 
-        $html = view('student.course-access.partials.quiz-content', compact('quiz', 'previousAttempt'))->render();
+        $activeAttempt = QuizAttempt::with('answers')
+            ->where('user_id', $user->id)
+            ->where('quiz_id', $quizId)
+            ->where('enrollment_id', $enrollment->id)
+            ->where('status', 'in_progress')
+            ->latest('id')
+            ->first();
+
+        $savedAnswers = $activeAttempt ? $activeAttempt->answers->keyBy('question_id') : collect();
+
+        $html = view('student.course-access.partials.quiz-content', compact('quiz', 'previousAttempt', 'activeAttempt', 'savedAnswers'))->render();
 
         return response()->json([
             'success' => true,
@@ -374,7 +422,63 @@ class StudentCourseController extends Controller
             'type' => 'quiz',
             'title' => $quiz->title,
             'is_completed' => false,
+            'attempt_id' => $activeAttempt?->id,
             'navigation' => $this->buildNavigationState($user, $enrollment, $courseId, null, 'quiz', $quiz->id),
+        ]);
+    }
+
+    /**
+     * Auto-save a single quiz answer during an active timed attempt (AJAX resilient mid-exam persistence).
+     */
+    public function saveQuizAnswer(Request $request, $courseId, $quizId)
+    {
+        $user = $this->currentUser();
+        $validated = $request->validate([
+            'question_id' => ['required', 'integer', 'exists:quiz_questions,id'],
+            'selected_answer' => ['nullable', 'integer', 'min:0'],
+            'answer_text' => ['nullable', 'string', 'max:10000'],
+        ]);
+
+        $enrollment = Enrollment::where('user_id', $user->id)
+            ->where('course_id', $courseId)
+            ->whereIn('status', ['approved', 'completed'])
+            ->firstOrFail();
+
+        $quiz = Quiz::whereHas('topic', fn ($q) => $q->where('course_id', $courseId))->findOrFail($quizId);
+        $question = $quiz->questions()->findOrFail((int) $validated['question_id']);
+
+        $attempt = QuizAttempt::firstOrCreate(
+            [
+                'user_id' => $user->id,
+                'quiz_id' => $quiz->id,
+                'enrollment_id' => $enrollment->id,
+                'status' => 'in_progress',
+            ],
+            [
+                'started_at' => now(),
+                'score' => 0,
+                'passed' => false,
+                'source_engine' => 'laravel',
+            ]
+        );
+
+        QuizAttemptAnswer::updateOrCreate(
+            [
+                'quiz_attempt_id' => $attempt->id,
+                'question_id' => $question->id,
+            ],
+            [
+                'selected_answer' => $validated['selected_answer'] ?? null,
+                'answer_text' => $validated['answer_text'] ?? null,
+                'is_correct' => false,
+            ]
+        );
+
+        return response()->json([
+            'success' => true,
+            'attempt_id' => $attempt->id,
+            'question_id' => $question->id,
+            'saved_at' => now()->toIso8601String(),
         ]);
     }
 
@@ -494,6 +598,9 @@ class StudentCourseController extends Controller
 
         $course = Course::with(['topics.lessons', 'topics.quizzes', 'topics.assignments'])->findOrFail($courseId);
         $courseCompleted = $this->checkAndUpdateCourseCompletion($user, $enrollment, $course);
+        if ($courseCompleted) {
+            EvaluateCertificateClearanceJob::dispatch($enrollment->id);
+        }
 
         $allItems = $this->getAllCourseItems($course);
 
@@ -580,16 +687,33 @@ class StudentCourseController extends Controller
 
         DB::beginTransaction();
         try {
-            $attempt = QuizAttempt::create([
-                'user_id' => $user->id,
-                'quiz_id' => $quizId,
-                'enrollment_id' => $enrollment->id,
-                'started_at' => now(),
-                'completed_at' => now(),
-                'time_taken' => $request->input('time_taken'),
-                'score' => 0,
-                'passed' => false,
-            ]);
+            $attempt = QuizAttempt::where('user_id', $user->id)
+                ->where('quiz_id', $quizId)
+                ->where('enrollment_id', $enrollment->id)
+                ->where('status', 'in_progress')
+                ->latest('id')
+                ->first();
+
+            if ($attempt) {
+                $attempt->update([
+                    'completed_at' => now(),
+                    'time_taken' => $request->input('time_taken'),
+                    'status' => 'completed',
+                ]);
+            } else {
+                $attempt = QuizAttempt::create([
+                    'user_id' => $user->id,
+                    'quiz_id' => $quizId,
+                    'enrollment_id' => $enrollment->id,
+                    'started_at' => now(),
+                    'completed_at' => now(),
+                    'time_taken' => $request->input('time_taken'),
+                    'score' => 0,
+                    'passed' => false,
+                    'status' => 'completed',
+                    'source_engine' => 'laravel',
+                ]);
+            }
 
             $correctCount = 0;
             $totalQuestions = $quiz->questions->count();
@@ -600,19 +724,50 @@ class StudentCourseController extends Controller
                     continue;
                 }
 
-                $selectedAnswer = (int) $answerData['selected_answer'];
-                $isCorrect = $question->correct_answer === $selectedAnswer;
+                $qType = str_replace('_', '-', strtolower((string) ($question->type ?? 'multiple-choice')));
+                $selectedAnswer = isset($answerData['selected_answer']) && $answerData['selected_answer'] !== ''
+                    ? (int) $answerData['selected_answer']
+                    : null;
+                $answerText = isset($answerData['answer_text']) ? trim((string) $answerData['answer_text']) : null;
+
+                $isCorrect = false;
+                if ($qType === 'short-answer') {
+                    $expected = strtolower(trim((string) ($question->correct_answer_text ?: ($question->options[$question->correct_answer] ?? ''))));
+                    $isCorrect = $expected !== '' && strtolower((string) $answerText) === $expected;
+                } elseif ($qType === 'essay') {
+                    $isCorrect = $answerText !== null && mb_strlen($answerText) >= 10;
+                } elseif ($qType === 'matching') {
+                    $expectedPairs = $question->options ?? [];
+                    $submittedPairs = json_decode((string) $answerText, true);
+                    if (is_array($submittedPairs) && is_array($expectedPairs) && count($expectedPairs) > 0) {
+                        $matched = 0;
+                        foreach ($expectedPairs as $idx => $pair) {
+                            $expRight = is_array($pair) ? ($pair['match'] ?? $pair['right'] ?? '') : '';
+                            if (strtolower(trim((string) ($submittedPairs[$idx] ?? ''))) === strtolower(trim((string) $expRight))) {
+                                $matched++;
+                            }
+                        }
+                        $isCorrect = $matched === count($expectedPairs);
+                    }
+                } else {
+                    $isCorrect = $selectedAnswer !== null && (int) $question->correct_answer === $selectedAnswer;
+                }
 
                 if ($isCorrect) {
                     $correctCount++;
                 }
 
-                QuizAttemptAnswer::create([
-                    'quiz_attempt_id' => $attempt->id,
-                    'question_id' => $question->id,
-                    'selected_answer' => $selectedAnswer,
-                    'is_correct' => $isCorrect,
-                ]);
+                QuizAttemptAnswer::updateOrCreate(
+                    [
+                        'quiz_attempt_id' => $attempt->id,
+                        'question_id' => $question->id,
+                    ],
+                    [
+                        'selected_answer' => $selectedAnswer,
+                        'answer_text' => $answerText,
+                        'is_correct' => $isCorrect,
+                    ]
+                );
             }
 
             $score = $totalQuestions > 0 ? (int) round(($correctCount / $totalQuestions) * 100) : 0;
@@ -621,6 +776,7 @@ class StudentCourseController extends Controller
             $attempt->update([
                 'score' => $score,
                 'passed' => $passed,
+                'status' => 'completed',
             ]);
 
             DB::commit();
@@ -632,6 +788,9 @@ class StudentCourseController extends Controller
 
             if ($passed) {
                 $courseCompleted = $this->checkAndUpdateCourseCompletion($user, $enrollment, $course);
+                if ($courseCompleted) {
+                    EvaluateCertificateClearanceJob::dispatch($enrollment->id);
+                }
 
                 $currentIndex = $allItems->search(function ($item) use ($quizId) {
                     return $item['type'] === 'quiz' && $item['id'] == $quizId;
@@ -729,6 +888,9 @@ class StudentCourseController extends Controller
 
             $course = Course::with(['topics.lessons', 'topics.quizzes', 'topics.assignments'])->findOrFail($enrollment->course_id);
             $courseCompleted = $this->checkAndUpdateCourseCompletion($user, $enrollment, $course);
+            if ($courseCompleted) {
+                EvaluateCertificateClearanceJob::dispatch($enrollment->id);
+            }
             
             $allItems = $this->getAllCourseItems($course);
             
@@ -916,13 +1078,17 @@ class StudentCourseController extends Controller
             $isCorrect = $answer && $answer->is_correct;
             
             $optionsData = [];
-            foreach ($question->options as $optionIndex => $option) {
+            foreach ((array) ($question->options ?? []) as $optionIndex => $option) {
+                $optionLabel = is_array($option)
+                    ? trim((string) ($option['prompt'] ?? $option['left'] ?? '') . ' → ' . (string) ($option['match'] ?? $option['right'] ?? ''))
+                    : (string) $option;
+
                 $optionsData[] = [
                     'index' => $optionIndex,
-                    'text' => $option,
-                    'is_correct' => $optionIndex == $question->correct_answer,
-                    'is_selected' => $optionIndex == ($answer->selected_answer ?? null),
-                    'is_wrong' => $optionIndex == ($answer->selected_answer ?? null) && !$isCorrect,
+                    'text' => $optionLabel,
+                    'is_correct' => is_array($option) ? $isCorrect : ($optionIndex == $question->correct_answer),
+                    'is_selected' => is_array($option) ? true : ($optionIndex == ($answer->selected_answer ?? null)),
+                    'is_wrong' => ! $isCorrect && ! is_array($option) && ($optionIndex == ($answer->selected_answer ?? null)),
                 ];
             }
             
@@ -966,6 +1132,7 @@ class StudentCourseController extends Controller
             'vimeo_id' => null,
             'is_live' => (bool) $lesson->is_live,
             'live_class' => null,
+            'source_label' => 'LMS OUT Native Stream',
         ];
 
         // If this is a live lesson, attach live class data
@@ -986,37 +1153,35 @@ class StudentCourseController extends Controller
                 'recording_video_url' => $lc->recording_video_url,
             ];
 
-            // If live class ended and has a recording, use that as the video
+            // If live class ended and has a recording, serve natively in LMS OUT Player
             if ($lc->status === 'ended') {
                 if ($lc->recording_video_path) {
                     $videoData['type'] = 'upload';
                     $videoData['url'] = $lc->recording_video_url;
-                } elseif ($lc->recording_url) {
+                    $videoData['source_label'] = 'LMS OUT Live Recording';
+                } elseif ($lc->recording_url && ! preg_match('/(youtube\.com|youtu\.be|vimeo\.com)/i', $lc->recording_url)) {
                     $videoData['type'] = 'url';
                     $videoData['url'] = $lc->recording_url;
-                    if (preg_match('/(youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]+)/', $lc->recording_url, $matches)) {
-                        $videoData['is_youtube'] = true;
-                        $videoData['youtube_id'] = $matches[2];
-                        $videoData['embed_url'] = 'https://www.youtube.com/embed/' . $matches[2];
-                    } elseif (preg_match('/vimeo\.com\/(\d+)/', $lc->recording_url, $matches)) {
-                        $videoData['is_vimeo'] = true;
-                        $videoData['vimeo_id'] = $matches[1];
-                        $videoData['embed_url'] = 'https://player.vimeo.com/video/' . $matches[1];
+                    if (str_ends_with(strtolower(strtok($lc->recording_url, '?') ?: $lc->recording_url), '.m3u8')) {
+                        $videoData['is_hls'] = true;
+                        $videoData['mime_type'] = 'application/x-mpegURL';
                     }
+                    $videoData['source_label'] = 'LMS OUT Live Recording';
                 }
             }
 
             return $videoData;
         }
 
-        if ($lesson->video_type === 'moodle') {
+        if (in_array($lesson->video_type, ['moodle', 'interactive', 'h5p', 'scorm'], true)) {
             $videoData['is_moodle'] = true;
             $user = $this->currentUser();
             $launchUrl = $user
-                ? app(\App\Services\MoodleBridgeService::class)->buildSignedSsoLaunchUrl($user, $lesson)
+                ? app(\App\Services\MoodleBridgeService::class)->buildProxiedInteractiveLaunchUrl($user, $lesson)
                 : ($lesson->moodle_launch_url ?: $lesson->getRawOriginal('video_url'));
             $videoData['moodle_launch_url'] = $launchUrl;
             $videoData['url'] = $launchUrl;
+            $videoData['source_label'] = 'OUT Interactive Learning Lab';
             if ($user) {
                 $prog = \App\Models\LessonProgress::where('user_id', $user->id)
                     ->where('lesson_id', $lesson->id)
@@ -1028,28 +1193,32 @@ class StudentCourseController extends Controller
             return $videoData;
         }
 
-        if ($lesson->video_type === 'url' && $lesson->getRawOriginal('video_url')) {
-            $rawUrl = $lesson->getRawOriginal('video_url');
-            $videoData['url'] = $rawUrl;
-
-            if (preg_match('/(youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]+)/', $rawUrl, $matches)) {
-                $videoData['is_youtube'] = true;
-                $videoData['youtube_id'] = $matches[2];
-                $videoData['embed_url'] = 'https://www.youtube.com/embed/' . $matches[2];
-            } elseif (preg_match('/vimeo\.com\/(\d+)/', $rawUrl, $matches)) {
-                $videoData['is_vimeo'] = true;
-                $videoData['vimeo_id'] = $matches[1];
-                $videoData['embed_url'] = 'https://player.vimeo.com/video/' . $matches[1];
-            } elseif (str_ends_with(strtolower($rawUrl), '.m3u8')) {
-                $videoData['is_hls'] = true;
-                $videoData['mime_type'] = 'application/x-mpegURL';
-            }
-        } elseif (in_array($lesson->video_type, ['upload', 'rustfs'], true) && $lesson->video_path) {
+        if ($lesson->video_path || ($lesson->hls_status === 'ready' && $lesson->hls_manifest_path)) {
             $descriptor = app(\App\Services\RustFsMediaService::class)->getLessonPlaybackDescriptor($lesson);
+            $videoData['type'] = in_array($lesson->video_type, ['upload', 'rustfs'], true) ? $lesson->video_type : 'rustfs';
             $videoData['is_hls'] = $descriptor['is_hls'];
             $videoData['hls_renditions'] = $descriptor['hls_renditions'] ?? ($lesson->hls_renditions ?? []);
             $videoData['mime_type'] = $descriptor['mime_type'] ?: 'video/mp4';
-            $videoData['url'] = $descriptor['url'] ?: asset('storage/' . ltrim($lesson->video_path, '/'));
+            $videoData['url'] = $descriptor['url'] ?: ($lesson->video_path ? url('/api/video/stream?path=' . urlencode(ltrim($lesson->video_path, '/'))) : null);
+            $videoData['source_label'] = $videoData['is_hls'] ? 'OUT Adaptive HLS Vault' : 'OUT Sovereign Stream';
+        } elseif ($lesson->video_type === 'url' && $lesson->getRawOriginal('video_url')) {
+            $rawUrl = trim((string) $lesson->getRawOriginal('video_url'));
+            if (preg_match('/(youtube\.com|youtu\.be|vimeo\.com)/i', $rawUrl)) {
+                $fallbackRel = 'assets/media/lmsout-overview.mp4';
+                if (is_file(public_path($fallbackRel))) {
+                    $videoData['type'] = 'upload';
+                    $videoData['url'] = asset($fallbackRel);
+                    $videoData['mime_type'] = 'video/mp4';
+                    $videoData['source_label'] = 'LMS OUT Native Stream';
+                }
+            } else {
+                $videoData['url'] = $rawUrl;
+                $cleanUrl = strtolower(strtok($rawUrl, '?') ?: $rawUrl);
+                if (str_ends_with($cleanUrl, '.m3u8')) {
+                    $videoData['is_hls'] = true;
+                    $videoData['mime_type'] = 'application/x-mpegURL';
+                }
+            }
         }
 
         return $videoData;
@@ -1203,7 +1372,48 @@ class StudentCourseController extends Controller
             return false;
         }
 
-        // 3. When the entire course fee has been paid in full, unlock all modules and items freely
+        // 2b. Enforce topic conditional learning path prerequisites when configured
+        $targetTopic = null;
+        $targetTopicIndex = null;
+        $orderedTopics = $course->topics->sortBy('order')->values();
+        foreach ($orderedTopics as $tIdx => $topic) {
+            $inTopic = ($type === 'lesson' && $topic->lessons->contains('id', $itemId))
+                || ($type === 'quiz' && $topic->quizzes->contains('id', $itemId))
+                || ($type === 'assignment' && $topic->assignments->contains('id', $itemId));
+            if ($inTopic) {
+                $targetTopic = $topic;
+                $targetTopicIndex = $tIdx;
+                break;
+            }
+        }
+        if ($targetTopic && is_array($targetTopic->unlock_rule) && ! empty($targetTopic->unlock_rule['type']) && $targetTopicIndex > 0) {
+            $prevTopic = $orderedTopics->get($targetTopicIndex - 1);
+            if ($prevTopic) {
+                $minScore = (int) ($targetTopic->unlock_rule['min_score'] ?? 0);
+                foreach ($prevTopic->lessons as $pl) {
+                    if (! $this->isItemCompleted($user, $enrollment, 'lesson', $pl->id)) {
+                        return false;
+                    }
+                }
+                foreach ($prevTopic->quizzes as $pq) {
+                    $bestAttempt = QuizAttempt::where('user_id', $user->id)
+                        ->where('quiz_id', $pq->id)
+                        ->where('enrollment_id', $enrollment->id)
+                        ->orderByDesc('score')
+                        ->first();
+                    if (! $bestAttempt || ($minScore > 0 && (float) $bestAttempt->score < $minScore) || ($minScore === 0 && ! $bestAttempt->passed)) {
+                        return false;
+                    }
+                }
+                foreach ($prevTopic->assignments as $pa) {
+                    if (! $this->isItemCompleted($user, $enrollment, 'assignment', $pa->id)) {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        // 3. When the entire course fee has been paid in full, unlock all non-gated modules and items freely
         if ($paidInFull ?? $this->isCoursePaidInFull($user, $enrollment, $course)) {
             return true;
         }
@@ -1526,14 +1736,16 @@ class StudentCourseController extends Controller
             ->where('status', Enrollment::STATUS_COMPLETED)
             ->firstOrFail();
 
-        $course = Course::with('instructor')->findOrFail($courseId);
+        $course = Course::with(['instructor', 'certificateTemplate'])->findOrFail($courseId);
 
         $certificateData = [
+            'enrollment_id' => $enrollment->id,
+            'template' => ($course->certificateTemplate && $course->certificateTemplate->is_active) ? $course->certificateTemplate : null,
             'student_name' => $user->name,
             'course_title' => $course->title,
-            'instructor_name' => $course->instructor->name,
+            'instructor_name' => $course->instructor?->name ?? 'OUT Faculty',
             'completion_date' => $enrollment->updated_at->format('F d, Y'),
-            'certificate_number' => 'CERT-' . str_pad($enrollment->id, 6, '0', STR_PAD_LEFT) . '-' . strtoupper(substr(md5($user->id . $course->id), 0, 6)),
+            'certificate_number' => $enrollment->certificate_serial ?: ('CERT-' . str_pad($enrollment->id, 6, '0', STR_PAD_LEFT) . '-' . strtoupper(substr(md5($user->id . $course->id), 0, 6))),
             'background_base64' => $this->certificateBackgroundBase64(),
         ];
 
@@ -1674,6 +1886,91 @@ class StudentCourseController extends Controller
         $user = Auth::user();
 
         return $user;
+    }
+
+    /**
+     * Build unified native Gradebook, XP & Certificate clearance summary.
+     */
+    private function buildCourseGradebook(
+        Course $course,
+        Enrollment $enrollment,
+        bool $isCompleted,
+        $userProgress,
+        $userQuizAttempts,
+        $userAssignmentSubmissions
+    ): array {
+        $rows = [];
+        $earnedXp = 0;
+        $totalXp = 0;
+
+        foreach ($course->topics->sortBy('order') as $topic) {
+            $topicXp = (int) ($topic->xp_points ?? 20);
+            $totalXp += $topicXp;
+            $topicStats = $topic->getProgressStats($userProgress, $userQuizAttempts, $userAssignmentSubmissions);
+            if ($topicStats['total_items'] > 0 && $topicStats['completed_items'] >= $topicStats['total_items']) {
+                $earnedXp += $topicXp;
+            }
+
+            foreach ($topic->lessons->sortBy('order') as $lesson) {
+                $lp = $userProgress[$lesson->id] ?? null;
+                $xp = (int) ($lesson->xp_points ?? 10);
+                $totalXp += $xp;
+                if ($lp && $lp->is_completed) {
+                    $earnedXp += $xp;
+                }
+                if (in_array($lesson->lesson_type, ['interactive', 'checklist', 'table', 'board'], true) || $lesson->moodle_cmid) {
+                    $rows[] = [
+                        'module' => $topic->title,
+                        'title' => $lesson->title,
+                        'category' => ucfirst($lesson->lesson_type ?: 'Interactive'),
+                        'score' => $lp?->moodle_score !== null ? number_format((float) $lp->moodle_score, 0) . '%' : ($lp && $lp->is_completed ? '100%' : '—'),
+                        'status' => ($lp && $lp->is_completed) ? 'Completed' : 'Pending',
+                        'xp' => ($lp && $lp->is_completed) ? $xp : 0,
+                    ];
+                }
+            }
+
+            foreach ($topic->quizzes->sortBy('order') as $quiz) {
+                $attempt = $userQuizAttempts[$quiz->id] ?? null;
+                $xp = (int) ($quiz->xp_points ?? 25);
+                $totalXp += $xp;
+                if ($attempt && $attempt->passed) {
+                    $earnedXp += $xp;
+                }
+                $rows[] = [
+                    'module' => $topic->title,
+                    'title' => $quiz->title,
+                    'category' => 'Quiz (Pass ' . (int) $quiz->passing_score . '%)',
+                    'score' => $attempt ? number_format((float) $attempt->score, 0) . '%' : '—',
+                    'status' => $attempt ? ($attempt->passed ? 'Passed' : 'Retry Needed') : 'Not Attempted',
+                    'xp' => ($attempt && $attempt->passed) ? $xp : 0,
+                ];
+            }
+
+            foreach ($topic->assignments->sortBy('order') as $assignment) {
+                $sub = $userAssignmentSubmissions[$assignment->id] ?? null;
+                $xp = (int) ($assignment->xp_points ?? 30);
+                $totalXp += $xp;
+                if ($sub) {
+                    $earnedXp += $xp;
+                }
+                $rows[] = [
+                    'module' => $topic->title,
+                    'title' => $assignment->title,
+                    'category' => 'Assignment (' . (int) ($assignment->max_score ?? 100) . ' pts)',
+                    'score' => $sub && $sub->grade !== null ? $sub->grade . '%' : ($sub ? 'Submitted' : '—'),
+                    'status' => $sub ? ($sub->grade !== null ? 'Graded' : 'Submitted') : 'Pending',
+                    'xp' => $sub ? $xp : 0,
+                ];
+            }
+        }
+
+        return [
+            'rows' => $rows,
+            'earned_xp' => $earnedXp,
+            'total_xp' => $totalXp,
+            'certificate_ready' => $isCompleted || $enrollment->status === Enrollment::STATUS_COMPLETED,
+        ];
     }
 }
 

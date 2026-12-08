@@ -659,7 +659,6 @@ class RoleDashboardService
             ->when(in_array($status, ['paid', 'partial', 'unpaid'], true), fn ($q) => $q->where('payment_status', $status))
             ->when($search !== '', fn ($q) => $q->where(function ($sub) use ($search): void {
                 $sub->where('invoice_number', 'like', "%{$search}%")
-                    ->orWhere('control_number', 'like', "%{$search}%")
                     ->orWhereHas('applicant', fn ($a) => $a->where('full_name', 'like', "%{$search}%"))
                     ->orWhereHas('course', fn ($c) => $c->where('title', 'like', "%{$search}%"));
             }))
@@ -808,7 +807,7 @@ class RoleDashboardService
     }
 
     /**
-     * Accountant: 100% branch-isolated GePG invoices, collections, overdue schedules & verifications.
+     * Accountant: 100% branch-isolated invoices, collections, overdue schedules & verifications.
      */
     private function buildAccountantData(?int $branchId, array $filters): array
     {
@@ -846,7 +845,7 @@ class RoleDashboardService
         $pendingVerificationsCount = (clone $pendingVerificationsBase)->count();
 
         $pendingVerifications = $this->applyDateFilter(
-            (clone $pendingVerificationsBase)->with(['invoice:id,invoice_number,control_number,branch_id', 'applicant:id,full_name', 'user:id,name']),
+            (clone $pendingVerificationsBase)->with(['invoice:id,invoice_number,branch_id', 'applicant:id,full_name', 'user:id,name']),
             'created_at',
             $dateWindow
         )
@@ -867,7 +866,6 @@ class RoleDashboardService
             ->when(in_array($status, ['paid', 'partial', 'unpaid'], true), fn ($q) => $q->where('payment_status', $status))
             ->when($search !== '', fn ($q) => $q->where(function ($sub) use ($search): void {
                 $sub->where('invoice_number', 'like', "%{$search}%")
-                    ->orWhere('control_number', 'like', "%{$search}%")
                     ->orWhereHas('applicant', fn ($a) => $a->where('full_name', 'like', "%{$search}%"));
             }))
             ->latest()

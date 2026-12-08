@@ -1,0 +1,669 @@
+<?php
+
+/**
+ * OUT LMS — Unified Wolinet AI Service.
+ *
+ * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
+ * @author    Renatus Bernardo
+ * @license   Wolinet Licence
+ */
+
+namespace App\Services;
+
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * Single unified Wolinet AI client powering all LMSOUT AI features:
+ * - Student Academic AI Tutor (web & API chat + optional RAG knowledge collections)
+ * - AI Course Description, Full Course Builder & AI Studio
+ * - Course Cover Image Generation, Audio Transcription, Speech Synthesis, OCR, and Web Research
+ */
+class WolinetAiService
+{
+    public const PROVIDER_WOLINET = 'wolinet_ai';
+
+    public function __construct(protected SettingsRepository $settings)
+    {
+    }
+
+    /**
+     * Merged runtime configuration combining DB settings (`ai.config`) and ecosystem env defaults.
+     */
+    public function getConfig(): array
+    {
+        $saved = $this->settings->get('ai.config', []);
+        if (! is_array($saved)) {
+            $saved = [];
+        }
+
+        $defaults = config('out_ecosystem.wolinet_ai', []);
+
+        $baseUrl = $this->normalizeBaseUrl(
+            $saved['wolinet_ai_url']
+            ?? $saved['wolinet_lango_url']
+            ?? $saved['wolinet_wolinex_url']
+            ?? $defaults['base_url']
+            ?? 'https://lango.wolinet.com/v1'
+        );
+
+        $apiKey = trim((string) (
+            $saved['wolinet_ai_key']
+            ?? $saved['wolinet_lango_key']
+            ?? $saved['wolinet_wolinex_key']
+            ?? $defaults['api_key']
+            ?? ''
+        ));
+
+        $model = trim((string) (
+            $saved['wolinet_ai_model']
+            ?? $saved['wolinet_lango_model']
+            ?? $saved['wolinet_wolinex_model']
+            ?? $defaults['model']
+            ?? 'Wolinet Max'
+        ));
+
+        $knowledgeId = trim((string) ($saved['wolinet_knowledge_id'] ?? $defaults['knowledge_id'] ?? ''));
+
+        return [
+            'provider' => self::PROVIDER_WOLINET,
+            'base_url' => $baseUrl !== '' ? $baseUrl : 'https://lango.wolinet.com/v1',
+            'api_key' => $apiKey,
+            'model' => $model !== '' ? $model : 'Wolinet Max',
+            'knowledge_id' => $knowledgeId,
+            'timeout' => max(5, (int) ($defaults['timeout'] ?? 120)),
+        ];
+    }
+
+    public function activeProvider(): string
+    {
+        return self::PROVIDER_WOLINET;
+    }
+
+    public function activeModel(): string
+    {
+        return $this->getConfig()['model'];
+    }
+
+    public function isConfigured(): bool
+    {
+        $cfg = $this->getConfig();
+
+        return $cfg['base_url'] !== '' && $cfg['api_key'] !== '';
+    }
+
+    /**
+     * Wolinet AI model catalog.
+     */
+    public function modelsCatalog(): array
+    {
+        $configured = config('out_ecosystem.wolinet_ai.models', []);
+        if (is_array($configured) && $configured !== []) {
+            return $configured;
+        }
+
+        return [
+            'Wolinet Max' => 'Wolinet Max',
+            'Wolinet Pro Free' => 'Wolinet Pro Free',
+            'Wolinet Turbo' => 'Wolinet Turbo',
+            'Wolinet Pro Max' => 'Wolinet Pro Max',
+            'Wolinet Scorpio' => 'Wolinet Scorpio',
+            'Wolinet Scorpio Pro' => 'Wolinet Scorpio Pro',
+            'Wolinet Cloud' => 'Wolinet Cloud',
+            'Wolinet Voice' => 'Wolinet Voice',
+            'Wolinet Max Image' => 'Wolinet Max Image',
+            'Wolinet Max Audio' => 'Wolinet Max Audio',
+            'Wolinet Image Pro' => 'Wolinet Image Pro',
+            'Wolinet Image' => 'Wolinet Image',
+            'Wolinet Embed Small' => 'Wolinet Embed Small',
+            'Wolinet Embed Large' => 'Wolinet Embed Large',
+            'Wolinet Embeddings' => 'Wolinet Embeddings',
+            'Wolinet Transcribe' => 'Wolinet Transcribe',
+        ];
+    }
+
+    /**
+     * Resolve whether configured Wolinet AI host uses `/v1/*` OpenAI routes vs `/api/*` routes.
+     */
+    protected function usesRootV1Routes(?string $baseUrl = null): bool
+    {
+        $url = strtolower($baseUrl ?: $this->getConfig()['base_url']);
+
+        return str_contains($url, 'lango.')
+            || (bool) preg_match('#/v1/?$#i', $url)
+            || str_contains($url, '127.0.0.1:4000');
+    }
+
+    /**
+     * Strip trailing `/v1` when building the host origin for Http::baseUrl() so `/v1/*` paths never duplicate `/v1/v1`.
+     */
+    protected function originBaseUrl(?string $url): string
+    {
+        $normalized = $this->normalizeBaseUrl($url);
+
+        return rtrim((string) preg_replace('#/v1$#i', '', $normalized), '/');
+    }
+
+    /**
+     * Build a preconfigured HTTP client for Wolinet AI.
+     */
+    protected function client(?string $baseUrlOverride = null, ?string $apiKeyOverride = null): PendingRequest
+    {
+        $cfg = $this->getConfig();
+        $baseUrl = $this->originBaseUrl($baseUrlOverride ?: $cfg['base_url']);
+        $apiKey = trim((string) ($apiKeyOverride !== null ? $apiKeyOverride : $cfg['api_key']));
+
+        $request = Http::baseUrl($baseUrl)
+            ->timeout($cfg['timeout'])
+            ->acceptJson();
+
+        if ($apiKey !== '') {
+            $request = $request->withToken($apiKey);
+        }
+
+        return $request;
+    }
+
+    /**
+     * Probe Wolinet AI health (`GET /health` or `GET /health/readiness`).
+     */
+    public function probeHealth(?string $baseUrlOverride = null, ?string $apiKeyOverride = null): array
+    {
+        $url = $this->normalizeBaseUrl($baseUrlOverride ?: $this->getConfig()['base_url']);
+        $endpoint = $this->usesRootV1Routes($url) ? '/health/readiness' : '/health';
+
+        try {
+            $response = $this->client($url, $apiKeyOverride)->get($endpoint);
+            if ($response->status() === 404 && $endpoint !== '/health') {
+                $response = $this->client($url, $apiKeyOverride)->get('/health');
+            }
+
+            if ($response->successful()) {
+                return [
+                    'ok' => true,
+                    'provider' => self::PROVIDER_WOLINET,
+                    'status' => 'healthy',
+                    'http_status' => $response->status(),
+                    'data' => $response->json(),
+                    'message' => 'Wolinet AI reachable and responding.',
+                ];
+            }
+
+            return [
+                'ok' => false,
+                'provider' => self::PROVIDER_WOLINET,
+                'status' => 'unhealthy',
+                'http_status' => $response->status(),
+                'message' => 'Wolinet AI returned HTTP ' . $response->status(),
+            ];
+        } catch (Throwable $e) {
+            Log::warning('Wolinet AI health probe failed.', ['error' => $e->getMessage()]);
+
+            return [
+                'ok' => false,
+                'provider' => self::PROVIDER_WOLINET,
+                'status' => 'unreachable',
+                'message' => $e->getMessage(),
+            ];
+        }
+    }
+
+    /**
+     * Fetch live model IDs from `GET /api/models` (or `GET /v1/models`).
+     */
+    public function listModels(?string $baseUrlOverride = null, ?string $apiKeyOverride = null): array
+    {
+        $url = $this->normalizeBaseUrl($baseUrlOverride ?: $this->getConfig()['base_url']);
+        $endpoint = $this->usesRootV1Routes($url) ? '/v1/models' : '/api/models';
+
+        try {
+            $response = $this->client($url, $apiKeyOverride)->get($endpoint);
+            if (! $response->successful()) {
+                return $this->modelsCatalog();
+            }
+
+            $payload = $response->json();
+            $items = $payload['data'] ?? $payload['models'] ?? (is_array($payload) ? $payload : []);
+            $models = [];
+
+            foreach ($items as $item) {
+                $id = is_array($item) ? ($item['id'] ?? $item['name'] ?? null) : (is_string($item) ? $item : null);
+                if (is_string($id) && trim($id) !== '') {
+                    $label = is_array($item) ? ($item['name'] ?? $id) : $id;
+                    $models[$id] = (string) $label;
+                }
+            }
+
+            return $models !== [] ? $models : $this->modelsCatalog();
+        } catch (Throwable $e) {
+            Log::warning('Wolinet AI model discovery failed; falling back to catalog.', ['error' => $e->getMessage()]);
+
+            return $this->modelsCatalog();
+        }
+    }
+
+    /**
+     * Execute chat completion via Wolinet AI, optionally enriching with configured Knowledge Base RAG context.
+     */
+    public function chatCompletion(array $messages, array $options = []): array
+    {
+        $cfg = $this->getConfig();
+        if (! $this->isConfigured()) {
+            return [
+                'ok' => false,
+                'provider' => self::PROVIDER_WOLINET,
+                'content' => null,
+                'rag_sources' => [],
+                'error' => 'Wolinet AI API key is not configured.',
+            ];
+        }
+
+        $model = trim((string) ($options['model'] ?? $cfg['model']));
+        $knowledgeId = trim((string) ($options['knowledge_id'] ?? $cfg['knowledge_id'] ?? ''));
+        $ragSources = [];
+
+        if ($knowledgeId !== '') {
+            $lastUserMessage = $this->extractLastUserMessage($messages);
+            if ($lastUserMessage !== '') {
+                $rag = $this->queryKnowledge($knowledgeId, $lastUserMessage, (int) ($options['rag_k'] ?? 4));
+                if (! empty($rag['contexts'])) {
+                    $ragSources = $rag['contexts'];
+                    $contextText = implode("\n\n---\n\n", array_map(
+                        static fn (array $chunk) => trim(($chunk['source'] ? "[{$chunk['source']}] " : '') . ($chunk['text'] ?? '')),
+                        $ragSources
+                    ));
+                    array_unshift($messages, [
+                        'role' => 'system',
+                        'content' => "Verified OUT Institutional Knowledge Context:\n{$contextText}\n\nUse this context faithfully when answering.",
+                    ]);
+                }
+            }
+        }
+
+        $endpoint = $this->usesRootV1Routes($cfg['base_url']) ? '/v1/chat/completions' : '/api/chat/completions';
+        $payload = [
+            'model' => $model,
+            'messages' => array_values($messages),
+            'stream' => false,
+        ];
+
+        if (isset($options['temperature'])) {
+            $payload['temperature'] = (float) $options['temperature'];
+        }
+        if (isset($options['max_tokens'])) {
+            $payload['max_tokens'] = (int) $options['max_tokens'];
+        }
+        if (isset($options['response_format'])) {
+            $payload['response_format'] = $options['response_format'];
+        }
+
+        try {
+            $response = $this->client()->post($endpoint, $payload);
+
+            if (! $response->successful()) {
+                $errorBody = $response->json('error.message') ?? $response->json('detail') ?? $response->body();
+                Log::error('Wolinet AI chatCompletion HTTP error.', [
+                    'status' => $response->status(),
+                    'error' => $errorBody,
+                ]);
+
+                return [
+                    'ok' => false,
+                    'provider' => self::PROVIDER_WOLINET,
+                    'model' => $model,
+                    'content' => null,
+                    'rag_sources' => $ragSources,
+                    'error' => is_string($errorBody) ? $errorBody : 'HTTP ' . $response->status(),
+                ];
+            }
+
+            $json = $response->json();
+            $content = $json['choices'][0]['message']['content']
+                ?? $json['choices'][0]['text']
+                ?? $json['message']['content']
+                ?? null;
+
+            return [
+                'ok' => is_string($content) && trim($content) !== '',
+                'provider' => self::PROVIDER_WOLINET,
+                'model' => $json['model'] ?? $model,
+                'content' => is_string($content) ? $content : null,
+                'usage' => $json['usage'] ?? null,
+                'rag_sources' => $ragSources,
+                'raw' => $json,
+                'error' => null,
+            ];
+        } catch (Throwable $e) {
+            Log::error('Wolinet AI chatCompletion exception.', ['error' => $e->getMessage()]);
+
+            return [
+                'ok' => false,
+                'provider' => self::PROVIDER_WOLINET,
+                'model' => $model,
+                'content' => null,
+                'rag_sources' => $ragSources,
+                'error' => $e->getMessage(),
+            ];
+        }
+    }
+
+    /**
+     * Convenience helper translating LMSOUT chat history items into OpenAI `messages[]`.
+     */
+    public function generateText(string $prompt, iterable $history = [], ?string $systemPrompt = null, array $options = []): array
+    {
+        $messages = [];
+
+        if ($systemPrompt !== null && trim($systemPrompt) !== '') {
+            $messages[] = ['role' => 'system', 'content' => trim($systemPrompt)];
+        }
+
+        foreach ($history as $msg) {
+            $text = trim((string) (
+                is_object($msg)
+                    ? ($msg->text ?? $msg->content ?? $msg->message ?? '')
+                    : ($msg['text'] ?? $msg['content'] ?? $msg['message'] ?? '')
+            ));
+            if ($text === '') {
+                continue;
+            }
+
+            if (is_object($msg) && isset($msg->is_ai)) {
+                $role = $msg->is_ai ? 'assistant' : 'user';
+            } elseif (is_array($msg) && array_key_exists('role', $msg)) {
+                $role = ($msg['role'] === 'user') ? 'user' : 'assistant';
+            } else {
+                $role = ! empty($msg['is_ai']) ? 'assistant' : 'user';
+            }
+
+            $messages[] = ['role' => $role, 'content' => $text];
+        }
+
+        $messages[] = ['role' => 'user', 'content' => $prompt];
+
+        return $this->chatCompletion($messages, $options);
+    }
+
+    /**
+     * Request structured JSON output from Wolinet AI.
+     */
+    public function generateJson(string $prompt, int $maxTokens = 4096, array $options = []): ?array
+    {
+        $result = $this->chatCompletion(
+            [
+                [
+                    'role' => 'system',
+                    'content' => 'Return ONLY valid JSON without markdown fences or prose commentary.',
+                ],
+                [
+                    'role' => 'user',
+                    'content' => $prompt,
+                ],
+            ],
+            array_merge([
+                'temperature' => 0.35,
+                'max_tokens' => $maxTokens,
+            ], $options)
+        );
+
+        if (! ($result['ok'] ?? false) || empty($result['content'])) {
+            return null;
+        }
+
+        $cleaned = preg_replace('/^```(?:json)?\s*|\s*```$/mi', '', trim((string) $result['content']));
+        $decoded = json_decode((string) $cleaned, true);
+
+        if (json_last_error() !== JSON_ERROR_NONE && preg_match('/\{[\s\S]*\}/', (string) $cleaned, $match)) {
+            $decoded = json_decode($match[0], true);
+        }
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    /**
+     * Generate text embeddings.
+     */
+    public function embeddings(string|array $input, ?string $model = null): array
+    {
+        $endpoint = $this->usesRootV1Routes() ? '/v1/embeddings' : '/api/v1/embeddings';
+
+        return $this->postJson($endpoint, [
+            'model' => $model ?: 'Wolinet Embeddings',
+            'input' => $input,
+        ]);
+    }
+
+    /**
+     * Generate course cover artwork / images.
+     */
+    public function generateImage(string $prompt, array $options = []): array
+    {
+        $endpoint = $this->usesRootV1Routes() ? '/v1/images/generations' : '/api/v1/images/generations';
+
+        $payload = [
+            'model' => $options['model'] ?? 'Wolinet Image Pro',
+            'prompt' => $prompt,
+            'n' => (int) ($options['n'] ?? 1),
+            'size' => $options['size'] ?? '1024x1024',
+        ];
+
+        if (isset($options['response_format'])) {
+            $payload['response_format'] = $options['response_format'];
+        }
+
+        return $this->postJson($endpoint, $payload);
+    }
+
+    /**
+     * Transcribe audio / lecture recordings.
+     */
+    public function transcribeAudio(string $filePath, array $options = []): array
+    {
+        if (! $this->isConfigured()) {
+            return ['ok' => false, 'error' => 'Wolinet AI API key is missing.'];
+        }
+        if (! is_file($filePath)) {
+            return ['ok' => false, 'error' => 'Audio file not found for transcription.'];
+        }
+
+        $endpoint = $this->usesRootV1Routes() ? '/v1/audio/transcriptions' : '/api/v1/audio/transcriptions';
+        $model = $options['model'] ?? 'Wolinet Transcribe';
+
+        try {
+            $stream = fopen($filePath, 'r');
+            $response = $this->client()
+                ->attach('file', $stream, basename($filePath))
+                ->post($endpoint, ['model' => $model]);
+
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+
+            if (! $response->successful()) {
+                return [
+                    'ok' => false,
+                    'status' => $response->status(),
+                    'error' => $response->json('error.message') ?? $response->body(),
+                ];
+            }
+
+            return [
+                'ok' => true,
+                'data' => $response->json(),
+                'text' => $response->json('text') ?? '',
+            ];
+        } catch (Throwable $e) {
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Extract text / markdown from syllabus PDFs or document images.
+     */
+    public function runOcr(string $documentInput, array $options = []): array
+    {
+        $payload = [
+            'model' => $options['model'] ?? 'Wolinet Pro Free',
+            'document' => str_starts_with($documentInput, 'http')
+                ? ['type' => 'document_url', 'document_url' => $documentInput]
+                : ['type' => 'image_url', 'image_url' => $documentInput],
+        ];
+
+        return $this->postJson('/v1/ocr', $payload);
+    }
+
+    /**
+     * Search live academic/web sources.
+     */
+    public function browserSearch(string $query, int $limit = 5): array
+    {
+        $bounded = max(1, min(20, $limit));
+
+        return $this->postJson('/v1/browser/search', [
+            'query' => $query,
+            'limit' => $bounded,
+            'max_results' => $bounded,
+        ]);
+    }
+
+    /**
+     * Fetch clean web page content.
+     */
+    public function browserFetch(string $url): array
+    {
+        return $this->postJson('/v1/browser/fetch', [
+            'url' => $url,
+        ]);
+    }
+
+    /**
+     * List available Wolinet AI RAG Knowledge collections (`GET /api/v1/knowledge/`).
+     */
+    public function listKnowledgeBases(): array
+    {
+        if (! $this->isConfigured()) {
+            return ['ok' => false, 'collections' => [], 'error' => 'Wolinet AI API key is not configured.'];
+        }
+
+        try {
+            $response = $this->client()->get('/api/v1/knowledge/');
+            if (! $response->successful()) {
+                return ['ok' => false, 'collections' => [], 'error' => 'HTTP ' . $response->status()];
+            }
+
+            $json = $response->json();
+            $items = $json['items'] ?? (is_array($json) ? $json : []);
+
+            return [
+                'ok' => true,
+                'collections' => $items,
+            ];
+        } catch (Throwable $e) {
+            return ['ok' => false, 'collections' => [], 'error' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Query a Wolinet AI Knowledge collection (`POST /api/v1/retrieval/query/collection`).
+     */
+    public function queryKnowledge(string $collectionId, string $query, int $k = 4): array
+    {
+        if (! $this->isConfigured()) {
+            return ['ok' => false, 'contexts' => [], 'error' => 'Wolinet AI API key is not configured.'];
+        }
+
+        $result = $this->postJson('/api/v1/retrieval/query/collection', [
+            'collection_names' => [$collectionId],
+            'query' => $query,
+            'k' => max(1, min(12, $k)),
+        ]);
+
+        if (! ($result['ok'] ?? false)) {
+            return ['ok' => false, 'contexts' => [], 'error' => $result['error'] ?? 'Retrieval failed'];
+        }
+
+        $raw = $result['data'] ?? [];
+        $documents = $raw['documents'][0] ?? $raw['documents'] ?? [];
+        $metadatas = $raw['metadatas'][0] ?? $raw['metadatas'] ?? [];
+
+        $contexts = [];
+        foreach ($documents as $index => $doc) {
+            if (! is_string($doc) || trim($doc) === '') {
+                continue;
+            }
+            $meta = is_array($metadatas[$index] ?? null) ? $metadatas[$index] : [];
+            $contexts[] = [
+                'text' => trim($doc),
+                'source' => $meta['source'] ?? $meta['name'] ?? null,
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'contexts' => $contexts,
+            'raw' => $raw,
+        ];
+    }
+
+    /**
+     * Shared JSON POST helper for Wolinet AI endpoints.
+     */
+    protected function postJson(string $endpoint, array $payload): array
+    {
+        if (! $this->isConfigured()) {
+            return [
+                'ok' => false,
+                'provider' => self::PROVIDER_WOLINET,
+                'error' => 'Wolinet AI API key is missing.',
+            ];
+        }
+
+        try {
+            $response = $this->client()->post($endpoint, $payload);
+
+            if (! $response->successful()) {
+                return [
+                    'ok' => false,
+                    'provider' => self::PROVIDER_WOLINET,
+                    'status' => $response->status(),
+                    'error' => $response->json('error.message') ?? $response->json('detail') ?? ('HTTP ' . $response->status()),
+                ];
+            }
+
+            return [
+                'ok' => true,
+                'provider' => self::PROVIDER_WOLINET,
+                'data' => $response->json(),
+            ];
+        } catch (Throwable $e) {
+            Log::warning('Wolinet AI POST failed.', [
+                'endpoint' => $endpoint,
+                'error' => $e->getMessage(),
+            ]);
+
+            return [
+                'ok' => false,
+                'provider' => self::PROVIDER_WOLINET,
+                'error' => $e->getMessage(),
+            ];
+        }
+    }
+
+    protected function extractLastUserMessage(array $messages): string
+    {
+        for ($i = count($messages) - 1; $i >= 0; $i--) {
+            if (($messages[$i]['role'] ?? '') === 'user') {
+                return trim((string) ($messages[$i]['content'] ?? ''));
+            }
+        }
+
+        return '';
+    }
+
+    protected function normalizeBaseUrl(?string $url): string
+    {
+        return rtrim(trim((string) $url), '/');
+    }
+}

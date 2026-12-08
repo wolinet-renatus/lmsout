@@ -10,7 +10,6 @@
  */
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Instructor\RegisterController;
 use App\Http\Controllers\Instructor\DashboardController;
 use App\Http\Controllers\Instructor\PendingController;
 use App\Http\Controllers\Instructor\CoursesController;
@@ -30,12 +29,6 @@ use App\Http\Controllers\Instructor\BundleController;
 use App\Http\Controllers\Instructor\CouponController as InstructorCouponController;
 use App\Http\Controllers\Instructor\CourseDiscussionController as InstructorCourseDiscussionController;
 use App\Http\Controllers\Instructor\LiveClassController;
-
-// Guest instructor routes
-Route::middleware('guest')->group(function () {
-    Route::get('/become-instructor', [RegisterController::class, 'showRegistrationForm'])->name('instructor.register');
-    Route::post('/become-instructor', [RegisterController::class, 'register'])->name('instructor.register.submit');
-});
 
 // Authenticated instructor routes
 Route::middleware(['auth', 'role:instructor'])->prefix('instructor')->name('instructor.')->group(function () {
@@ -93,6 +86,7 @@ Route::middleware(['auth', 'role:instructor'])->prefix('instructor')->name('inst
 
     // Question Banks & Merit Lists
     Route::get('/question-banks', [QuestionBankController::class, 'index'])->name('question-banks.index');
+    Route::get('/question-banks/list-json', [QuestionBankController::class, 'listJson'])->name('question-banks.list-json');
     Route::post('/question-banks', [QuestionBankController::class, 'store'])->name('question-banks.store');
     Route::get('/question-banks/{questionBank}', [QuestionBankController::class, 'show'])->name('question-banks.show');
     Route::post('/question-banks/{questionBank}/items', [QuestionBankController::class, 'storeItem'])->name('question-banks.items.store');
@@ -105,13 +99,22 @@ Route::middleware(['auth', 'role:instructor'])->prefix('instructor')->name('inst
     Route::post('/submissions/{submission}/originality-check', [App\Http\Controllers\Instructor\AssignmentsController::class, 'checkOriginality'])->name('assignments.submissions.originality');
 
     // Bundles routes
+    Route::post('/bundles/ai-draft', [BundleController::class, 'aiDraft'])->name('bundles.ai-draft');
     Route::resource('bundles', BundleController::class);
 
 
     // AI Course Description & Studio
     Route::post('/courses/generate-description', [CourseBuilderController::class, 'generateDescription'])->name('courses.generate-description');
+    Route::post('/courses/ai-suggest-prompts', [CourseBuilderController::class, 'suggestCoursePrompts'])->name('courses.ai-suggest-prompts');
+    Route::post('/api/ai/suggest-prompts', [CourseBuilderController::class, 'suggestCoursePrompts'])->name('api.ai.suggest-prompts');
+    Route::post('/courses/upload-editor-media', [CourseBuilderController::class, 'uploadEditorMedia'])->name('courses.upload-editor-media');
     Route::post('/courses/ai-builder', [CourseBuilderController::class, 'aiCourseBuilder'])->name('courses.ai-builder');
+    Route::post('/courses/ai-create', [CourseBuilderController::class, 'aiCourseCreate'])->name('courses.ai-create');
     Route::post('/courses/ai-studio', [CourseBuilderController::class, 'aiStudio'])->name('courses.ai-studio');
+    Route::post('/courses/ai-image', [CourseBuilderController::class, 'aiImage'])->name('courses.ai-image');
+    Route::post('/courses/ai-ocr', [CourseBuilderController::class, 'aiOcr'])->name('courses.ai-ocr');
+    Route::post('/courses/ai-research', [CourseBuilderController::class, 'aiResearch'])->name('courses.ai-research');
+    Route::post('/courses/ai-transcribe', [CourseBuilderController::class, 'aiTranscribe'])->name('courses.ai-transcribe');
     Route::post('/courses/import-youtube-playlist', [CourseBuilderController::class, 'importYoutubePlaylist'])->name('courses.import-youtube-playlist');
     Route::get('/courses/moodle-courses', [\App\Http\Controllers\Api\EcosystemController::class, 'moodleCourses'])->name('courses.moodle-courses');
     Route::get('/courses/moodle-courses/{courseId}/contents', [\App\Http\Controllers\Api\EcosystemController::class, 'moodleCourseContents'])->name('courses.moodle-contents');

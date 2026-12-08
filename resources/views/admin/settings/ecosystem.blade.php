@@ -150,8 +150,11 @@
                             <div class="card-header bg-light d-flex justify-content-between align-items-center">
                                 <h5 class="mb-0"><i class="fas fa-graduation-cap text-primary mr-2"></i> OUT Moodle OER, SCORM/H5P &amp; Signed SSO Bridge</h5>
                                 <div class="d-flex align-items-center">
-                                    <button type="button" id="btnTestMoodle" class="btn btn-sm btn-outline-info mr-3">
+                                    <button type="button" id="btnTestMoodle" class="btn btn-sm btn-outline-info mr-2">
                                         <i class="fas fa-plug mr-1"></i> Test Moodle Bridge
+                                    </button>
+                                    <button type="button" id="btnSyncAllEngine" class="btn btn-sm btn-outline-success mr-3">
+                                        <i class="fas fa-sync-alt mr-1"></i> Sync All Courses &amp; Banks
                                     </button>
                                     <div class="custom-control custom-switch">
                                         <input type="checkbox" class="custom-control-input" id="moodle_enabled" name="moodle_enabled" value="1"
@@ -213,6 +216,72 @@
                         </button>
                     </div>
                 </form>
+            </div>
+
+            {{-- Academic Engine Site Administration Coverage, Installed Plugins & Future Plugin Auto-Discovery --}}
+            <div class="card mt-4">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+                    <h4><i class="fas fa-cubes mr-2 text-primary"></i> Academic Engine Plugins, Capabilities &amp; Site Administration API Matrix</h4>
+                    <div class="d-flex flex-wrap align-items-center">
+                        <span class="badge badge-info mr-2">Question Banks: {{ $questionBanksCount ?? 0 }} ({{ $questionItemsCount ?? 0 }} items)</span>
+                        <span class="badge badge-success mr-2">H5P Libraries: {{ $moodleInventory['features']['h5p_libraries'] ?? 0 }}</span>
+                        <span class="badge badge-primary mr-2">WS Functions: {{ count($moodleInventory['ws_functions'] ?? []) }}</span>
+                        @if (!empty($moodleSettings['wwwroot']))
+                            <a href="{{ $moodleSettings['wwwroot'] }}/admin/search.php" target="_blank" rel="noopener" class="btn btn-sm btn-outline-dark">
+                                <i class="fas fa-tools mr-1"></i> SuperAdmin Engine Console (:8089)
+                            </a>
+                        @endif
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-light border small mb-3">
+                        <strong>Upgrade-Safe Plugin Architecture:</strong>
+                        All custom SSO, course provisioning, question bank XML import, Content Bank listing, and live plugin inventory run via <code>/local/outsso/</code> Web Services (<code>lmsout_unified_bridge</code>). Any new Moodle plugin installed in the future is automatically discovered via <code>GET /api/ecosystem/moodle/inventory</code> and callable via <code>POST /api/ecosystem/moodle/call</code>.
+                    </div>
+
+                    <div class="table-responsive mb-4">
+                        <table class="table table-sm table-bordered mb-0">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>Site Administration / Capability Area</th>
+                                    <th>LMSOUT Unified API</th>
+                                    <th>SuperAdmin Engine Path</th>
+                                    <th>Status</th>
+                                    <th>Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (($moodleInventory['site_admin_matrix'] ?? []) as $row)
+                                    <tr>
+                                        <td><strong>{{ $row['area'] }}</strong></td>
+                                        <td><code>{{ $row['api_endpoint'] }}</code></td>
+                                        <td><a href="{{ $row['moodle_path'] }}" target="_blank" rel="noopener" class="small">{{ $row['moodle_path'] }}</a></td>
+                                        <td>
+                                            <span class="badge {{ !empty($row['active']) ? 'badge-success' : 'badge-warning' }}">
+                                                {{ !empty($row['active']) ? 'ACTIVE' : 'PENDING' }}
+                                            </span>
+                                        </td>
+                                        <td class="small text-muted">{{ $row['notes'] }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if (!empty($moodleInventory['plugins']))
+                        @php
+                            $nonCoreOrKeyPlugins = collect($moodleInventory['plugins'])->filter(fn ($p) => ($p['is_standard'] ?? 1) === 0 || in_array($p['type'] ?? '', ['qtype', 'aiprovider'], true) || in_array($p['component'] ?? '', ['tool_objectfs', 'mod_h5pactivity', 'mod_quiz', 'mod_assign', 'local_outsso'], true))->values();
+                        @endphp
+                        <h6 class="font-weight-bold mb-2"><i class="fas fa-puzzle-piece mr-1 text-primary"></i> Key &amp; Add-on Plugins Discovered ({{ $nonCoreOrKeyPlugins->count() }} shown / {{ count($moodleInventory['plugins']) }} total)</h6>
+                        <div class="d-flex flex-wrap" style="gap: 6px;">
+                            @foreach ($nonCoreOrKeyPlugins as $pl)
+                                <span class="badge {{ ($pl['is_standard'] ?? 1) === 0 ? 'badge-primary' : 'badge-light border text-dark' }}">
+                                    {{ $pl['component'] }} @if(!empty($pl['release'])) ({{ $pl['release'] }}) @endif
+                                </span>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
             </div>
 
             {{-- Background Worker, FFmpeg HLS Queue & Scheduler Console --}}
@@ -370,6 +439,29 @@
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = '<i class="fas fa-plug mr-1"></i> Test Moodle Bridge';
+            }
+        });
+
+        document.getElementById('btnSyncAllEngine')?.addEventListener('click', async function () {
+            const btn = this;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Syncing...';
+            try {
+                const res = await fetch('{{ route('admin.settings.ecosystem.sync_all_engine') }}', {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
+                });
+                const data = await res.json();
+                renderProbe(
+                    'moodleTestResult',
+                    !!data.ok,
+                    `<strong>${data.ok ? 'Full Engine Sync Complete' : 'Sync Failed'}:</strong> Categories: ${data.categories || 0}, Courses: ${data.courses || 0}, Curriculum: ${data.structures || 0}, Enrolments: ${data.enrolments || 0}, Question Banks: ${data.question_banks || 0}`
+                );
+            } catch (e) {
+                renderProbe('moodleTestResult', false, 'Sync error: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-sync-alt mr-1"></i> Sync All Courses &amp; Banks';
             }
         });
 

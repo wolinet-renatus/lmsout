@@ -110,136 +110,212 @@
                         </div>
                     @endif
 
-                    {{-- Only render video player if ended + has recording --}}
+                    {{-- Only render LMS OUT Native Player if ended + has recording --}}
                     @if ($lc['status'] === 'ended' && $videoData['url'])
-                        @if ($videoData['type'] === 'url' && $videoData['is_youtube'])
-                            <div id="video-player-container">
-                                <iframe width="100%" height="500" src="{{ $videoData['embed_url'] }}" frameborder="0"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                    allowfullscreen class="video-iframe"></iframe>
+                        <div class="lmsout-player-card rounded-4 overflow-hidden shadow-sm border-0 mb-2" style="background:#0f172a;">
+                            <div class="d-flex align-items-center justify-content-between px-3 py-2" style="background: linear-gradient(135deg, #013BA6 0%, #0f172a 100%); color:#fff; border-bottom:2px solid #F4ED2D;">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge" style="background:#F4ED2D;color:#013BA6;font-weight:700;font-size:11px;">LMS OUT PLAYER</span>
+                                    <span class="small fw-semibold text-white">{{ $lesson->title }}</span>
+                                </div>
+                                <span class="badge bg-info text-dark" style="font-size:11px;"><i class="fas fa-broadcast-tower me-1"></i> Live Recording</span>
                             </div>
-                        @elseif($videoData['type'] === 'url' && $videoData['is_vimeo'])
                             <div id="video-player-container">
-                                <iframe src="{{ $videoData['embed_url'] }}" width="100%" height="500" frameborder="0"
-                                    allow="autoplay; fullscreen; picture-in-picture" allowfullscreen
-                                    class="video-iframe"></iframe>
-                            </div>
-                        @else
-                            <div id="video-player-container">
-                                <video id="lesson-video-player" class="video-js vjs-default-skin" controls preload="auto"
-                                    data-setup='{}'>
-                                    <source src="{{ $videoData['url'] }}" type="video/mp4">
-                                </video>
-                            </div>
-                        @endif
-                    @endif
-
-                @elseif ($videoData && ($videoData['is_moodle'] ?? false))
-                    <div style="background: linear-gradient(135deg, #013BA6 0%, #228DDD 100%); border-radius: 16px; padding: 30px; color: #fff; margin-bottom: 24px; border-bottom: 4px solid #F4ED2D;">
-                        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
-                            <span style="background:rgba(255,255,255,0.18);padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:0.04em;">
-                                <i class="fas fa-graduation-cap me-1"></i> OUT MOODLE OER / INTERACTIVE LAB
-                            </span>
-                            @if (!empty($videoData['moodle_completed_at']))
-                                <span style="background:rgba(16,185,129,0.22);border:1px solid rgba(16,185,129,0.55);color:#d1fae5;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;">
-                                    <i class="fas fa-check-circle me-1"></i> Synced {{ $videoData['moodle_score'] !== null ? '· Score: ' . $videoData['moodle_score'] . '%' : '' }}
-                                </span>
-                            @endif
-                        </div>
-                        <h4 style="color:#fff;font-weight:800;margin-bottom:8px;">{{ $lesson->title }}</h4>
-                        <p style="opacity:0.9;margin-bottom:20px;font-size:14px;">
-                            This unit connects directly to The Open University of Tanzania (OUT) Moodle OER &amp; SCORM/H5P environment using signed single sign-on.
-                        </p>
-                        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-                            <a href="{{ $videoData['moodle_launch_url'] }}" target="_blank" rel="noopener"
-                               style="display:inline-flex;align-items:center;gap:8px;background:#F4ED2D;color:#013BA6;padding:12px 24px;border-radius:10px;font-weight:800;text-decoration:none;">
-                                <i class="fas fa-external-link-alt"></i> Launch in OUT Moodle
-                            </a>
-                            <button type="button" id="btnSyncMoodleCompletion"
-                                data-sync-url="{{ route('student.courses.lesson.moodle_sync', ['courseId' => $course->id, 'lessonId' => $lesson->id]) }}"
-                                onclick="(async function(btn){btn.disabled=true;try{const r=await fetch(btn.dataset.syncUrl,{method:'POST',headers:{'X-CSRF-TOKEN':'{{ csrf_token() }}','Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({completed:true})});const d=await r.json();if(d.success){btn.innerHTML='<i class=\'fas fa-check me-1\'></i> Lab Synced';}else{btn.disabled=false;}}catch(e){btn.disabled=false;}})(this)"
-                                style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.4);color:#fff;padding:11px 18px;border-radius:10px;font-weight:700;cursor:pointer;">
-                                <i class="fas fa-sync-alt"></i> Mark Lab Completed
-                            </button>
-                        </div>
-                    </div>
-                @else
-                    {{-- Normal (non-live) lesson video --}}
-                    @if ($videoData && $videoData['type'] === 'url' && $videoData['url'])
-                        @if ($videoData['is_youtube'])
-                            <div id="video-player-container">
-                                <iframe width="100%" height="500" src="{{ $videoData['embed_url'] }}" frameborder="0"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                    allowfullscreen class="video-iframe"></iframe>
-                            </div>
-                        @elseif($videoData['is_vimeo'])
-                            <div id="video-player-container">
-                                <iframe src="{{ $videoData['embed_url'] }}" width="100%" height="500" frameborder="0"
-                                    allow="autoplay; fullscreen; picture-in-picture" allowfullscreen
-                                    class="video-iframe"></iframe>
-                            </div>
-                        @else
-                            <div id="video-player-container">
-                                <video id="lesson-video-player" class="video-js vjs-default-skin" controls preload="auto"
+                                <video id="lesson-video-player" class="video-js vjs-default-skin vjs-big-play-centered w-100" controls preload="auto" playsinline
                                     data-setup='{}'>
                                     <source src="{{ $videoData['url'] }}" type="{{ $videoData['mime_type'] ?? 'video/mp4' }}">
                                 </video>
                             </div>
-                        @endif
-                    @elseif($videoData && in_array($videoData['type'], ['upload', 'rustfs'], true) && $videoData['url'])
-                        <div id="video-player-container">
-                            <video id="lesson-video-player" class="video-js vjs-default-skin" controls preload="auto"
-                                data-setup='{}'>
-                                <source src="{{ $videoData['url'] }}" type="{{ $videoData['mime_type'] ?? 'video/mp4' }}">
-                            </video>
+                        </div>
+                    @endif
+
+                @elseif (!empty($lesson->interactive_config) || in_array($lesson->lesson_type, ['checklist', 'table', 'board', 'forum'], true) || ($lesson->lesson_type === 'interactive' && empty($videoData['is_moodle'])))
+                    @php
+                        $icfg = is_array($lesson->interactive_config) ? $lesson->interactive_config : [];
+                        $actType = $icfg['activity_type'] ?? $lesson->lesson_type ?? 'flashcards';
+                        $syncUrl = route('student.courses.lesson.moodle_sync', ['courseId' => ($course->id ?? $lesson->topic->course_id), 'lessonId' => $lesson->id]);
+                    @endphp
+                    <div class="card border-0 shadow-sm mb-4 overflow-hidden" style="border-radius:16px;">
+                        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2 py-3 px-4"
+                             style="background: linear-gradient(135deg, #013BA6 0%, #228DDD 100%); color:#fff; border-bottom:3px solid #F4ED2D;">
+                            <div class="d-flex align-items-center gap-2">
+                                <span style="background:rgba(255,255,255,0.18);padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;">
+                                    <i class="fas fa-puzzle-piece me-1"></i> {{ strtoupper(str_replace('_', ' ', $actType)) }}
+                                </span>
+                                <h5 class="mb-0 text-white fw-bold" style="font-size:16px;">{{ $lesson->title }}</h5>
+                            </div>
+                            <button type="button" class="btn btn-sm fw-bold" style="background:#F4ED2D;color:#013BA6;"
+                                onclick="(async function(btn){btn.disabled=true;try{const r=await fetch('{{ $syncUrl }}',{method:'POST',headers:{'X-CSRF-TOKEN':'{{ csrf_token() }}','Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({completed:true,score:100})});const d=await r.json();if(d.success){btn.innerHTML='<i class=\'fas fa-check-circle me-1\'></i> Mastery Saved (100%)';document.getElementById('mark-complete-btn')?.click();}else{btn.disabled=false;}}catch(e){btn.disabled=false;}})(this)">
+                                <i class="fas fa-check-double me-1"></i> Complete &amp; Record Score
+                            </button>
+                        </div>
+                        <div class="card-body p-4 bg-white">
+                            @if ($actType === 'flashcards' || $actType === 'drag_drop')
+                                @php $cards = is_array($icfg['cards'] ?? null) ? $icfg['cards'] : [['front' => 'Core Concept', 'back' => 'Click a card to flip and verify your recall.']]; @endphp
+                                <p class="small text-muted mb-3">Click any card to flip between prompt and answer:</p>
+                                <div class="row g-3">
+                                    @foreach ($cards as $cIdx => $card)
+                                        <div class="col-md-6">
+                                            <div class="p-3 rounded-3 border bg-light h-100" style="cursor:pointer;min-height:110px;"
+                                                 onclick="const f=this.querySelector('.fc-front'),b=this.querySelector('.fc-back');if(b.classList.contains('d-none')){f.classList.add('d-none');b.classList.remove('d-none');this.style.background='#eef6ff';}else{b.classList.add('d-none');f.classList.remove('d-none');this.style.background='';}">
+                                                <div class="d-flex justify-content-between small text-primary fw-bold mb-1">
+                                                    <span>Card #{{ $cIdx + 1 }}</span><span><i class="fas fa-sync-alt"></i> Flip</span>
+                                                </div>
+                                                <div class="fc-front fw-semibold text-dark">{{ $card['front'] ?? '' }}</div>
+                                                <div class="fc-back d-none text-success fw-semibold">{{ $card['back'] ?? '' }}</div>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @elseif ($actType === 'checklist')
+                                @php $tasks = is_array($icfg['items'] ?? null) ? $icfg['items'] : ['Complete lesson reading', 'Verify key takeaways']; @endphp
+                                <div class="list-group">
+                                    @foreach ($tasks as $tIdx => $taskText)
+                                        <label class="list-group-item d-flex align-items-center gap-3" style="cursor:pointer;">
+                                            <input type="checkbox" class="form-check-input mt-0" onchange="const all=this.closest('.list-group').querySelectorAll('input[type=checkbox]');const done=[...all].filter(i=>i.checked).length;if(done===all.length){document.getElementById('mark-complete-btn')?.removeAttribute('disabled');}">
+                                            <span>{{ $taskText }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            @elseif ($actType === 'table')
+                                @php
+                                    $cols = is_array($icfg['columns'] ?? null) ? $icfg['columns'] : ['Item', 'Observation', 'Status'];
+                                    $rows = is_array($icfg['rows'] ?? null) ? $icfg['rows'] : [];
+                                @endphp
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-hover align-middle mb-2" id="nativeCollabTable-{{ $lesson->id }}">
+                                        <thead class="table-light"><tr>@foreach($cols as $col)<th>{{ $col }}</th>@endforeach</tr></thead>
+                                        <tbody>
+                                            @forelse ($rows as $row)
+                                                <tr>@foreach ($cols as $cIdx => $col)<td contenteditable="true">{{ $row[$cIdx] ?? '' }}</td>@endforeach</tr>
+                                            @empty
+                                                <tr>@foreach ($cols as $col)<td contenteditable="true">Enter note...</td>@endforeach</tr>
+                                            @endforelse
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="const tb=document.querySelector('#nativeCollabTable-{{ $lesson->id }} tbody');const tr=tb.rows[0].cloneNode(true);[...tr.cells].forEach(c=>c.textContent='New entry');tb.appendChild(tr);"><i class="fas fa-plus me-1"></i>Add Row</button>
+                            @elseif ($actType === 'board')
+                                @php $bCols = is_array($icfg['columns'] ?? null) ? $icfg['columns'] : ['Ideas', 'In Progress', 'Verified']; @endphp
+                                <div class="row g-3">
+                                    @foreach ($bCols as $bCol)
+                                        <div class="col-md-4">
+                                            <div class="p-3 rounded-3 bg-light border h-100">
+                                                <h6 class="fw-bold text-primary mb-2">{{ $bCol }}</h6>
+                                                <div class="p-2 rounded bg-white border small mb-2">{{ $icfg['prompt'] ?? 'Post ideas and reflections for ' . $bCol }}</div>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @elseif ($actType === 'forum')
+                                <div class="p-3 rounded-3 bg-light border d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                    <div>
+                                        <h6 class="fw-bold mb-1">Class Discussion &amp; Q&amp;A Prompt</h6>
+                                        <p class="small text-muted mb-0">{{ $icfg['prompt'] ?? ($lesson->description ?: 'Join classmates and instructors in the course discussion forum.') }}</p>
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-primary" onclick="if(typeof switchTab==='function'){switchTab('forum');}">
+                                        <i class="fas fa-comments me-1"></i> Open Course Forum
+                                    </button>
+                                </div>
+                            @else
+                                <p class="mb-0 text-dark">{{ $icfg['prompt'] ?? $lesson->description ?? 'Interactive learning module.' }}</p>
+                            @endif
+                        </div>
+                    </div>
+                @elseif ($videoData && ($videoData['is_moodle'] ?? false))
+                    <div class="card border-0 shadow-sm mb-4 overflow-hidden" style="border-radius:16px;">
+                        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2 py-3 px-4"
+                             style="background: linear-gradient(135deg, #013BA6 0%, #228DDD 100%); color: #fff; border-bottom: 3px solid #F4ED2D;">
+                            <div class="d-flex align-items-center gap-2">
+                                <span style="background:rgba(255,255,255,0.18);padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:0.04em;">
+                                    <i class="fas fa-puzzle-piece me-1"></i> INTERACTIVE LEARNING LAB
+                                </span>
+                                <h5 class="mb-0 text-white fw-bold" style="font-size:16px;">{{ $lesson->title }}</h5>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                @if (!empty($videoData['moodle_completed_at']))
+                                    <span style="background:rgba(16,185,129,0.22);border:1px solid rgba(16,185,129,0.55);color:#d1fae5;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;">
+                                        <i class="fas fa-check-circle me-1"></i> Completed {{ $videoData['moodle_score'] !== null ? '· Score: ' . $videoData['moodle_score'] . '%' : '' }}
+                                    </span>
+                                @endif
+                                <button type="button" id="btnSyncMoodleCompletion"
+                                    data-sync-url="{{ route('student.courses.lesson.moodle_sync', ['courseId' => ($course->id ?? $lesson->topic->course_id), 'lessonId' => $lesson->id]) }}"
+                                    onclick="(async function(btn){btn.disabled=true;try{const r=await fetch(btn.dataset.syncUrl,{method:'POST',headers:{'X-CSRF-TOKEN':'{{ csrf_token() }}','Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({completed:true})});const d=await r.json();if(d.success){btn.innerHTML='<i class=\'fas fa-check me-1\'></i> Completed';}else{btn.disabled=false;}}catch(e){btn.disabled=false;}})(this)"
+                                    class="btn btn-sm fw-bold" style="background:#F4ED2D;color:#013BA6;">
+                                    <i class="fas fa-check-double me-1"></i> Save Progress
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body p-0 bg-white">
+                            @if (!empty($videoData['moodle_launch_url']))
+                                <iframe src="{{ $videoData['moodle_launch_url'] }}"
+                                        title="{{ $lesson->title }}"
+                                        style="width:100%;height:560px;border:0;display:block;"
+                                        allow="fullscreen; autoplay; microphone; camera"></iframe>
+                            @else
+                                <div class="p-4 text-muted small">Interactive activity content will appear here once published.</div>
+                            @endif
+                        </div>
+                    </div>
+                @else
+                    {{-- Native LMS OUT Video Card (Adaptive HLS Vault + Direct Sovereign Stream) --}}
+                    @if ($videoData && !empty($videoData['url']))
+                        <div class="lmsout-player-card rounded-4 overflow-hidden shadow-sm border-0 mb-2" style="background:#0f172a;">
+                            <div class="d-flex align-items-center justify-content-between px-3 py-2 flex-wrap gap-2" style="background: linear-gradient(135deg, #013BA6 0%, #0f172a 100%); color:#fff; border-bottom:2px solid #F4ED2D;">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge" style="background:#F4ED2D;color:#013BA6;font-weight:700;font-size:11px;">LMS OUT PLAYER</span>
+                                    <span class="small fw-semibold text-white">{{ $lesson->title }}</span>
+                                </div>
+                                <span class="badge {{ !empty($videoData['is_hls']) ? 'bg-success' : 'bg-primary' }}" style="font-size:11px;">
+                                    <i class="fas fa-shield-alt me-1"></i>
+                                    {{ !empty($videoData['is_hls']) ? 'OUT Adaptive HLS (' . (!empty($videoData['hls_renditions']) ? implode('/', $videoData['hls_renditions']) : '360p/480p/720p') . ')' : ($videoData['source_label'] ?? 'OUT Protected Stream') }}
+                                </span>
+                            </div>
+                            <div id="video-player-container">
+                                <video id="lesson-video-player" class="video-js vjs-default-skin vjs-big-play-centered w-100" controls preload="auto" playsinline
+                                    data-setup='{}'>
+                                    <source src="{{ $videoData['url'] }}" type="{{ $videoData['mime_type'] ?? 'video/mp4' }}">
+                                </video>
+                            </div>
                         </div>
                     @endif
                 @endif
 
-                @if ($videoData && empty($videoData['is_moodle']) && ($videoData['url'] || ($videoData['embed_url'] ?? null)))
-                    @php
-                        $isExternalEmbed = !empty($videoData['is_youtube']) || !empty($videoData['is_vimeo']);
-                    @endphp
-                    <!-- v3.0.0 Enhanced Video Player Controls Bar -->
+                @if ($videoData && empty($videoData['is_moodle']) && !empty($videoData['url']))
+                    <!-- LMS OUT Native Video Player Controls Bar -->
                     <div class="lmsout-video-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 mb-3 px-3 py-2 rounded-3" style="background:#0f172a;color:#f8fafc;font-size:13px;">
                         <div class="d-flex align-items-center gap-2 flex-wrap">
-                            @if (!$isExternalEmbed)
-                                <span class="text-white-50 small fw-semibold"><i class="fas fa-sliders-h me-1"></i> Player Controls:</span>
-                                <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.lmsoutVideoSeek && window.lmsoutVideoSeek(-10)" title="Rewind 10s">
-                                    <i class="fas fa-undo-alt"></i> -10s
-                                </button>
-                                <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.lmsoutVideoSeek && window.lmsoutVideoSeek(10)" title="Forward 10s">
-                                    <i class="fas fa-redo-alt"></i> +10s
-                                </button>
-                                <div class="d-inline-flex align-items-center gap-1 ms-1">
-                                    <label for="lmsout-speed-select" class="text-white-50 small mb-0">Speed:</label>
-                                    <select id="lmsout-speed-select" class="form-select form-select-sm bg-dark text-white border-secondary py-0 px-2" style="width:auto;font-size:12px;height:26px;" onchange="window.lmsoutSetVideoSpeed && window.lmsoutSetVideoSpeed(this.value)">
-                                        <option value="0.5">0.5x</option>
-                                        <option value="0.75">0.75x</option>
-                                        <option value="1" selected>1.0x (Normal)</option>
-                                        <option value="1.25">1.25x</option>
-                                        <option value="1.5">1.5x</option>
-                                        <option value="2">2.0x</option>
-                                    </select>
-                                </div>
-                            @else
-                                <span class="text-white-50 small fw-semibold"><i class="fas fa-video me-1"></i> {{ !empty($videoData['is_youtube']) ? 'YouTube Player' : 'Vimeo Player' }}</span>
-                            @endif
+                            <span class="text-white-50 small fw-semibold"><i class="fas fa-sliders-h me-1"></i> LMS OUT Controls:</span>
+                            <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.lmsoutVideoSeek && window.lmsoutVideoSeek(-10)" title="Rewind 10s">
+                                <i class="fas fa-undo-alt"></i> -10s
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.lmsoutVideoSeek && window.lmsoutVideoSeek(10)" title="Forward 10s">
+                                <i class="fas fa-redo-alt"></i> +10s
+                            </button>
+                            <div class="d-inline-flex align-items-center gap-1 ms-1">
+                                <label for="lmsout-speed-select" class="text-white-50 small mb-0">Speed:</label>
+                                <select id="lmsout-speed-select" class="form-select form-select-sm bg-dark text-white border-secondary py-0 px-2" style="width:auto;font-size:12px;height:26px;" onchange="window.lmsoutSetVideoSpeed && window.lmsoutSetVideoSpeed(this.value)">
+                                    <option value="0.5">0.5x</option>
+                                    <option value="0.75">0.75x</option>
+                                    <option value="1" selected>1.0x (Normal)</option>
+                                    <option value="1.25">1.25x</option>
+                                    <option value="1.5">1.5x</option>
+                                    <option value="2">2.0x</option>
+                                </select>
+                            </div>
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            @if (!$isExternalEmbed && empty($videoData['is_moodle']))
-                                <span class="badge {{ !empty($videoData['is_hls']) ? 'bg-success' : 'bg-primary' }}" style="font-size:11px;">
-                                    <i class="fas fa-shield-alt me-1"></i>
-                                    @if (!empty($videoData['is_hls']))
-                                        OUT Vault · Adaptive HLS ({{ !empty($videoData['hls_renditions']) ? implode('/', $videoData['hls_renditions']) : '360p/480p/720p' }})
-                                    @else
-                                        OUT Sovereign Stream
-                                    @endif
-                                </span>
-                                <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.lmsoutTogglePiP && window.lmsoutTogglePiP()" title="Picture-in-Picture">
-                                    <i class="fas fa-clone me-1"></i> PiP
-                                </button>
-                            @endif
+                            <span class="badge {{ !empty($videoData['is_hls']) ? 'bg-success' : 'bg-primary' }}" style="font-size:11px;">
+                                <i class="fas fa-shield-alt me-1"></i>
+                                @if (!empty($videoData['is_hls']))
+                                    OUT Adaptive HLS ({{ !empty($videoData['hls_renditions']) ? implode('/', $videoData['hls_renditions']) : '360p/480p/720p' }})
+                                @else
+                                    OUT Protected Stream
+                                @endif
+                            </span>
+                            <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.lmsoutTogglePiP && window.lmsoutTogglePiP()" title="Picture-in-Picture">
+                                <i class="fas fa-clone me-1"></i> PiP
+                            </button>
                             <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.lmsoutToggleTheater && window.lmsoutToggleTheater()" title="Toggle Theater Mode (T)">
                                 <i class="fas fa-expand-alt me-1"></i> Theater Mode
                             </button>
@@ -247,10 +323,38 @@
                     </div>
                 @endif
 
+                @if ($lesson->content_text)
+                    <div class="description-content mt-4 p-4 rounded-3 bg-white border">
+                        <h3 class="mb-3">{{ __('Lesson Content & Reading Notes') }}</h3>
+                        <div class="lesson-rich-content table-responsive">{!! $lesson->content_text !!}</div>
+                    </div>
+                    <style>
+                        .lesson-rich-content table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+                        .lesson-rich-content th, .lesson-rich-content td { border: 1px solid #dee2e6; padding: 8px 12px; }
+                        .lesson-rich-content thead th { background: #f8fafc; font-weight: 700; }
+                    </style>
+                @endif
+
                 @if ($lesson->description)
                     <div class="description-content mt-4">
                         <h3 class="mb-3">{{ __('student.description') }}</h3>
                         <div class="lesson-description-content">{!! $lesson->description !!}</div>
+                    </div>
+                @endif
+
+                @if ($lesson->attachments && $lesson->attachments->isNotEmpty())
+                    <div class="mt-4 p-3 rounded-3 border bg-light">
+                        <h5 class="h6 fw-bold mb-2"><i class="fas fa-paperclip me-2 text-primary"></i>{{ __('Course Files & Study Materials') }}</h5>
+                        <div class="d-flex flex-column gap-2">
+                            @foreach ($lesson->attachments as $att)
+                                <a href="{{ app(\App\Services\RustFsMediaService::class)->attachmentDownloadUrl($att) }}"
+                                   target="_blank" rel="noopener"
+                                   class="d-flex align-items-center justify-content-between p-2 rounded bg-white border text-decoration-none text-dark">
+                                    <span class="small fw-semibold"><i class="fas fa-file-download me-2 text-primary"></i>{{ $att->title }} <span class="text-muted fw-normal">({{ $att->original_filename }})</span></span>
+                                    <span class="badge bg-primary-subtle text-primary">{{ $att->file_size > 0 ? number_format($att->file_size / 1024, 1) . ' KB' : 'Download' }}</span>
+                                </a>
+                            @endforeach
+                        </div>
                     </div>
                 @endif
 

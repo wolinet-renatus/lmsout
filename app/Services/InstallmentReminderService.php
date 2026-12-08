@@ -60,7 +60,6 @@ class InstallmentReminderService
             $body = "Hello {$studentName},\n\nInstallment #{$schedule->installment_number} (" . number_format((float) $schedule->remaining_amount, 2) . ") for "
                 . ($invoice->course?->title ?? 'your course')
                 . " is due on " . optional($schedule->due_date)->format('Y-m-d')
-                . ".\nControl Number: " . ($invoice->control_number ?? 'Pending')
                 . "\nInvoice: {$invoice->invoice_number}";
 
             if ($tpl) {
@@ -70,7 +69,6 @@ class InstallmentReminderService
                     'installment_number' => $schedule->installment_number,
                     'amount_due' => number_format((float) $schedule->remaining_amount, 2),
                     'due_date' => optional($schedule->due_date)->format('Y-m-d') ?? '',
-                    'control_number' => $invoice->control_number ?? 'N/A',
                     'invoice_number' => $invoice->invoice_number,
                     'balance' => number_format((float) $invoice->balance, 2),
                 ]);

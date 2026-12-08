@@ -43,7 +43,7 @@
                             <th>Contact</th>
                             <th>Branch</th>
                             <th>Course</th>
-                            <th>Invoice / Control No.</th>
+                            <th>Invoice #</th>
                             <th>Source</th>
                             <th class="text-right">Action</th>
                         </tr>
@@ -63,8 +63,7 @@
                                 <td class="small">
                                     @if ($inv)
                                         <a href="{{ route('admin.campus.invoices.show', $inv) }}">{{ $inv->invoice_number }}</a>
-                                        <br><span class="text-muted">CN: {{ $inv->control_number ?? '-' }}</span>
-                                        <span class="badge badge-{{ $inv->payment_status === 'paid' ? 'success' : ($inv->payment_status === 'partial' ? 'warning' : 'danger') }}">{{ ucfirst($inv->payment_status) }}</span>
+                                        <br><span class="badge badge-{{ $inv->payment_status === 'paid' ? 'success' : ($inv->payment_status === 'partial' ? 'warning' : 'danger') }}">{{ ucfirst($inv->payment_status) }}</span>
                                     @else - @endif
                                 </td>
                                 <td><span class="badge badge-light">{{ ucfirst($a->source ?? 'admin') }}</span></td>

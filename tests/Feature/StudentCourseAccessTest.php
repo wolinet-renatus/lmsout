@@ -89,7 +89,7 @@ class StudentCourseAccessTest extends TestCase
             'title'           => 'Lesson 1: Domain Driven Design',
             'description'     => 'Introductory lecture on bounded contexts.',
             'video_type'      => 'url',
-            'video_url'       => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            'video_url'       => 'https://cdn.lmsout.wolinet.com/lectures/ddd-intro.mp4',
             'duration'        => 600,
             'order'           => 1,
         ]);
@@ -127,7 +127,7 @@ class StudentCourseAccessTest extends TestCase
         ]);
     }
 
-    public function test_course_access_loads_first_lesson_and_renders_youtube_toolbar_cleanly(): void
+    public function test_course_access_loads_first_lesson_and_renders_native_lmsout_player_cleanly(): void
     {
         $response = $this->actingAs($this->student)
             ->get(route('student.courses.access', $this->course->id));
@@ -135,9 +135,11 @@ class StudentCourseAccessTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee($this->lesson1->title, false);
         $response->assertSee('0/3 (0%)', false);
-        $response->assertSee('YouTube Player', false);
+        $response->assertSee('LMS OUT PLAYER', false);
+        $response->assertSee('lmsoutVideoSeek(-10)', false);
         $response->assertSee('Theater Mode', false);
-        $response->assertDontSee('lmsoutVideoSeek(-10)', false);
+        $response->assertDontSee('YouTube Player', false);
+        $response->assertDontSee('youtube.com/embed', false);
         $response->assertDontSee('disabled style=&quot;opacity: 0.6', false);
 
         // Initial visit initializes LessonProgress automatically

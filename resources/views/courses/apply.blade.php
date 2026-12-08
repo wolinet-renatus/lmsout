@@ -34,7 +34,7 @@
                     <div class="card border-0 shadow-sm mt-3">
                         <div class="card-body d-flex flex-wrap justify-content-between align-items-center">
                             <div class="small text-muted mb-2 mb-md-0">
-                                Offline-first: you will immediately receive your Invoice &amp; GePG Control Number, or continue to online payment if selected.
+                                Offline-first: you will immediately receive your Official Tuition Invoice, or continue to online payment if selected.
                             </div>
                             <button type="submit" class="btn btn-primary btn-lg px-4">
                                 <i class="fa-solid fa-paper-plane me-1"></i> Submit Application

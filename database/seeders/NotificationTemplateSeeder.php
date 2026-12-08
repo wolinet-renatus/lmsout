@@ -19,12 +19,12 @@ class NotificationTemplateSeeder extends Seeder
     {
         $templates = [
             [
-                'key' => 'invoice_control_number',
-                'name' => 'Invoice & Control Number Issued',
+                'key' => 'invoice_issued',
+                'name' => 'Official Tuition Invoice Issued',
                 'channel' => 'email',
-                'subject' => 'Your OUT LMS Invoice & Control Number ({control_number})',
-                'body' => "Hello {student_name},\n\nYour registration for {course_title} at {branch_name} is confirmed as pending payment.\n\nInvoice Number: {invoice_number}\nGePG Control Number: {control_number}\nAmount Due: {amount_due}\nDue Date: {due_date}\n\nYou may pay using your control number or upload your receipt via your Student Portal.",
-                'variables' => ['student_name', 'course_title', 'branch_name', 'invoice_number', 'control_number', 'amount_due', 'due_date'],
+                'subject' => 'Your OUT LMS Official Invoice ({invoice_number})',
+                'body' => "Hello {student_name},\n\nYour registration for {course_title} at {branch_name} is confirmed as pending payment.\n\nInvoice Number: {invoice_number}\nAmount Due: {amount_due}\nDue Date: {due_date}\n\nYou may pay online or upload your bank payment receipt via your Student Portal.",
+                'variables' => ['student_name', 'course_title', 'branch_name', 'invoice_number', 'amount_due', 'due_date'],
                 'is_active' => true,
             ],
             [
@@ -32,8 +32,8 @@ class NotificationTemplateSeeder extends Seeder
                 'name' => 'Installment Due Reminder',
                 'channel' => 'email',
                 'subject' => 'Installment #{installment_number} Payment Reminder - {course_title}',
-                'body' => "Hello {student_name},\n\nThis is a friendly reminder that installment #{installment_number} ({amount_due}) for {course_title} is due on {due_date}.\n\nControl Number: {control_number}\nInvoice Number: {invoice_number}\nRemaining Balance: {balance}\n\nPlease settle on time to remain eligible for your certificate.",
-                'variables' => ['student_name', 'course_title', 'installment_number', 'amount_due', 'due_date', 'control_number', 'invoice_number', 'balance'],
+                'body' => "Hello {student_name},\n\nThis is a friendly reminder that installment #{installment_number} ({amount_due}) for {course_title} is due on {due_date}.\n\nInvoice Number: {invoice_number}\nRemaining Balance: {balance}\n\nPlease settle on time to remain eligible for your certificate.",
+                'variables' => ['student_name', 'course_title', 'installment_number', 'amount_due', 'due_date', 'invoice_number', 'balance'],
                 'is_active' => true,
             ],
             [
@@ -41,8 +41,8 @@ class NotificationTemplateSeeder extends Seeder
                 'name' => 'Overdue Installment Notice',
                 'channel' => 'email',
                 'subject' => 'Action Required: Overdue Installment for {course_title}',
-                'body' => "Hello {student_name},\n\nYour installment #{installment_number} of {amount_due} for {course_title} (Invoice {invoice_number}) is overdue since {due_date}.\n\nControl Number: {control_number}\nOutstanding Balance: {balance}\n\nPlease clear the balance or upload payment proof in your Student Portal.",
-                'variables' => ['student_name', 'course_title', 'installment_number', 'amount_due', 'due_date', 'control_number', 'invoice_number', 'balance'],
+                'body' => "Hello {student_name},\n\nYour installment #{installment_number} of {amount_due} for {course_title} (Invoice {invoice_number}) is overdue since {due_date}.\n\nOutstanding Balance: {balance}\n\nPlease clear the balance or upload payment proof in your Student Portal.",
+                'variables' => ['student_name', 'course_title', 'installment_number', 'amount_due', 'due_date', 'invoice_number', 'balance'],
                 'is_active' => true,
             ],
             [

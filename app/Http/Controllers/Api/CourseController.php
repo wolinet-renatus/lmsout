@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
 use App\Models\CourseCategory;
+use App\Models\CourseLanguage;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -25,7 +26,7 @@ class CourseController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Course::with(['instructor', 'categoryRelation', 'defaultBranch:id,name', 'defaultVenue:id,name'])
+        $query = Course::with(['instructor', 'categoryRelation', 'subcategoryRelation:id,parent_id,name,slug', 'defaultBranch:id,name', 'defaultVenue:id,name'])
             ->where('status', 'published')
             ->where('visibility', 'public');
 
@@ -45,12 +46,21 @@ class CourseController extends Controller
             $query->where('title', 'like', "%{$search}%");
         }
 
-        // Category Filter
+        // Category & Subcategory Filter
         if ($request->has('categories')) {
             $categories = is_array($request->categories) ? $request->categories : explode(',', $request->categories);
             if (!empty($categories)) {
-                $query->whereIn('course_category_id', $categories);
+                $query->where(function ($q) use ($categories) {
+                    $q->whereIn('course_category_id', $categories)
+                        ->orWhereIn('course_subcategory_id', $categories);
+                });
             }
+        }
+        if ($request->filled('subcategory_id')) {
+            $query->where('course_subcategory_id', $request->integer('subcategory_id'));
+        }
+        if ($request->filled('language_id')) {
+            $query->where('course_language_id', $request->integer('language_id'));
         }
 
         // Price Filter
@@ -83,14 +93,58 @@ class CourseController extends Controller
     }
 
     /**
-     * Categories.
+     * Categories (nested parent categories with subcategories & sovereign RustFS image URLs).
      */
     public function categories()
     {
-        $categories = CourseCategory::select('id', 'name', 'slug', 'icon')->get();
+        $categories = CourseCategory::query()
+            ->where('is_active', true)
+            ->whereNull('parent_id')
+            ->with(['subcategories' => function ($q) {
+                $q->select('id', 'parent_id', 'name', 'slug', 'icon', 'image_path', 'image_disk', 'display_order');
+            }])
+            ->orderBy('display_order')
+            ->orderBy('name')
+            ->get(['id', 'parent_id', 'name', 'slug', 'icon', 'image_path', 'image_disk', 'display_order']);
+
         return response()->json([
             'success' => true,
-            'data' => $categories
+            'data' => $categories,
+        ]);
+    }
+
+    /**
+     * Active subcategories for a given parent category.
+     */
+    public function subcategories(int $id)
+    {
+        $subcategories = CourseCategory::query()
+            ->where('is_active', true)
+            ->where('parent_id', $id)
+            ->orderBy('display_order')
+            ->orderBy('name')
+            ->get(['id', 'parent_id', 'name', 'slug', 'icon', 'image_path', 'image_disk', 'display_order']);
+
+        return response()->json([
+            'success' => true,
+            'data' => $subcategories,
+        ]);
+    }
+
+    /**
+     * Active course languages.
+     */
+    public function languages()
+    {
+        $languages = CourseLanguage::query()
+            ->where('is_active', true)
+            ->orderBy('display_order')
+            ->orderBy('name')
+            ->get(['id', 'name', 'code', 'native_name']);
+
+        return response()->json([
+            'success' => true,
+            'data' => $languages,
         ]);
     }
     /**

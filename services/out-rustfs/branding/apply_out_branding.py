@@ -213,9 +213,14 @@ def sync_assets() -> None:
     light_svg = BRANDING_DIR / "out-vault-logo-light.svg"
     dark_svg = BRANDING_DIR / "out-vault-logo-dark.svg"
     symbol_svg = BRANDING_DIR / "out-vault-symbol.svg"
+    console_license = BRANDING_DIR / "OUT_CONSOLE_LICENSE"
 
     for base in [STATIC_DIR, STATIC_DIR / "out" / "console", STATIC_DIR / "rustfs" / "console"]:
         base.mkdir(parents=True, exist_ok=True)
+        if console_license.exists():
+            legal_dir = base / "legal"
+            legal_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(console_license, legal_dir / "LICENSE")
         if logo_png.exists():
             shutil.copy2(logo_png, base / "out-logo.png")
         if cover_png.exists():

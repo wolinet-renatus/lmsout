@@ -25,7 +25,7 @@ use Spatie\Permission\Models\Role;
 class CampusApplicationService
 {
     /**
-     * Inject SRS workflow service for fee calculation, control numbers, and installment splits.
+     * Inject SRS workflow service for fee calculation, invoices, and installment splits.
      */
     public function __construct(private SrsWorkflowService $srs)
     {
@@ -196,7 +196,7 @@ class CampusApplicationService
                 'enrolled_at' => $fees['net_amount'] <= 0 ? now() : null,
             ]);
 
-            // ---- Invoice + Control Number + Installment schedule
+            // ---- Invoice + Installment schedule
             $invoice = Invoice::create([
                 'invoice_number' => $this->nextInvoiceNumber(),
                 'applicant_id' => $applicant->id,
@@ -215,7 +215,6 @@ class CampusApplicationService
                 'issued_at' => now(),
                 'created_by' => $actor?->id,
             ]);
-            $invoice = $this->srs->ensureControlNumber($invoice);
             $this->srs->buildPaymentSchedules($invoice, $enrollment, $installmentPlan);
 
             // ---- Optional offline payment captured at the desk / receipt uploaded by applicant

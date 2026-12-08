@@ -209,8 +209,8 @@ class FrontendSettingSeeder extends Seeder
             'description' => 'The ability to learn at my own pace was a game-changer for me. The flexible schedule allowed me to balance my studies with work and personal life, making it possible.',
             'primary_label' => 'Become a Student',
             'primary_url' => '/register',
-            'secondary_label' => 'Become a Teacher',
-            'secondary_url' => '/become-instructor',
+            'secondary_label' => 'Browse Courses',
+            'secondary_url' => '/courses',
         ]);
 
         FrontendSetting::setValue('pages.home.features', [

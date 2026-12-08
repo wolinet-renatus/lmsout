@@ -21,12 +21,16 @@ class QuizQuestion extends Model
         'type',
         'options',
         'correct_answer',
+        'correct_answer_text',
+        'explanation',
+        'marks',
         'order',
     ];
 
     protected $casts = [
         'options' => 'array',
         'correct_answer' => 'integer',
+        'marks' => 'integer',
         'order' => 'integer',
     ];
 

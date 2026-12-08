@@ -184,7 +184,7 @@
         'actionRoute' => route('student.dashboard'),
         'filters' => $filters ?? [],
         'statusOptions' => $statusOptions ?? [],
-        'searchPlaceholder' => 'Search courses, instructors, invoices, control numbers...',
+        'searchPlaceholder' => 'Search courses, instructors, invoices...',
     ])
 
     <!-- Main Content 2-Column Responsive Grid -->
@@ -246,11 +246,11 @@
                 @include('partials.portal-card-pagination', ['paginator' => $recentEnrollments ?? null])
             </div>
 
-            <!-- My Campus Invoices & GePG Control Numbers -->
+            <!-- My Campus Invoices -->
             <div class="out-card">
                 <div class="out-card-header">
                     <h3 class="out-card-title">
-                        <i class="fa-solid fa-file-invoice-dollar text-success"></i> Invoices &amp; Control Numbers
+                        <i class="fa-solid fa-file-invoice-dollar text-success"></i> Campus Invoices
                     </h3>
                     <div class="d-flex align-items-center gap-2">
                         <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1" style="font-size: 11px;">
@@ -266,7 +266,6 @@
                         <thead class="table-light">
                             <tr>
                                 <th class="ps-3">Invoice</th>
-                                <th>Control No</th>
                                 <th>Course</th>
                                 <th>Balance</th>
                                 <th class="pe-3">Status</th>
@@ -276,7 +275,6 @@
                             @forelse($recentInvoices ?? [] as $inv)
                                 <tr>
                                     <td class="ps-3"><code>{{ $inv->invoice_number }}</code></td>
-                                    <td><code>{{ $inv->control_number ?? '-' }}</code></td>
                                     <td>{{ \Illuminate\Support\Str::limit($inv->course?->title ?? 'Course Fee', 28) }}</td>
                                     <td>{{ currency_format($inv->balance) }}</td>
                                     <td class="pe-3">
@@ -287,7 +285,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="text-center text-muted py-3">No matching invoices found.</td>
+                                    <td colspan="4" class="text-center text-muted py-3">No matching invoices found.</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -558,13 +556,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 const qs = window.location.search || '';
                 if (invBody && Array.isArray(data.invoices) && !qs.includes('search=') && !qs.includes('status=') && !qs.includes('invoices_page=')) {
                     if (data.invoices.length === 0) {
-                        invBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">No matching invoices found.</td></tr>';
+                        invBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">No matching invoices found.</td></tr>';
                     } else {
                         invBody.innerHTML = data.invoices.map(function (inv) {
                             const cls = inv.payment_status === 'paid' ? 'bg-success' : (inv.payment_status === 'partial' ? 'bg-warning text-dark' : 'bg-danger');
                             return '<tr>'
                                 + '<td class="ps-3"><code>' + esc(inv.invoice_number) + '</code></td>'
-                                + '<td><code>' + esc(inv.control_number || '-') + '</code></td>'
                                 + '<td>' + esc(inv.course_title) + '</td>'
                                 + '<td>' + esc(inv.balance_formatted) + '</td>'
                                 + '<td class="pe-3"><span class="badge ' + cls + '">' + esc(String(inv.payment_status || 'unpaid').toUpperCase()) + '</span></td>'

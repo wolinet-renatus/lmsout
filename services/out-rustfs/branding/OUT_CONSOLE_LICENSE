@@ -1,0 +1,47 @@
+                         LMS OUT SOVEREIGN OBJECT VAULT
+                The Open University of Tanzania (OUT) — IEMT
+              Unified Institutional Media, OER & Backup License
+
+   TERMS AND CONDITIONS FOR INSTITUTIONAL USE, STORAGE GOVERNANCE, AND SECURITY
+
+   1. Grant of Institutional License.
+
+      Subject to the institutional policies of The Open University of Tanzania
+      (OUT) and the Institute of Educational and Management Technologies (IEMT),
+      authorized university administrators, coordinators, instructors, and LMS
+      services are licensed to operate the OUT Sovereign Object Vault as part
+      of the unified LMSOUT platform across authorized university infrastructure
+      and regional centers.
+
+   2. Sovereign Media & Data Governance.
+
+      All instructional video recordings, adaptive HLS streams (out-media-hls),
+      raw lecture uploads (out-media-raw), interactive Moodle OER/H5P/SCORM
+      objects (out-moodle-objects), and versioned disaster-recovery archives
+      (out-backups) remain the institutional property of The Open University of
+      Tanzania (OUT). No telemetry, tracking, or unauthorized third-party cloud
+      egress is permitted.
+
+   3. Private Access Control & Bucket Security.
+
+      Every bucket within this vault operates under strict Private Access Block
+      enforcement. Protected educational streams and academic assets are
+      delivered exclusively via LMSOUT role-verified signed sessions and internal
+      bridge proxies rather than unauthenticated public links.
+
+   4. Unified Ecosystem Interoperability.
+
+      This object vault operates over the isolated out-bridge service network in
+      coordination with the LMSOUT Laravel Core, Background FFmpeg Media
+      Transcoder, and OUT Moodle OER runtime under unified institutional RBAC and
+      audit governance.
+
+   5. Underlying Open-Source Component Notice.
+
+      Core object-storage engine binaries and foundational crates incorporated
+      into this container runtime remain licensed under the Apache License,
+      Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0), provided on an
+      "AS IS" basis without warranties or conditions of any kind, while all
+      institutional customizations, bucket policies, branding assets, and LMSOUT
+      integration workflows are governed under the LMS OUT institutional software
+      license.

@@ -8,14 +8,20 @@
     $resolvedTemplate = $template ?? null;
 
     if (! $resolvedTemplate && \Illuminate\Support\Facades\Schema::hasTable('certificate_templates')) {
-        if (!empty($certificate_number)) {
+        $certEnrollment = null;
+        if (! empty($enrollment_id)) {
+            $certEnrollment = \App\Models\Enrollment::with('course.certificateTemplate')->find((int) $enrollment_id);
+        } elseif (! empty($certificate_number)) {
             $certEnrollment = \App\Models\Enrollment::with('course.certificateTemplate')
-                ->where('certificate_number', $certificate_number)
+                ->where('certificate_serial', $certificate_number)
                 ->first();
-            $courseTemplate = $certEnrollment?->course?->certificateTemplate;
-            if ($courseTemplate && $courseTemplate->is_active) {
-                $resolvedTemplate = $courseTemplate;
+            if (! $certEnrollment && preg_match('/(?:OUT-)?CERT-(?:\d{4}-)?(\d+)/i', (string) $certificate_number, $m)) {
+                $certEnrollment = \App\Models\Enrollment::with('course.certificateTemplate')->find((int) $m[1]);
             }
+        }
+        $courseTemplate = $certEnrollment?->course?->certificateTemplate;
+        if ($courseTemplate && $courseTemplate->is_active) {
+            $resolvedTemplate = $courseTemplate;
         }
         $resolvedTemplate = $resolvedTemplate ?: \App\Models\CertificateTemplate::getDefault();
     }

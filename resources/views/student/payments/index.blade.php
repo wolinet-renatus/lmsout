@@ -161,9 +161,6 @@
                                             @endif
                                         </span>
                                     @endif
-                                    @if ($payment->control_number)
-                                        <span>Control #: <code>{{ $payment->control_number }}</code></span>
-                                    @endif
                                 </div>
                             </td>
                             <td>
@@ -310,14 +307,6 @@ document.addEventListener('DOMContentLoaded', function () {
                             span.appendChild(code);
                         }
                         invMeta.appendChild(span);
-                    }
-                    if (p.control_number) {
-                        const ctrlSpan = document.createElement('span');
-                        ctrlSpan.append('Control #: ');
-                        const ctrlCode = document.createElement('code');
-                        ctrlCode.textContent = p.control_number;
-                        ctrlSpan.appendChild(ctrlCode);
-                        invMeta.appendChild(ctrlSpan);
                     }
                 }
             });

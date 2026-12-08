@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
+use Throwable;
 
 /**
  * Frontend Setting Model
@@ -14,6 +16,10 @@ use Illuminate\Database\Eloquent\Model;
  */
 class FrontendSetting extends Model
 {
+    public const CACHE_KEY = 'lmsout.frontend_settings.map_v1';
+    private const CONTAINER_KEY = 'lmsout.frontend_settings.map';
+    private const CACHE_TTL_SECONDS = 300;
+
     protected $fillable = [
         'key',
         'value',
@@ -24,13 +30,75 @@ class FrontendSetting extends Model
     ];
 
     /**
+     * Flush cached frontend settings whenever a row changes.
+     */
+    protected static function booted(): void
+    {
+        static::saved(static fn () => self::flushCache());
+        static::deleted(static fn () => self::flushCache());
+    }
+
+    /**
      * Get value.
      */
     public static function getValue(string $key, $default = null)
     {
-        $value = optional(self::query()->where('key', $key)->first())->value ?? $default;
+        $map = self::loadAllMap();
+        $value = $map[$key] ?? $default;
 
         return is_array($value) ? self::resolveStoredUrls($value) : $value;
+    }
+
+    /**
+     * Flush request-scoped and Redis caches for frontend settings.
+     */
+    public static function flushCache(): void
+    {
+        app()->forgetInstance(self::CONTAINER_KEY);
+
+        try {
+            Cache::forget(self::CACHE_KEY);
+        } catch (Throwable) {
+            // Ignore cache store failures during early bootstrap.
+        }
+    }
+
+    /**
+     * Load all frontend settings once per request (backed by Redis outside unit tests).
+     *
+     * @return array<string, mixed>
+     */
+    private static function loadAllMap(): array
+    {
+        if (app()->bound(self::CONTAINER_KEY)) {
+            return app(self::CONTAINER_KEY);
+        }
+
+        $fetcher = static function (): array {
+            return self::query()
+                ->select(['key', 'value'])
+                ->get()
+                ->mapWithKeys(static fn (self $setting): array => [$setting->key => $setting->value])
+                ->all();
+        };
+
+        try {
+            if (app()->runningUnitTests()) {
+                $map = $fetcher();
+            } else {
+                try {
+                    $map = Cache::remember(self::CACHE_KEY, self::CACHE_TTL_SECONDS, $fetcher);
+                } catch (Throwable) {
+                    $map = $fetcher();
+                }
+            }
+        } catch (Throwable) {
+            return [];
+        }
+
+        app()->instance(self::CONTAINER_KEY, $map);
+
+        return $map;
     }
 
     /**

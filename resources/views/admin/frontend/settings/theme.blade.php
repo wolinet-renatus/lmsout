@@ -45,7 +45,7 @@
                         <a href="{{ route('home') }}" target="_blank" class="btn btn-light font-weight-bold" style="color: #013ba6; border-radius: 8px;">
                             <i class="fas fa-external-link-alt mr-1"></i> View Live Frontend
                         </a>
-                        <a href="{{ route('admin.settings.branding.edit') }}" class="btn btn-outline-light font-weight-bold" style="border-radius: 8px;">
+                        <a href="{{ route('admin.settings.branding') }}" class="btn btn-outline-light font-weight-bold" style="border-radius: 8px;">
                             <i class="fas fa-sliders-h mr-1"></i> Branding Settings
                         </a>
                     </div>

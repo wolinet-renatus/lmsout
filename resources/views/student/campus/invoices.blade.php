@@ -1,6 +1,6 @@
 @extends('layouts.student')
 
-@section('title', 'Campus Invoices & Control Numbers')
+@section('title', 'Campus Invoices & Billing')
 
 @section('content')
 @php
@@ -11,15 +11,15 @@
     <div>
         <div class="d-flex align-items-center gap-2 mb-1">
             <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary px-3 py-1 fw-semibold">
-                <i class="fa-solid fa-file-invoice-dollar me-1"></i> Campus Billing &amp; GePG
+                <i class="fa-solid fa-file-invoice-dollar me-1"></i> Campus Billing
             </span>
             <span class="badge rounded-pill bg-success bg-opacity-10 text-success px-3 py-1 d-inline-flex align-items-center gap-2" id="invoicesLiveBadge">
                 <span style="{{ $liveDotStyle }}"></span>
                 Live Sync: <span id="invoicesLiveTimestamp">{{ now()->format('H:i:s') }}</span>
             </span>
         </div>
-        <h1 class="h3 fw-bold mb-1" style="color:#0f172a;">Campus Invoices &amp; Control Numbers</h1>
-        <p class="text-muted mb-0">Track GePG Control Numbers, installment schedules, payment proofs, and real-time verification status.</p>
+        <h1 class="h3 fw-bold mb-1" style="color:#0f172a;">Campus Invoices &amp; Billing</h1>
+        <p class="text-muted mb-0">Track invoices, installment schedules, payment proofs, and real-time verification status.</p>
     </div>
     <div class="d-flex align-items-center gap-2">
         <button type="button" id="refreshInvoicesLiveBtn" class="btn btn-sm btn-outline-primary">
@@ -85,7 +85,7 @@
                 </select>
             </div>
             <div class="col-md-6">
-                <input type="search" name="search" value="{{ $searchTerm }}" class="form-control form-control-sm" placeholder="Search by Invoice #, GePG Control #, Course, or Campus...">
+                <input type="search" name="search" value="{{ $searchTerm }}" class="form-control form-control-sm" placeholder="Search by Invoice #, Course, or Campus...">
             </div>
             <div class="col-md-3 d-flex gap-2 justify-content-md-end">
                 <button type="submit" class="btn btn-sm btn-primary flex-grow-1 flex-md-grow-0">
@@ -131,14 +131,6 @@
                 </small>
             </div>
             <div class="d-flex flex-wrap gap-2 mt-2 mt-md-0">
-                @if (empty($inv->control_number) && $balance > 0)
-                    <form action="{{ route('student.campus.invoices.control-number', $inv->id) }}" method="POST" class="d-inline">
-                        @csrf
-                        <button type="submit" class="btn btn-sm btn-outline-secondary">
-                            <i class="fa-solid fa-hashtag me-1"></i> Generate Control #
-                        </button>
-                    </form>
-                @endif
                 <a href="{{ route('courses.apply.print', $inv->id) }}" target="_blank" class="btn btn-sm btn-outline-primary">
                     <i class="fa-solid fa-print me-1"></i> Print Invoice (QR)
                 </a>
@@ -162,14 +154,12 @@
             <div class="row g-3 mb-3">
                 <div class="col-md-3 col-6">
                     <div class="p-2 px-3 rounded bg-light border h-100">
-                        <small class="text-muted d-block">GePG Control Number</small>
+                        <small class="text-muted d-block">Invoice Number</small>
                         <div class="d-flex align-items-center justify-content-between gap-2">
-                            <strong class="text-primary fs-6" data-invoice-control="{{ $inv->id }}">{{ $inv->control_number ?? ($invStatus === 'paid' ? 'Direct / Settled' : 'Pending') }}</strong>
-                            @if ($inv->control_number)
-                                <button type="button" class="btn btn-link btn-sm p-0 text-secondary" onclick="navigator.clipboard?.writeText('{{ $inv->control_number }}')" title="Copy Control Number">
-                                    <i class="fa-regular fa-copy"></i>
-                                </button>
-                            @endif
+                            <strong class="text-primary fs-6">{{ $inv->invoice_number }}</strong>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-secondary" onclick="navigator.clipboard?.writeText('{{ $inv->invoice_number }}')" title="Copy Invoice Number">
+                                <i class="fa-regular fa-copy"></i>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -280,7 +270,7 @@
             @if ($balance > 0)
                 <form action="{{ route('student.campus.invoices.receipt', $inv) }}" method="POST" enctype="multipart/form-data" class="p-3 rounded bg-light border">
                     @csrf
-                    <h6 class="fw-bold mb-2">Upload Bank / Control Number Receipt</h6>
+                    <h6 class="fw-bold mb-2">Upload Bank Transfer / Payment Receipt</h6>
                     <div class="row g-2 align-items-end">
                         <div class="col-md-3">
                             <label class="form-label small mb-1">Amount Paid</label>
@@ -372,8 +362,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
             (data.invoices || []).forEach(inv => {
                 applyBadge(document.querySelector(`[data-invoice-status-badge="${inv.id}"]`), inv.payment_status, inv.payment_status_label);
-                const ctrlEl = document.querySelector(`[data-invoice-control="${inv.id}"]`);
-                if (ctrlEl) ctrlEl.textContent = inv.control_number || (inv.payment_status === 'paid' ? 'Direct / Settled' : 'Pending');
                 const paidEl = document.querySelector(`[data-invoice-paid="${inv.id}"]`);
                 if (paidEl) paidEl.textContent = inv.paid_formatted;
                 const balEl = document.querySelector(`[data-invoice-balance="${inv.id}"]`);

@@ -23,12 +23,17 @@ class CourseTopic extends Model
         'order',
         'drip_days',
         'drip_date',
+        'completion_rule',
+        'unlock_rule',
+        'xp_points',
     ];
 
     protected $casts = [
         'order' => 'integer',
         'drip_days' => 'integer',
         'drip_date' => 'datetime',
+        'unlock_rule' => 'array',
+        'xp_points' => 'integer',
     ];
 
     /**

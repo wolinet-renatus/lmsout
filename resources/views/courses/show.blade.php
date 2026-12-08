@@ -15,231 +15,383 @@
 @push('styles')
 <style>
     /* ==========================================================================
-       Course Details Redesign (Gradient Hero + Stacked Content Cards + Sticky Sidebar)
+       Course Details Compact Native Layout (Header Strip + Player + Tabbed Card + Sidebar)
        ========================================================================== */
     .lmsout-cd-page {
         background-color: #f8fafc;
         font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        padding-bottom: 64px;
+        padding-bottom: 36px;
     }
 
-    /* 1. Top Gradient Hero Banner */
+    /* 1. Ultra-Compact Course Header Bar (Replaces Tall Gradient Hero) */
     .lmsout-cd-hero {
-        background: linear-gradient(135deg, var(--theme) 0%, var(--theme-2, #228ddd) 100%);
-        padding: 36px 0 40px;
-        color: #ffffff;
+        background: #ffffff;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 12px 0;
+        color: #0f172a;
         position: relative;
-        overflow: hidden;
     }
     .lmsout-cd-hero__cat-pill {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        background: rgba(255, 255, 255, 0.16);
-        border: 1px solid rgba(255, 255, 255, 0.25);
-        color: #ffffff;
+        gap: 5px;
+        background: rgba(1, 59, 166, 0.08);
+        border: 1px solid rgba(1, 59, 166, 0.16);
+        color: var(--theme);
         font-size: 11px;
         font-weight: 600;
-        padding: 4px 12px;
+        padding: 2px 9px;
         border-radius: 999px;
-        margin-bottom: 12px;
         text-decoration: none;
     }
     .lmsout-cd-hero__cat-pill:hover {
-        color: #ffffff;
-        background: rgba(255, 255, 255, 0.24);
+        color: var(--theme);
+        background: rgba(1, 59, 166, 0.14);
     }
     .lmsout-cd-hero__title {
-        font-size: 28px;
+        font-size: 20px;
         font-weight: 800;
-        color: #ffffff;
+        color: #0f172a;
         line-height: 1.25;
-        letter-spacing: -0.02em;
-        margin: 0 0 8px;
-        max-width: 780px;
+        letter-spacing: -0.015em;
+        margin: 0;
     }
     .lmsout-cd-hero__subtitle {
-        font-size: 13.5px;
-        color: rgba(255, 255, 255, 0.86);
-        line-height: 1.55;
-        margin: 0 0 14px;
-        max-width: 720px;
+        display: none;
     }
     .lmsout-cd-hero__meta {
         display: flex;
         align-items: center;
         flex-wrap: wrap;
         gap: 8px;
-        margin-bottom: 14px;
+        margin-top: 6px;
     }
     .lmsout-cd-hero__rating {
         display: inline-flex;
         align-items: center;
-        gap: 3px;
-        font-size: 12px;
-        margin-right: 4px;
+        gap: 2px;
+        font-size: 11.5px;
     }
     .lmsout-cd-hero__rating .is-gold {
-        color: #fbbf24;
+        color: #f59e0b;
     }
     .lmsout-cd-hero__rating .is-muted {
-        color: rgba(255, 255, 255, 0.35);
+        color: #cbd5e1;
     }
     .lmsout-cd-hero__rating-text {
-        color: #ffffff;
+        color: #334155;
         font-weight: 600;
         margin-left: 4px;
-        font-size: 12px;
+        font-size: 11.5px;
     }
     .lmsout-cd-hero__pill {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        background: rgba(255, 255, 255, 0.15);
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        color: #ffffff;
+        gap: 4px;
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        color: #334155;
         font-size: 11px;
         font-weight: 600;
-        padding: 3px 10px;
+        padding: 2px 8px;
         border-radius: 999px;
     }
     .lmsout-cd-hero__author {
-        display: flex;
+        display: inline-flex;
         align-items: center;
-        gap: 8px;
-        font-size: 12.5px;
-        color: rgba(255, 255, 255, 0.9);
+        gap: 6px;
+        font-size: 11.5px;
+        color: #475569;
     }
     .lmsout-cd-hero__author-avatar {
-        width: 26px;
-        height: 26px;
+        width: 22px;
+        height: 22px;
         border-radius: 50%;
         object-fit: cover;
-        border: 1.5px solid rgba(255, 255, 255, 0.8);
+        border: 1px solid #cbd5e1;
     }
     .lmsout-cd-hero__author-initials {
-        width: 26px;
-        height: 26px;
+        width: 22px;
+        height: 22px;
         border-radius: 50%;
-        background: rgba(255, 255, 255, 0.22);
-        border: 1.5px solid rgba(255, 255, 255, 0.8);
-        color: #ffffff;
-        font-size: 10px;
+        background: rgba(1, 59, 166, 0.12);
+        border: 1px solid rgba(1, 59, 166, 0.25);
+        color: var(--theme);
+        font-size: 9.5px;
         font-weight: 700;
         display: inline-flex;
         align-items: center;
         justify-content: center;
     }
     .lmsout-cd-hero__author strong {
-        color: #ffffff;
+        color: #0f172a;
         font-weight: 700;
     }
 
     /* 2. Main Body Container */
     .lmsout-cd-body {
-        padding-top: 28px;
+        padding-top: 14px;
     }
 
-    /* Video / Thumbnail Preview Card */
-    .lmsout-cd-video-card {
-        position: relative;
-        border-radius: 16px;
-        overflow: hidden;
+    /* Course Video Player Card */
+    .out-player-shell {
         background: #0f172a;
-        box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
-        margin-bottom: 20px;
-        aspect-ratio: 16 / 9;
-        max-height: 410px;
-        width: 100%;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
+        margin-bottom: 12px;
+        border: 1px solid #1e293b;
     }
-    .lmsout-cd-video-card__img {
+    .out-player-topbar {
+        background: linear-gradient(135deg, #013BA6 0%, #0f172a 100%);
+        padding: 9px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        border-bottom: 2px solid #F4ED2D;
+    }
+    .out-player-brand-pill {
+        background: #F4ED2D;
+        color: #013BA6;
+        font-size: 10.5px;
+        font-weight: 800;
+        padding: 3px 9px;
+        border-radius: 999px;
+        letter-spacing: 0.4px;
+        flex-shrink: 0;
+    }
+    .out-player-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: #ffffff;
+    }
+    .out-player-stream-badge {
+        background: rgba(255, 255, 255, 0.14);
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 10px;
+        border-radius: 999px;
+    }
+    .out-player-stage {
+        position: relative;
+        background: #020617;
+        aspect-ratio: 16 / 9;
+        max-height: 300px;
+        width: 100%;
+        overflow: hidden;
+    }
+    .out-player-video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #000000;
+        display: block;
+    }
+    .out-player-poster {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+    }
+    .out-player-poster-img {
         width: 100%;
         height: 100%;
         object-fit: cover;
         display: block;
     }
-    .lmsout-cd-video-card__overlay {
+    .out-player-poster-scrim {
         position: absolute;
         inset: 0;
-        background: linear-gradient(180deg, rgba(15, 23, 42, 0.55) 0%, rgba(15, 23, 42, 0.15) 45%, rgba(15, 23, 42, 0.55) 100%);
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        padding: 16px 20px;
-    }
-    .lmsout-cd-video-card__topbar {
+        background: linear-gradient(180deg, rgba(15, 23, 42, 0.28) 0%, rgba(15, 23, 42, 0.72) 100%);
         display: flex;
         align-items: center;
-        gap: 10px;
+        justify-content: center;
+    }
+    .out-player-hero-play-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        background: rgba(1, 59, 166, 0.94);
+        color: #ffffff;
+        border: 2px solid #F4ED2D;
+        border-radius: 999px;
+        padding: 10px 22px 10px 12px;
+        cursor: pointer;
+        box-shadow: 0 12px 30px rgba(1, 59, 166, 0.45);
+        transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+    .out-player-hero-play-btn:hover {
+        transform: scale(1.04);
+        background: #012d82;
         color: #ffffff;
     }
-    .lmsout-cd-video-card__topbar-title {
-        font-size: 13.5px;
-        font-weight: 600;
-        color: #ffffff;
-        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    .lmsout-cd-video-card__play-btn {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: 64px;
+    .out-player-hero-play-circle {
+        width: 46px;
         height: 46px;
-        border-radius: 12px;
-        background: #ef4444;
-        color: #ffffff;
-        border: 0;
+        border-radius: 50%;
+        background: #F4ED2D;
+        color: #013BA6;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 20px;
-        box-shadow: 0 8px 24px rgba(239, 68, 68, 0.45);
-        cursor: pointer;
-        transition: transform 0.2s ease, background-color 0.2s ease;
-        text-decoration: none;
+        font-size: 16px;
+        flex-shrink: 0;
     }
-    .lmsout-cd-video-card__play-btn:hover {
-        transform: translate(-50%, -50%) scale(1.07);
-        background: var(--theme);
+    .out-player-hero-play-label {
+        text-align: left;
+        display: flex;
+        flex-direction: column;
+        line-height: 1.25;
+    }
+    .out-player-hero-play-label strong {
+        font-size: 13.5px;
         color: #ffffff;
     }
-    .lmsout-cd-video-card__bottombar {
+    .out-player-hero-play-label small {
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.85);
+    }
+    .out-player-watermark {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 3;
+        pointer-events: none;
+        user-select: none;
+        background: rgba(15, 23, 42, 0.62);
+        color: rgba(255, 255, 255, 0.92);
+        border: 1px solid rgba(244, 237, 45, 0.48);
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 6px;
+        letter-spacing: 0.4px;
+    }
+    .out-player-controls-bar {
+        background: #111827;
+        padding: 9px 14px;
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
+        gap: 8px;
+        border-top: 1px solid #1f2937;
     }
-    .lmsout-cd-video-card__watch-pill {
-        margin-left: auto;
-        background: rgba(15, 23, 42, 0.82);
-        color: #ffffff;
-        font-size: 11.5px;
-        font-weight: 600;
-        padding: 5px 12px;
+    .out-ctrl-btn {
+        background: rgba(255, 255, 255, 0.08);
+        color: #f8fafc;
+        border: 1px solid rgba(255, 255, 255, 0.16);
         border-radius: 6px;
+        padding: 4px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        text-decoration: none;
-        backdrop-filter: blur(4px);
-        -webkit-backdrop-filter: blur(4px);
+        gap: 5px;
     }
-    .lmsout-cd-video-card__watch-pill:hover {
+    .out-ctrl-btn:hover {
+        background: #013BA6;
+        border-color: #F4ED2D;
         color: #ffffff;
-        background: rgba(15, 23, 42, 0.95);
+    }
+    .out-ctrl-select-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 6px;
+        padding: 2px 8px;
+    }
+    .out-ctrl-select {
+        background: transparent;
+        color: #ffffff;
+        border: 0;
+        font-size: 12px;
+        font-weight: 600;
+        outline: none;
+        cursor: pointer;
+    }
+    .out-ctrl-select option {
+        background: #0f172a;
+        color: #ffffff;
+    }
+    .out-player-drawer {
+        background: #1e293b;
+        border-top: 1px solid #334155;
+        padding: 12px 14px;
     }
 
-    /* Stacked White Content Cards */
+    /* Compact Unified Tabbed Details Card */
     .lmsout-cd-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        padding: 22px 24px;
-        margin-bottom: 18px;
+        border-radius: 14px;
+        padding: 16px 18px;
+        margin-bottom: 12px;
         box-shadow: 0 1px 4px rgba(15, 23, 42, 0.02);
+    }
+    .lmsout-cd-tabs-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .lmsout-cd-tabs-header {
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 8px 14px;
+    }
+    .lmsout-cd-tabs-nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        border: 0;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .lmsout-cd-tabs-nav .nav-link {
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #475569;
+        border: 1px solid transparent;
+        background: transparent;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .lmsout-cd-tabs-nav .nav-link:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+    }
+    .lmsout-cd-tabs-nav .nav-link.active {
+        background: var(--theme);
+        color: #ffffff;
+        box-shadow: 0 2px 6px rgba(1, 59, 166, 0.22);
+    }
+    .lmsout-cd-tabs-body {
+        padding: 16px 18px;
+        max-height: 290px;
+        overflow-y: auto;
+    }
+    .lmsout-cd-tabs-body::-webkit-scrollbar {
+        width: 6px;
+    }
+    .lmsout-cd-tabs-body::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 999px;
+    }
+    .lmsout-cd-compact-heading {
+        font-size: 13px;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0 0 8px;
     }
     .lmsout-cd-card__header {
         display: flex;
@@ -605,20 +757,20 @@
     .lmsout-cd-sidebar {
         background: #ffffff;
         border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        padding: 22px;
-        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+        border-radius: 14px;
+        padding: 16px 18px;
+        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
         position: sticky;
-        top: 96px;
+        top: 84px;
     }
     .lmsout-cd-sidebar__price-row {
         display: flex;
         align-items: baseline;
         gap: 8px;
-        margin-bottom: 6px;
+        margin-bottom: 4px;
     }
     .lmsout-cd-sidebar__price {
-        font-size: 26px;
+        font-size: 24px;
         font-weight: 800;
         color: var(--theme);
         line-height: 1.15;
@@ -1112,27 +1264,40 @@
     @endphp
 
     <div class="lmsout-cd-page">
-        <!-- 1. Gradient Hero Banner -->
+        <!-- 1. Compact Header Strip (Zero Giant Hero) -->
         <section class="lmsout-cd-hero">
             <div class="container">
-                @if($course->category)
-                    <a href="{{ route('courses', ['category' => $course->category]) }}" class="lmsout-cd-hero__cat-pill">
-                        <i class="fa-solid fa-tag"></i> {{ $course->category }}
-                    </a>
-                @endif
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2 min-w-0">
+                        @if($course->category)
+                            <a href="{{ route('courses', ['category' => $course->category]) }}" class="lmsout-cd-hero__cat-pill">
+                                <i class="fa-solid fa-tag"></i> {{ $course->category }}
+                            </a>
+                        @endif
+                        @if($course->subcategoryRelation)
+                            <a href="{{ route('courses', ['subcategory' => $course->subcategoryRelation->id]) }}" class="lmsout-cd-hero__cat-pill">
+                                <i class="fa-solid fa-folder-tree"></i> {{ $course->subcategoryRelation->name }}
+                            </a>
+                        @endif
+                        <h1 class="lmsout-cd-hero__title">
+                            {{ $course->title }}
+                            @if($course->is_live_course)
+                                <span class="badge bg-danger ms-1" style="font-size: 11px; vertical-align: middle;">
+                                    <i class="fas fa-broadcast-tower me-1"></i> {{ __('frontend.live') }}
+                                </span>
+                            @endif
+                        </h1>
+                    </div>
 
-                <h1 class="lmsout-cd-hero__title">
-                    {{ $course->title }}
-                    @if($course->is_live_course)
-                        <span class="badge bg-danger ms-2" style="font-size: 12px; vertical-align: middle;">
-                            <i class="fas fa-broadcast-tower me-1"></i> {{ __('frontend.live') }}
-                        </span>
-                    @endif
-                </h1>
-
-                <p class="lmsout-cd-hero__subtitle">
-                    {{ Str::limit(trim(strip_tags($course->description)), 135) }}
-                </p>
+                    <div class="lmsout-cd-hero__author">
+                        @if(!empty($course->instructor->avatar))
+                            <img src="{{ $course->instructor->profile_photo_url }}" alt="{{ $instructorName }}" class="lmsout-cd-hero__author-avatar">
+                        @else
+                            <span class="lmsout-cd-hero__author-initials">{{ $instructorInitials ?: 'IN' }}</span>
+                        @endif
+                        <span>By <strong>{{ $instructorName }}</strong></span>
+                    </div>
+                </div>
 
                 <div class="lmsout-cd-hero__meta">
                     <span class="lmsout-cd-hero__rating">
@@ -1140,7 +1305,7 @@
                             <i class="fa-solid fa-star {{ $i <= $roundedRating ? 'is-gold' : 'is-muted' }}"></i>
                         @endfor
                         <span class="lmsout-cd-hero__rating-text">
-                            {{ number_format($displayRating, 1) }} ({{ $totalReviews }} {{ $totalReviews === 1 ? 'review' : 'reviews' }})
+                            {{ number_format($displayRating, 1) }} ({{ $totalReviews }})
                         </span>
                     </span>
 
@@ -1155,320 +1320,324 @@
                     <span class="lmsout-cd-hero__pill">
                         <i class="fa-solid fa-globe"></i> {{ strtoupper(substr($course->language ?? 'EN', 0, 2)) }}
                     </span>
-                </div>
 
-                <div class="lmsout-cd-hero__author">
-                    @if(!empty($course->instructor->avatar))
-                        <img src="{{ $course->instructor->profile_photo_url }}" alt="{{ $instructorName }}" class="lmsout-cd-hero__author-avatar">
-                    @else
-                        <span class="lmsout-cd-hero__author-initials">{{ $instructorInitials ?: 'IN' }}</span>
-                    @endif
-                    <span>Created by <strong>{{ $instructorName }}</strong></span>
+                    <span class="lmsout-cd-hero__pill">
+                        <i class="fa-regular fa-clock"></i> {{ $formattedDuration }}
+                    </span>
                 </div>
             </div>
         </section>
 
-        <!-- 2. Main Two-Column Content Area -->
+        <!-- 2. Main Two-Column Above-The-Fold Workspace -->
         <section class="lmsout-cd-body">
             <div class="container">
-                <div class="row g-4">
-                    <!-- Left Column: Video Preview + Stacked Content Cards -->
+                <div class="row g-3 align-items-start">
+                    <!-- Left Column: Compact Video Player + Unified Native Tabbed Card -->
                     <div class="col-lg-8">
-                        <!-- Video / Thumbnail Preview Card -->
-                        <div class="lmsout-cd-video-card">
-                            <img src="{{ $course->thumbnail }}" alt="{{ $course->title }}" class="lmsout-cd-video-card__img">
-                            <div class="lmsout-cd-video-card__overlay">
-                                <div class="lmsout-cd-video-card__topbar">
-                                    @if(!empty($course->instructor->avatar))
-                                        <img src="{{ $course->instructor->profile_photo_url }}" alt="{{ $instructorName }}" class="lmsout-cd-hero__author-avatar">
-                                    @else
-                                        <span class="lmsout-cd-hero__author-initials">{{ $instructorInitials ?: 'IN' }}</span>
-                                    @endif
-                                    <span class="lmsout-cd-video-card__topbar-title">{{ $course->title }} — Course Overview</span>
-                                </div>
+                        @php
+                            $firstPreviewUrl = '';
+                            if ($firstPreviewLesson) {
+                                $previewDescriptor = in_array($firstPreviewLesson->video_type, ['upload', 'rustfs'], true)
+                                    ? app(\App\Services\RustFsMediaService::class)->getLessonPlaybackDescriptor($firstPreviewLesson)
+                                    : ['url' => $firstPreviewLesson->video_url];
+                                $candidateUrl = (string) ($previewDescriptor['url'] ?? '');
+                                if ($candidateUrl !== '' && !preg_match('/(youtube\.com|youtu\.be|vimeo\.com)/i', $candidateUrl)) {
+                                    $firstPreviewUrl = $candidateUrl;
+                                }
+                            }
+                        @endphp
+                        @include('courses.partials.native-out-player', [
+                            'course' => $course,
+                            'firstPreviewUrl' => $firstPreviewUrl,
+                            'isEmbedMode' => false,
+                            'autoPlay' => false,
+                        ])
 
-                                @if($course->intro_video)
-                                    <a href="javascript:void(0)" class="lmsout-cd-video-card__play-btn intro-video-play-btn" data-intro-video="{{ asset('storage/' . $course->intro_video) }}" aria-label="Play Intro Video">
-                                        <i class="fa-solid fa-play"></i>
-                                    </a>
-                                @elseif($firstPreviewLesson)
-                                    <a href="javascript:void(0)" class="lmsout-cd-video-card__play-btn lesson-preview-play"
-                                       data-video-type="{{ $firstPreviewLesson->video_type }}"
-                                       data-video-url="{{ $firstPreviewLesson->video_type === 'url' ? $firstPreviewLesson->video_url : asset('storage/' . $firstPreviewLesson->video_path) }}"
-                                       data-lesson-title="{{ $firstPreviewLesson->title }}"
-                                       aria-label="Play Lesson Preview">
-                                        <i class="fa-solid fa-play"></i>
-                                    </a>
-                                @else
-                                    <a href="#courseContentCard" class="lmsout-cd-video-card__play-btn" aria-label="View Curriculum">
-                                        <i class="fa-solid fa-play"></i>
-                                    </a>
-                                @endif
-
-                                <div class="lmsout-cd-video-card__bottombar">
-                                    <a href="#courseContentCard" class="lmsout-cd-video-card__watch-pill">
-                                        <span>Watch Preview</span>
-                                        <i class="fa-brands fa-youtube text-danger"></i>
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Card: What you'll learn -->
-                        <div class="lmsout-cd-card">
-                            <h2 class="lmsout-cd-card__title">{{ __('frontend.what_learn') }}</h2>
-                            <ul class="lmsout-cd-learn-grid">
-                                @foreach($objectivesList as $objective)
-                                    <li>
-                                        <i class="fa-solid fa-circle-check"></i>
-                                        <span>{{ $objective }}</span>
+                        <!-- Unified Compact Native Tabbed Details Card -->
+                        <div class="lmsout-cd-tabs-card" id="courseDetailsWorkspace">
+                            <div class="lmsout-cd-tabs-header">
+                                <ul class="nav lmsout-cd-tabs-nav" id="courseDetailsTabs" role="tablist">
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link active" id="cdTabOverviewBtn" data-bs-toggle="tab" data-bs-target="#cdPaneOverview" type="button" role="tab" aria-controls="cdPaneOverview" aria-selected="true">
+                                            <i class="fa-solid fa-circle-info"></i> Overview
+                                        </button>
                                     </li>
-                                @endforeach
-                            </ul>
-                        </div>
-
-                        <!-- Card: Requirements -->
-                        <div class="lmsout-cd-card">
-                            <h2 class="lmsout-cd-card__title">{{ __('frontend.requirements') }}</h2>
-                            <ul class="lmsout-cd-req-list">
-                                @foreach($requirementsList as $req)
-                                    <li>{{ $req }}</li>
-                                @endforeach
-                            </ul>
-                        </div>
-
-                        <!-- Card: Description -->
-                        <div class="lmsout-cd-card">
-                            <h2 class="lmsout-cd-card__title">{{ __('frontend.description') }}</h2>
-                            <div class="lmsout-cd-desc">
-                                {!! $course->description ?? '<p>' . __('frontend.no_description') . '</p>' !!}
-                            </div>
-                        </div>
-
-                        <!-- Card: Course Content -->
-                        <div class="lmsout-cd-card" id="courseContentCard">
-                            <div class="lmsout-cd-card__header">
-                                <h2 class="lmsout-cd-card__title">Course Content</h2>
-                                <span class="lmsout-cd-card__summary-meta">
-                                    {{ $course->topics->count() }} {{ $course->topics->count() === 1 ? 'section' : 'sections' }} &bull; {{ $lessonCount }} {{ $lessonCount === 1 ? 'lesson' : 'lessons' }} &bull; {{ $formattedDuration }}
-                                </span>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="cdTabCurriculumBtn" data-bs-toggle="tab" data-bs-target="#cdPaneCurriculum" type="button" role="tab" aria-controls="cdPaneCurriculum" aria-selected="false">
+                                            <i class="fa-solid fa-layer-group"></i> Course Content
+                                            <span class="badge bg-secondary bg-opacity-25 text-dark rounded-pill ms-1" style="font-size:10px;">{{ $lessonCount }}</span>
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="cdTabInstructorBtn" data-bs-toggle="tab" data-bs-target="#cdPaneInstructor" type="button" role="tab" aria-controls="cdPaneInstructor" aria-selected="false">
+                                            <i class="fa-solid fa-chalkboard-user"></i> {{ __('frontend.instructor') }}
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="cdTabReviewsBtn" data-bs-toggle="tab" data-bs-target="#cdPaneReviews" type="button" role="tab" aria-controls="cdPaneReviews" aria-selected="false">
+                                            <i class="fa-solid fa-star"></i> Reviews
+                                            <span class="badge bg-secondary bg-opacity-25 text-dark rounded-pill ms-1" style="font-size:10px;">{{ $totalReviews }}</span>
+                                        </button>
+                                    </li>
+                                </ul>
                             </div>
 
-                            @if($course->topics->count() > 0)
-                                <div class="lmsout-cd-curriculum" id="courseCurriculumAccordion">
-                                    @foreach($course->topics as $topicIndex => $topic)
-                                        <div class="lmsout-cd-section">
-                                            <button class="lmsout-cd-section__btn {{ $topicIndex === 0 ? '' : 'collapsed' }}"
-                                                    type="button"
-                                                    data-bs-toggle="collapse"
-                                                    data-bs-target="#cdTopicCollapse{{ $topic->id }}"
-                                                    aria-expanded="{{ $topicIndex === 0 ? 'true' : 'false' }}"
-                                                    aria-controls="cdTopicCollapse{{ $topic->id }}">
-                                                <span class="lmsout-cd-section__title">{{ $topic->title }}</span>
-                                                <span class="lmsout-cd-section__meta">
-                                                    <span>{{ $topic->lessons->count() }} {{ $topic->lessons->count() === 1 ? 'lesson' : 'lessons' }}</span>
-                                                    <i class="fa-solid fa-chevron-down lmsout-cd-section__chevron"></i>
-                                                </span>
-                                            </button>
-
-                                            <div id="cdTopicCollapse{{ $topic->id }}" class="collapse {{ $topicIndex === 0 ? 'show' : '' }}">
-                                                <ul class="lmsout-cd-lessons">
-                                                    @foreach($topic->lessons as $lessonIdx => $lesson)
-                                                        @php
-                                                            $canPlayPreview = $lesson->is_preview && (($lesson->video_type === 'url' && $lesson->video_url) || ($lesson->video_type === 'upload' && $lesson->video_path));
-                                                            $lessonMins = (int) ($lesson->duration ?: 15);
-                                                        @endphp
-                                                        <li class="lmsout-cd-lesson-item">
-                                                            <div class="lmsout-cd-lesson-item__left">
-                                                                @if($lesson->is_preview || $lessonIdx === 0)
-                                                                    <i class="fa-regular fa-circle-play lmsout-cd-lesson-item__icon-play"></i>
-                                                                @else
-                                                                    <i class="fa-solid fa-lock lmsout-cd-lesson-item__icon-lock"></i>
-                                                                @endif
-
-                                                                @if($canPlayPreview)
-                                                                    <a href="javascript:void(0)"
-                                                                       class="lmsout-cd-lesson-item__name lesson-preview-play"
-                                                                       data-video-type="{{ $lesson->video_type }}"
-                                                                       data-video-url="{{ $lesson->video_type === 'url' ? $lesson->video_url : asset('storage/' . $lesson->video_path) }}"
-                                                                       data-lesson-title="{{ $lesson->title }}">
-                                                                        {{ $lesson->title }}
-                                                                    </a>
-                                                                @else
-                                                                    <span class="lmsout-cd-lesson-item__name">{{ $lesson->title }}</span>
-                                                                @endif
-
-                                                                @if($lesson->is_preview || $lessonIdx === 0)
-                                                                    <span class="lmsout-cd-lesson-item__preview-badge">{{ __('frontend.preview') }}</span>
-                                                                @endif
-                                                            </div>
-
-                                                            <span class="lmsout-cd-lesson-item__duration">{{ $lessonMins }}m</span>
-                                                        </li>
-                                                    @endforeach
-                                                </ul>
+                            <div class="tab-content lmsout-cd-tabs-body" id="courseDetailsTabContent">
+                                <!-- Tab 1: Overview (Learn + Requirements + Description in one compact panel) -->
+                                <div class="tab-pane fade show active" id="cdPaneOverview" role="tabpanel" aria-labelledby="cdTabOverviewBtn">
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <h2 class="lmsout-cd-compact-heading">{{ __('frontend.what_learn') }}</h2>
+                                            <ul class="lmsout-cd-learn-grid" style="grid-template-columns: 1fr; gap: 6px;">
+                                                @foreach($objectivesList as $objective)
+                                                    <li style="font-size: 12.5px;">
+                                                        <i class="fa-solid fa-circle-check"></i>
+                                                        <span>{{ $objective }}</span>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <h2 class="lmsout-cd-compact-heading">{{ __('frontend.requirements') }}</h2>
+                                            <ul class="lmsout-cd-req-list mb-3" style="font-size: 12.5px;">
+                                                @foreach($requirementsList as $req)
+                                                    <li>{{ $req }}</li>
+                                                @endforeach
+                                            </ul>
+                                            <h2 class="lmsout-cd-compact-heading">{{ __('frontend.description') }}</h2>
+                                            <div class="lmsout-cd-desc" style="font-size: 12.5px;">
+                                                {!! $course->description ?? '<p>' . __('frontend.no_description') . '</p>' !!}
                                             </div>
                                         </div>
-                                    @endforeach
+                                    </div>
                                 </div>
 
-                                <!-- Quizzes Box inside Course Content -->
-                                @if($allQuizzes->count() > 0)
-                                    <div class="lmsout-cd-quiz-box">
-                                        <div class="lmsout-cd-quiz-box__heading">Quizzes ({{ $allQuizzes->count() }})</div>
-                                        @foreach($allQuizzes as $quiz)
-                                            <div class="lmsout-cd-quiz-item">
-                                                <div>
-                                                    <div class="lmsout-cd-quiz-item__title">
-                                                        <i class="fa-regular fa-circle-question"></i>
-                                                        <span>{{ $course->title }} — {{ $quiz->title }}</span>
-                                                    </div>
-                                                    <div class="lmsout-cd-quiz-item__sub">
-                                                        Passing score: {{ $quiz->passing_score ?? 70 }}% &bull; {{ $quiz->questions ? $quiz->questions->count() : 5 }} questions
-                                                    </div>
-                                                </div>
-                                                <span class="lmsout-cd-quiz-item__lock">
-                                                    <i class="fa-solid fa-lock"></i> Enroll to unlock
-                                                </span>
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                @endif
-                            @else
-                                <p class="text-muted small mb-0">{{ __('frontend.no_curriculum') }}</p>
-                            @endif
-                        </div>
-
-                        <!-- Card: Instructor -->
-                        <div class="lmsout-cd-card">
-                            <h2 class="lmsout-cd-card__title">{{ __('frontend.instructor') }}</h2>
-                            @if($course->instructor)
-                                <div class="lmsout-cd-instructor">
-                                    @if(!empty($course->instructor->avatar))
-                                        <img src="{{ $course->instructor->profile_photo_url }}" alt="{{ $instructorName }}" class="lmsout-cd-instructor__avatar">
-                                    @else
-                                        <span class="lmsout-cd-instructor__initials">{{ $instructorInitials ?: 'IN' }}</span>
-                                    @endif
-                                    <div>
-                                        <a href="{{ route('instructors.show', $course->instructor->id) }}" class="lmsout-cd-instructor__name">
-                                            {{ $instructorName }}
-                                        </a>
-                                        <div class="lmsout-cd-instructor__role">
-                                            {{ $course->instructor->specialization ?? 'Senior Instructor & Subject Matter Expert' }}
+                                <!-- Tab 2: Course Content / Curriculum -->
+                                <div class="tab-pane fade" id="cdPaneCurriculum" role="tabpanel" aria-labelledby="cdTabCurriculumBtn">
+                                    <div id="courseContentCard">
+                                        <div class="lmsout-cd-card__header mb-2">
+                                            <h2 class="lmsout-cd-card__title mb-0" style="font-size: 14px;">Course Content</h2>
+                                            <span class="lmsout-cd-card__summary-meta">
+                                                {{ $course->topics->count() }} {{ $course->topics->count() === 1 ? 'section' : 'sections' }} &bull; {{ $lessonCount }} {{ $lessonCount === 1 ? 'lesson' : 'lessons' }} &bull; {{ $formattedDuration }}
+                                            </span>
                                         </div>
-                                        <p class="lmsout-cd-instructor__bio">
-                                            {{ $course->instructor->bio ?: __('frontend.instr_fallback_bio') }}
-                                        </p>
-                                    </div>
-                                </div>
-                            @else
-                                <p class="text-muted small mb-0">{{ __('frontend.instr_not_available') }}</p>
-                            @endif
-                        </div>
 
-                        <!-- Card: Student Reviews -->
-                        <div class="lmsout-cd-card">
-                            <h2 class="lmsout-cd-card__title">Student Reviews</h2>
+                                        @if($course->topics->count() > 0)
+                                            <div class="lmsout-cd-curriculum" id="courseCurriculumAccordion">
+                                                @foreach($course->topics as $topicIndex => $topic)
+                                                    <div class="lmsout-cd-section">
+                                                        <button class="lmsout-cd-section__btn {{ $topicIndex === 0 ? '' : 'collapsed' }}"
+                                                                type="button"
+                                                                data-bs-toggle="collapse"
+                                                                data-bs-target="#cdTopicCollapse{{ $topic->id }}"
+                                                                aria-expanded="{{ $topicIndex === 0 ? 'true' : 'false' }}"
+                                                                aria-controls="cdTopicCollapse{{ $topic->id }}">
+                                                            <span class="lmsout-cd-section__title">{{ $topic->title }}</span>
+                                                            <span class="lmsout-cd-section__meta">
+                                                                <span>{{ $topic->lessons->count() }} {{ $topic->lessons->count() === 1 ? 'lesson' : 'lessons' }}</span>
+                                                                <i class="fa-solid fa-chevron-down lmsout-cd-section__chevron"></i>
+                                                            </span>
+                                                        </button>
 
-                            @if($totalReviews > 0)
-                                <div class="lmsout-cd-reviews-list">
-                                    @foreach($reviews as $revIdx => $review)
-                                        @php
-                                            $revUserName = $review->user->name ?? 'Student';
-                                            $revInitials = collect(explode(' ', trim($revUserName)))
-                                                ->filter()
-                                                ->map(fn($part) => mb_strtoupper(mb_substr($part, 0, 1)))
-                                                ->take(2)
-                                                ->implode('');
-                                            $bgColor = $avatarPalette[$revIdx % count($avatarPalette)];
-                                        @endphp
-                                        <div class="lmsout-cd-review-item">
-                                            @if(!empty($review->user->avatar))
-                                                <img src="{{ $review->user->profile_photo_url }}" alt="{{ $revUserName }}" class="lmsout-cd-review-item__avatar">
-                                            @else
-                                                <span class="lmsout-cd-review-item__initials" style="background: {{ $bgColor }};">
-                                                    {{ $revInitials ?: 'ST' }}
-                                                </span>
-                                            @endif
-                                            <div class="flex-grow-1">
-                                                <div class="lmsout-cd-review-item__top">
-                                                    <span class="lmsout-cd-review-item__name">{{ $revUserName }}</span>
-                                                    <span class="lmsout-cd-review-item__stars">
-                                                        @for($s = 1; $s <= 5; $s++)
-                                                            <i class="fa-solid fa-star {{ $s <= $review->rating ? 'is-gold' : 'is-muted' }}"></i>
-                                                        @endfor
-                                                    </span>
-                                                    <span class="lmsout-cd-review-item__date">{{ $review->created_at->diffForHumans() }}</span>
-                                                </div>
-                                                @if($review->comment)
-                                                    <p class="lmsout-cd-review-item__comment">{{ $review->comment }}</p>
-                                                @endif
+                                                        <div id="cdTopicCollapse{{ $topic->id }}" class="collapse {{ $topicIndex === 0 ? 'show' : '' }}">
+                                                            <ul class="lmsout-cd-lessons">
+                                                                @foreach($topic->lessons as $lessonIdx => $lesson)
+                                                                    @php
+                                                                        $previewMediaUrl = in_array($lesson->video_type, ['upload', 'rustfs'], true)
+                                                                            ? (app(\App\Services\RustFsMediaService::class)->getLessonPlaybackDescriptor($lesson)['url'] ?? '')
+                                                                            : ($lesson->video_type === 'url' ? (string) $lesson->getRawOriginal('video_url') : '');
+                                                                        $canPlayPreview = $lesson->is_preview && $previewMediaUrl !== '' && !preg_match('/(youtube\.com|youtu\.be|vimeo\.com)/i', $previewMediaUrl);
+                                                                        $lessonMins = (int) ($lesson->duration ?: 15);
+                                                                    @endphp
+                                                                    <li class="lmsout-cd-lesson-item">
+                                                                        <div class="lmsout-cd-lesson-item__left">
+                                                                            @if($lesson->is_preview || $lessonIdx === 0)
+                                                                                <i class="fa-regular fa-circle-play lmsout-cd-lesson-item__icon-play"></i>
+                                                                            @else
+                                                                                <i class="fa-solid fa-lock lmsout-cd-lesson-item__icon-lock"></i>
+                                                                            @endif
 
-                                                @if($review->replies && $review->replies->where('is_instructor', true)->count() > 0)
-                                                    @foreach($review->replies->where('is_instructor', true) as $reply)
-                                                        <div class="mt-2 p-2 rounded" style="background: #f8fafc; border-left: 3px solid var(--theme);">
-                                                            <div class="small fw-bold" style="color: var(--theme);">
-                                                                <i class="fa-solid fa-chalkboard-user me-1"></i> {{ __('frontend.instr_response') }}
+                                                                            @if($canPlayPreview)
+                                                                                <a href="javascript:void(0)"
+                                                                                   class="lmsout-cd-lesson-item__name lesson-preview-play"
+                                                                                   data-video-type="{{ $lesson->video_type }}"
+                                                                                   data-video-url="{{ $previewMediaUrl }}"
+                                                                                   data-lesson-title="{{ $lesson->title }}">
+                                                                                    {{ $lesson->title }}
+                                                                                </a>
+                                                                            @else
+                                                                                <span class="lmsout-cd-lesson-item__name">{{ $lesson->title }}</span>
+                                                                            @endif
+
+                                                                            @if($lesson->is_preview || $lessonIdx === 0)
+                                                                                <span class="lmsout-cd-lesson-item__preview-badge">{{ __('frontend.preview') }}</span>
+                                                                            @endif
+                                                                        </div>
+
+                                                                        <span class="lmsout-cd-lesson-item__duration">{{ $lessonMins }}m</span>
+                                                                    </li>
+                                                                @endforeach
+                                                            </ul>
+                                                        </div>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+
+                                            @if($allQuizzes->count() > 0)
+                                                <div class="lmsout-cd-quiz-box mt-2">
+                                                    <div class="lmsout-cd-quiz-box__heading">Quizzes ({{ $allQuizzes->count() }})</div>
+                                                    @foreach($allQuizzes as $quiz)
+                                                        <div class="lmsout-cd-quiz-item">
+                                                            <div>
+                                                                <div class="lmsout-cd-quiz-item__title">
+                                                                    <i class="fa-regular fa-circle-question"></i>
+                                                                    <span>{{ $course->title }} — {{ $quiz->title }}</span>
+                                                                </div>
+                                                                <div class="lmsout-cd-quiz-item__sub">
+                                                                    Passing score: {{ $quiz->passing_score ?? 70 }}% &bull; {{ $quiz->questions ? $quiz->questions->count() : 5 }} questions
+                                                                </div>
                                                             </div>
-                                                            <p class="small text-muted mb-0 mt-1">{{ $reply->reply }}</p>
+                                                            <span class="lmsout-cd-quiz-item__lock">
+                                                                <i class="fa-solid fa-lock"></i> Enroll to unlock
+                                                            </span>
                                                         </div>
                                                     @endforeach
-                                                @endif
-                                            </div>
-                                        </div>
-                                    @endforeach
+                                                </div>
+                                            @endif
+                                        @else
+                                            <p class="text-muted small mb-0">{{ __('frontend.no_curriculum') }}</p>
+                                        @endif
+                                    </div>
                                 </div>
-                            @else
-                                <p class="text-muted small mb-0">{{ __('frontend.no_reviews_yet') }}</p>
-                            @endif
 
-                            <!-- Review Form for Enrolled Students -->
-                            @if($canReview && !$userReview)
-                                <div class="mt-4 pt-3 border-top">
-                                    <h5 class="fw-bold mb-3" style="font-size: 14px;">{{ __('frontend.write_review') }}</h5>
-                                    <form action="{{ route('courses.reviews.store', $course->id) }}" method="POST" id="reviewForm">
-                                        @csrf
-                                        <div class="mb-3">
-                                            <label class="form-label small fw-semibold">Rating <span class="text-danger">*</span></label>
-                                            <div class="rating-input" style="display: flex; gap: 5px; font-size: 22px; cursor: pointer;">
-                                                @for($i = 1; $i <= 5; $i++)
-                                                    <i class="fas fa-star rating-star" data-rating="{{ $i }}" style="color: #cbd5e1; transition: color 0.2s;"></i>
-                                                @endfor
+                                <!-- Tab 3: Instructor -->
+                                <div class="tab-pane fade" id="cdPaneInstructor" role="tabpanel" aria-labelledby="cdTabInstructorBtn">
+                                    @if($course->instructor)
+                                        <div class="lmsout-cd-instructor">
+                                            @if(!empty($course->instructor->avatar))
+                                                <img src="{{ $course->instructor->profile_photo_url }}" alt="{{ $instructorName }}" class="lmsout-cd-instructor__avatar">
+                                            @else
+                                                <span class="lmsout-cd-instructor__initials">{{ $instructorInitials ?: 'IN' }}</span>
+                                            @endif
+                                            <div>
+                                                <a href="{{ route('instructors.show', $course->instructor->id) }}" class="lmsout-cd-instructor__name">
+                                                    {{ $instructorName }}
+                                                </a>
+                                                <div class="lmsout-cd-instructor__role">
+                                                    {{ $course->instructor->specialization ?? 'Senior Instructor & Subject Matter Expert' }}
+                                                </div>
+                                                <p class="lmsout-cd-instructor__bio mb-0">
+                                                    {{ $course->instructor->bio ?: __('frontend.instr_fallback_bio') }}
+                                                </p>
                                             </div>
-                                            <input type="hidden" name="rating" id="ratingInput" value="" required>
-                                            <small class="text-danger d-none" id="ratingError">{{ __('frontend.select_rating_error') }}</small>
                                         </div>
-                                        <div class="mb-3">
-                                            <textarea name="comment" id="comment" class="form-control form-control-sm" rows="3" placeholder="{{ __('frontend.share_experience') }}"></textarea>
-                                        </div>
-                                        <button type="submit" class="lmsout-cd-sidebar__btn-primary" style="width: auto; padding: 0 20px; height: 38px;">
-                                            <i class="fa-solid fa-paper-plane"></i> {{ __('frontend.submit_review') }}
-                                        </button>
-                                    </form>
+                                    @else
+                                        <p class="text-muted small mb-0">{{ __('frontend.instr_not_available') }}</p>
+                                    @endif
                                 </div>
-                            @elseif($canReview && $userReview)
-                                <div class="mt-4 pt-3 border-top">
-                                    <h5 class="fw-bold mb-3" style="font-size: 14px;">{{ __('frontend.your_review') }}</h5>
-                                    <form action="{{ route('courses.reviews.update', [$course->id, $userReview->id]) }}" method="POST" id="reviewForm">
-                                        @csrf
-                                        @method('PUT')
-                                        <div class="mb-3">
-                                            <div class="rating-input" style="display: flex; gap: 5px; font-size: 22px; cursor: pointer;">
-                                                @for($i = 1; $i <= 5; $i++)
-                                                    <i class="fas fa-star rating-star" data-rating="{{ $i }}" style="color: {{ $i <= $userReview->rating ? '#f59e0b' : '#cbd5e1' }}; transition: color 0.2s;"></i>
-                                                @endfor
-                                            </div>
-                                            <input type="hidden" name="rating" id="ratingInput" value="{{ $userReview->rating }}" required>
+
+                                <!-- Tab 4: Student Reviews -->
+                                <div class="tab-pane fade" id="cdPaneReviews" role="tabpanel" aria-labelledby="cdTabReviewsBtn">
+                                    <h2 class="lmsout-cd-compact-heading">Student Reviews</h2>
+                                    @if($totalReviews > 0)
+                                        <div class="lmsout-cd-reviews-list">
+                                            @foreach($reviews as $revIdx => $review)
+                                                @php
+                                                    $revUserName = $review->user->name ?? 'Student';
+                                                    $revInitials = collect(explode(' ', trim($revUserName)))
+                                                        ->filter()
+                                                        ->map(fn($part) => mb_strtoupper(mb_substr($part, 0, 1)))
+                                                        ->take(2)
+                                                        ->implode('');
+                                                    $bgColor = $avatarPalette[$revIdx % count($avatarPalette)];
+                                                @endphp
+                                                <div class="lmsout-cd-review-item">
+                                                    @if(!empty($review->user->avatar))
+                                                        <img src="{{ $review->user->profile_photo_url }}" alt="{{ $revUserName }}" class="lmsout-cd-review-item__avatar">
+                                                    @else
+                                                        <span class="lmsout-cd-review-item__initials" style="background: {{ $bgColor }};">
+                                                            {{ $revInitials ?: 'ST' }}
+                                                        </span>
+                                                    @endif
+                                                    <div class="flex-grow-1">
+                                                        <div class="lmsout-cd-review-item__top">
+                                                            <span class="lmsout-cd-review-item__name">{{ $revUserName }}</span>
+                                                            <span class="lmsout-cd-review-item__stars">
+                                                                @for($s = 1; $s <= 5; $s++)
+                                                                    <i class="fa-solid fa-star {{ $s <= $review->rating ? 'is-gold' : 'is-muted' }}"></i>
+                                                                @endfor
+                                                            </span>
+                                                            <span class="lmsout-cd-review-item__date">{{ $review->created_at->diffForHumans() }}</span>
+                                                        </div>
+                                                        @if($review->comment)
+                                                            <p class="lmsout-cd-review-item__comment">{{ $review->comment }}</p>
+                                                        @endif
+
+                                                        @if($review->replies && $review->replies->where('is_instructor', true)->count() > 0)
+                                                            @foreach($review->replies->where('is_instructor', true) as $reply)
+                                                                <div class="mt-2 p-2 rounded" style="background: #f8fafc; border-left: 3px solid var(--theme);">
+                                                                    <div class="small fw-bold" style="color: var(--theme);">
+                                                                        <i class="fa-solid fa-chalkboard-user me-1"></i> {{ __('frontend.instr_response') }}
+                                                                    </div>
+                                                                    <p class="small text-muted mb-0 mt-1">{{ $reply->reply }}</p>
+                                                                </div>
+                                                            @endforeach
+                                                        @endif
+                                                    </div>
+                                                </div>
+                                            @endforeach
                                         </div>
-                                        <div class="mb-3">
-                                            <textarea name="comment" id="comment" class="form-control form-control-sm" rows="3">{{ $userReview->comment }}</textarea>
+                                    @else
+                                        <p class="text-muted small mb-0">{{ __('frontend.no_reviews_yet') }}</p>
+                                    @endif
+
+                                    @if($canReview && !$userReview)
+                                        <div class="mt-3 pt-3 border-top">
+                                            <h5 class="fw-bold mb-2" style="font-size: 13px;">{{ __('frontend.write_review') }}</h5>
+                                            <form action="{{ route('courses.reviews.store', $course->id) }}" method="POST" id="reviewForm">
+                                                @csrf
+                                                <div class="mb-2">
+                                                    <div class="rating-input" style="display: flex; gap: 5px; font-size: 20px; cursor: pointer;">
+                                                        @for($i = 1; $i <= 5; $i++)
+                                                            <i class="fas fa-star rating-star" data-rating="{{ $i }}" style="color: #cbd5e1; transition: color 0.2s;"></i>
+                                                        @endfor
+                                                    </div>
+                                                    <input type="hidden" name="rating" id="ratingInput" value="" required>
+                                                    <small class="text-danger d-none" id="ratingError">{{ __('frontend.select_rating_error') }}</small>
+                                                </div>
+                                                <div class="mb-2">
+                                                    <textarea name="comment" id="comment" class="form-control form-control-sm" rows="2" placeholder="{{ __('frontend.share_experience') }}"></textarea>
+                                                </div>
+                                                <button type="submit" class="lmsout-cd-sidebar__btn-primary" style="width: auto; padding: 0 18px; height: 34px; font-size: 12.5px;">
+                                                    <i class="fa-solid fa-paper-plane"></i> {{ __('frontend.submit_review') }}
+                                                </button>
+                                            </form>
                                         </div>
-                                        <button type="submit" class="lmsout-cd-sidebar__btn-primary" style="width: auto; padding: 0 20px; height: 38px;">
-                                            <i class="fa-solid fa-save"></i> {{ __('frontend.update_review') }}
-                                        </button>
-                                    </form>
+                                    @elseif($canReview && $userReview)
+                                        <div class="mt-3 pt-3 border-top">
+                                            <h5 class="fw-bold mb-2" style="font-size: 13px;">{{ __('frontend.your_review') }}</h5>
+                                            <form action="{{ route('courses.reviews.update', [$course->id, $userReview->id]) }}" method="POST" id="reviewForm">
+                                                @csrf
+                                                @method('PUT')
+                                                <div class="mb-2">
+                                                    <div class="rating-input" style="display: flex; gap: 5px; font-size: 20px; cursor: pointer;">
+                                                        @for($i = 1; $i <= 5; $i++)
+                                                            <i class="fas fa-star rating-star" data-rating="{{ $i }}" style="color: {{ $i <= $userReview->rating ? '#f59e0b' : '#cbd5e1' }}; transition: color 0.2s;"></i>
+                                                        @endfor
+                                                    </div>
+                                                    <input type="hidden" name="rating" id="ratingInput" value="{{ $userReview->rating }}" required>
+                                                </div>
+                                                <div class="mb-2">
+                                                    <textarea name="comment" id="comment" class="form-control form-control-sm" rows="2">{{ $userReview->comment }}</textarea>
+                                                </div>
+                                                <button type="submit" class="lmsout-cd-sidebar__btn-primary" style="width: auto; padding: 0 18px; height: 34px; font-size: 12.5px;">
+                                                    <i class="fa-solid fa-save"></i> {{ __('frontend.update_review') }}
+                                                </button>
+                                            </form>
+                                        </div>
+                                    @endif
                                 </div>
-                            @endif
+                            </div>
                         </div>
                     </div>
 
@@ -1489,7 +1658,7 @@
                             <div class="lmsout-cd-sidebar__subnote">
                                 <i class="fa-solid fa-shield-halved"></i>
                                 @if ($course->requiresApplicantForm())
-                                    <span>{{ $course->isHybrid() ? 'Hybrid' : 'Face-to-Face' }} Campus &bull; Offline Control No. or Online Pay</span>
+                                    <span>{{ $course->isHybrid() ? 'Hybrid' : 'Face-to-Face' }} Campus &bull; Bank Transfer or Online Pay</span>
                                 @else
                                     <span>Full lifetime access &bull; Instant online enrollment</span>
                                 @endif
@@ -1516,18 +1685,19 @@
                                 </a>
                             @endif
 
-                            <button type="button" class="lmsout-cd-sidebar__btn-outline" onclick="ToastMagic?.info('Added to your wishlist!');">
-                                <i class="fa-regular fa-heart"></i> Add to Wishlist
-                            </button>
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <button type="button" class="lmsout-cd-sidebar__btn-outline mb-0 flex-grow-1" style="height: 36px; font-size: 12px;" onclick="ToastMagic?.info('Added to your wishlist!');">
+                                    <i class="fa-regular fa-heart"></i> Wishlist
+                                </button>
+                                <a href="{{ auth()->check() ? route('courses.checkout', $course->id) : route('login') }}" class="lmsout-cd-sidebar__btn-outline mb-0 flex-grow-1" style="height: 36px; font-size: 12px;">
+                                    <i class="fa-solid fa-gift"></i> Gift
+                                </a>
+                            </div>
 
-                            <a href="{{ auth()->check() ? route('courses.checkout', $course->id) : route('login') }}" class="lmsout-cd-sidebar__gift">
-                                <i class="fa-solid fa-gift"></i> Gift this course to a friend
-                            </a>
+                            <div class="lmsout-cd-sidebar__divider" style="margin: 10px 0;"></div>
 
-                            <div class="lmsout-cd-sidebar__divider"></div>
-
-                            <div class="lmsout-cd-sidebar__includes-title">THIS COURSE INCLUDES</div>
-                            <ul class="lmsout-cd-sidebar__includes-list">
+                            <div class="lmsout-cd-sidebar__includes-title" style="margin-bottom: 8px;">THIS COURSE INCLUDES</div>
+                            <ul class="lmsout-cd-sidebar__includes-list" style="gap: 6px; font-size: 12px;">
                                 @if($course->requiresApplicantForm())
                                     <li>
                                         <i class="fa-solid fa-chalkboard-user"></i>
@@ -1540,8 +1710,8 @@
                                         </li>
                                     @endif
                                     <li>
-                                        <i class="fa-solid fa-barcode"></i>
-                                        <span>GePG Control Number &amp; Installment Plans</span>
+                                        <i class="fa-solid fa-file-invoice-dollar"></i>
+                                        <span>Official Tuition Invoice &amp; Installment Plans</span>
                                     </li>
                                     <li>
                                         <i class="fa-solid fa-clipboard-user"></i>
@@ -1612,106 +1782,11 @@
         </section>
     </div>
 
-    <!-- Video Preview Modal -->
-    <div id="lessonVideoModal" class="modal fade" tabindex="-1" aria-labelledby="lessonVideoModalTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="lessonVideoModalTitle">{{ __('frontend.lesson_preview') }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <div id="lessonVideoContainer">
-                        <video id="lessonVideoPlayer" controls style="width: 100%; max-height: 500px;" class="d-none">
-                            Your browser does not support the video tag.
-                        </video>
-                        <div id="lessonVideoIframe" class="d-none"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Intro Video Modal -->
-    <div id="introVideoModal" class="modal fade" tabindex="-1" aria-labelledby="introVideoModalTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="introVideoModalTitle">{{ __('frontend.course_intro') }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <div id="introVideoContainer">
-                        <video id="introVideoPlayer" controls style="width: 100%; max-height: 500px;">
-                            Your browser does not support the video tag.
-                        </video>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
     @push('scripts')
         <script>
+            @include('courses.partials.native-out-player-script')
+
             $(document).ready(function() {
-                const videoModal = new bootstrap.Modal(document.getElementById('lessonVideoModal'));
-                const videoPlayer = document.getElementById('lessonVideoPlayer');
-                const videoIframe = document.getElementById('lessonVideoIframe');
-                const modalTitle = document.getElementById('lessonVideoModalTitle');
-
-                $('.lesson-preview-play').on('click', function(e) {
-                    e.preventDefault();
-                    const videoType = $(this).data('video-type');
-                    const videoUrl = $(this).data('video-url');
-                    const lessonTitle = $(this).data('lesson-title');
-
-                    modalTitle.textContent = lessonTitle || 'Lesson Preview';
-
-                    if (videoType === 'url') {
-                        let embedUrl = videoUrl;
-                        if (videoUrl.includes('youtube.com/watch')) {
-                            embedUrl = videoUrl.replace('watch?v=', 'embed/').split('&')[0];
-                        } else if (videoUrl.includes('youtu.be/')) {
-                            embedUrl = videoUrl.replace('youtu.be/', 'youtube.com/embed/');
-                        } else if (videoUrl.includes('vimeo.com/')) {
-                            const vimeoId = videoUrl.split('vimeo.com/')[1].split('?')[0];
-                            embedUrl = 'https://player.vimeo.com/video/' + vimeoId;
-                        }
-
-                        videoPlayer.classList.add('d-none');
-                        videoIframe.classList.remove('d-none');
-                        videoIframe.innerHTML = '<iframe src="' + embedUrl +
-                            '" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen style="width: 100%; height: 460px;"></iframe>';
-                    } else {
-                        videoIframe.classList.add('d-none');
-                        videoPlayer.classList.remove('d-none');
-                        videoPlayer.src = videoUrl;
-                    }
-
-                    videoModal.show();
-                });
-
-                $('#lessonVideoModal').on('hidden.bs.modal', function() {
-                    videoPlayer.pause();
-                    videoPlayer.src = '';
-                    videoIframe.innerHTML = '';
-                });
-
-                const introVideoModal = new bootstrap.Modal(document.getElementById('introVideoModal'));
-                const introVideoPlayer = document.getElementById('introVideoPlayer');
-
-                $('.intro-video-play-btn').on('click', function(e) {
-                    e.preventDefault();
-                    const introVideoUrl = $(this).data('intro-video');
-                    introVideoPlayer.src = introVideoUrl;
-                    introVideoModal.show();
-                });
-
-                $('#introVideoModal').on('hidden.bs.modal', function() {
-                    introVideoPlayer.pause();
-                    introVideoPlayer.src = '';
-                });
-
                 $('.rating-star').on('click', function() {
                     const rating = $(this).data('rating');
                     const container = $(this).closest('.rating-input');

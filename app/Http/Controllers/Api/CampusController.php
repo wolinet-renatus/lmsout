@@ -157,10 +157,7 @@ class CampusController extends Controller
     {
         $invoice = Invoice::withoutGlobalScope('branch')
             ->with(['course:id,title', 'branch:id,name', 'user:id,name', 'paymentSchedules'])
-            ->where(function ($q) use ($number) {
-                $q->where('invoice_number', $number)
-                    ->orWhere('control_number', $number);
-            })
+            ->where('invoice_number', $number)
             ->first();
 
         if (! $invoice) {
@@ -187,21 +184,6 @@ class CampusController extends Controller
         return response()->json([
             'success' => true,
             'data' => $invoices,
-        ]);
-    }
-
-    /**
-     * Generate control number.
-     */
-    public function generateControlNumber(Request $request, Invoice $invoice): JsonResponse
-    {
-        abort_unless((int) $invoice->user_id === (int) $request->user()->id, 403);
-        $updated = $this->srs->ensureControlNumber($invoice);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Control number ready.',
-            'data' => $updated,
         ]);
     }
 

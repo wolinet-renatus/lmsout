@@ -583,10 +583,10 @@
                                                 {{ ucwords(str_replace('_', ' ', $course->delivery_mode)) }}
                                             </span>
                                         @endif
-                                        @if (!empty($campusInvoice?->control_number))
+                                        @if (!empty($campusInvoice?->invoice_number))
                                             <span class="lmsout-co-badge">
-                                                <i class="fa-solid fa-hashtag"></i>
-                                                Control No: {{ $campusInvoice->control_number }}
+                                                <i class="fa-solid fa-file-invoice"></i>
+                                                Invoice: {{ $campusInvoice->invoice_number }}
                                             </span>
                                         @endif
                                     </div>
@@ -601,7 +601,7 @@
                                     <h2><span class="lmsout-co-step-num">2</span> {{ __('frontend.select_payment_method') }}</h2>
                                     <span class="small text-muted">
                                         @if ($enabledOnlineGateways->isNotEmpty() && $hasOfflineGateway)
-                                            Instant Online or Offline Bank/Control No.
+                                            Instant Online or Offline Bank Transfer
                                         @elseif ($enabledOnlineGateways->isNotEmpty())
                                             Instant Online Payment
                                         @elseif ($hasOfflineGateway)

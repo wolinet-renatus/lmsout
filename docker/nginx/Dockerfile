@@ -31,6 +31,7 @@ COPY --from=assets /build/public/build /var/www/html/public/build
 COPY --from=moodle-static /moodle /var/www/moodle
 COPY services/out-rustfs/branding /etc/nginx/out-branding
 COPY docker/nginx/out-rustfs-console.conf /etc/nginx/snippets/out-rustfs-console.conf
+COPY docker/nginx/out-moodle.conf /etc/nginx/snippets/out-moodle.conf
 COPY docker/nginx/default.conf /etc/nginx/templates/default.conf.template
 
 RUN rm -f /var/www/html/public/storage /etc/nginx/conf.d/default.conf && \

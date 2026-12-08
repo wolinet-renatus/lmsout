@@ -59,7 +59,7 @@
               <li class="d-none d-md-flex align-items-center ml-2">
                 <form action="{{ route('admin.campus.search') }}" method="GET" class="form-inline">
                   <div class="input-group input-group-sm">
-                    <input type="text" name="q" value="{{ request('q') }}" class="form-control bg-white text-dark border-0" placeholder="Search applicant, invoice, control #..." style="min-width: 240px;">
+                    <input type="text" name="q" value="{{ request('q') }}" class="form-control bg-white text-dark border-0" placeholder="Search applicant, invoice #..." style="min-width: 240px;">
                     <div class="input-group-append">
                       <button class="btn btn-light" type="submit" title="Global Search"><i class="fas fa-search text-primary"></i></button>
                     </div>
@@ -95,7 +95,7 @@
                   @if ($headerUser->profile_photo && \Illuminate\Support\Facades\Storage::disk('public')->exists($headerUser->profile_photo))
                     <img alt="{{ $headerUser->name }}" src="{{ asset('storage/' . $headerUser->profile_photo) }}" class="rounded-circle mr-2" width="32" height="32" style="object-fit: cover;">
                   @else
-                    <img alt="{{ $headerUser->name }}" src="{{ asset('assets/images/avatar-1.png') }}" class="rounded-circle mr-2" width="32" height="32">
+                    <img alt="{{ $headerUser->name }}" src="{{ asset('assets/admin/img/avatar/avatar-1.png') }}" class="rounded-circle mr-2" width="32" height="32">
                   @endif
                   <div class="d-none d-md-inline-block text-left" style="line-height: 1.15;">
                     <div class="font-weight-bold" style="font-size: 13px;">{{ \Illuminate\Support\Str::limit($headerUser->name, 22) }}</div>

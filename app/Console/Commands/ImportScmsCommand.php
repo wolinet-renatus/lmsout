@@ -315,8 +315,6 @@ class ImportScmsCommand extends Command
                     ['legacy_scms_id' => $i->id],
                     [
                         'invoice_number' => $invNumber,
-                        'control_number' => $i->control_number ?: null,
-                        'control_number_generated_at' => $i->control_number_generated_at,
                         'applicant_id' => $app['id'] ?? null,
                         'user_id' => $app['user_id'] ?? $enr?->user_id,
                         'enrollment_id' => $enrId,

@@ -272,7 +272,6 @@ class ScmsFullParityAndRbacTest extends TestCase
         $srs = app(SrsWorkflowService::class);
         $invoice = Invoice::withoutGlobalScope('branch')->create([
             'invoice_number' => 'INV-TEST-' . Str::random(6),
-            'control_number' => $srs->generateControlNumber(),
             'applicant_id' => $applicant->id,
             'user_id' => $this->student->id,
             'enrollment_id' => $enrollment->id,
@@ -509,7 +508,7 @@ class ScmsFullParityAndRbacTest extends TestCase
             ->assertDontSee('Branch Collected Revenue')
             ->assertDontSee('Outstanding Receivables');
 
-        // 6. Accountant: isolated to OUT Headquarters, finance & GePG only
+        // 6. Accountant: isolated to OUT Headquarters, finance & billing only
         $this->actingAs($accountant)->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('Outstanding Receivables')
@@ -687,7 +686,7 @@ class ScmsFullParityAndRbacTest extends TestCase
             ->assertSee('Campus Life')
             ->assertSee('Billing &amp; Fees', false)
             ->assertSee('Support &amp; Tools', false)
-            ->assertSee('Invoices &amp; Control Numbers', false)
+            ->assertSee('Invoices &amp; Billing', false)
             ->assertSee('courses_page=2')
             ->assertDontSee('out-nav-group-title');
 

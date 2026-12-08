@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\ProvisionQuizToEngineJob;
+use App\Jobs\SyncCourseToEngineJob;
+use App\Jobs\TranscodeLessonVideoToHlsJob;
 use App\Models\Course;
 use App\Models\CourseTopic;
 use App\Models\Lesson;
@@ -11,6 +14,8 @@ use App\Models\Assignment;
 use App\Models\Enrollment;
 use App\Models\Review;
 use App\Models\Payment;
+use App\Services\MoodleBridgeService;
+use App\Services\RustFsMediaService;
 use Devrabiul\ToastMagic\Facades\ToastMagic;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -34,7 +39,7 @@ class CourseController extends Controller
      */
     public function index()
     {
-        $query = Course::with(['instructor', 'enrollments']);
+        $query = Course::with(['instructor', 'enrollments', 'categoryRelation', 'topics.lessons', 'topics.quizzes']);
 
         if (request()->has('search') && request()->search) {
             $search = request()->search;
@@ -149,8 +154,12 @@ class CourseController extends Controller
     {
         $course = Course::with([
             'instructor',
+            'categoryRelation:id,parent_id,name,slug',
+            'subcategoryRelation:id,parent_id,name,slug',
+            'defaultBranch:id,name',
+            'defaultVenue:id,name',
             'topics.lessons',
-            'topics.quizzes',
+            'topics.quizzes.questions',
             'topics.assignments',
             'enrollments',
             'reviews.user',
@@ -256,6 +265,51 @@ class CourseController extends Controller
         ToastMagic::success("Course '{$courseTitle}' has been archived successfully.");
         return back();
     }
+
+    /**
+     * Trigger academic engine sync (course shell, category, quizzes) and HLS media transcoding.
+     */
+    public function syncEngine($id, MoodleBridgeService $bridge)
+    {
+        $course = Course::with(['categoryRelation', 'topics.lessons', 'topics.quizzes'])->findOrFail($id);
+
+        if ($course->categoryRelation) {
+            $bridge->syncCategoryToEngine($course->categoryRelation);
+        }
+
+        SyncCourseToEngineJob::dispatch($course->id);
+
+        $queuedQuizzes = 0;
+        $queuedHls = 0;
+        foreach ($course->topics as $topic) {
+            foreach ($topic->quizzes as $quiz) {
+                ProvisionQuizToEngineJob::dispatch($quiz->id);
+                $queuedQuizzes++;
+            }
+            foreach ($topic->lessons as $lesson) {
+                if ($lesson->video_path && in_array($lesson->video_type, ['upload', 'rustfs'], true) && $lesson->hls_status !== 'ready') {
+                    TranscodeLessonVideoToHlsJob::dispatch($lesson->id);
+                    $queuedHls++;
+                }
+            }
+        }
+
+        $msg = "Synchronization queued for '{$course->title}' ({$queuedQuizzes} quizzes, {$queuedHls} media streams).";
+        if (request()->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'course_id' => $course->id,
+                'moodle_course_id' => $course->fresh()->moodle_course_id,
+                'queued_quizzes' => $queuedQuizzes,
+                'queued_hls' => $queuedHls,
+                'message' => $msg,
+            ]);
+        }
+
+        ToastMagic::success($msg);
+
+        return back();
+    }
     /**
      * Permanently delete a course and all related data (3-step confirmation)
      *
@@ -275,7 +329,7 @@ class CourseController extends Controller
                 Storage::disk('public')->delete($course->featured_image);
             }
             if ($course->intro_video) {
-                Storage::disk('public')->delete($course->intro_video);
+                app(RustFsMediaService::class)->deleteLessonMedia($course->intro_video_disk ?: 'public', $course->intro_video);
             }
 
             // 2. Cascade delete topics, lessons, quizzes, assignments
@@ -283,7 +337,7 @@ class CourseController extends Controller
                 // Delete lessons and their videos
                 foreach ($topic->lessons as $lesson) {
                     if ($lesson->video_path) {
-                        Storage::disk('public')->delete($lesson->video_path);
+                        app(RustFsMediaService::class)->deleteLessonMedia($lesson->storage_disk ?: 'public', $lesson->video_path, $lesson->id);
                     }
                     $lesson->progress()->delete();
                     $lesson->delete();

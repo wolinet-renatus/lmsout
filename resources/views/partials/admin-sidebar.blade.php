@@ -208,7 +208,7 @@
                     </a>
                     <ul class="dropdown-menu">
                         @if ($can('manage-invoices'))
-                            <li class="{{ request()->routeIs('admin.campus.invoices.*') ? 'active' : '' }}"><a class="nav-link" href="{{ route('admin.campus.invoices.index') }}">Invoices &amp; Control Nos</a></li>
+                            <li class="{{ request()->routeIs('admin.campus.invoices.*') ? 'active' : '' }}"><a class="nav-link" href="{{ route('admin.campus.invoices.index') }}">Campus Invoices</a></li>
                         @endif
                         @if ($can('manage-installments'))
                             <li class="{{ request()->routeIs('admin.campus.installments.index') || request()->routeIs('admin.campus.installments.create') || request()->routeIs('admin.campus.installments.show') ? 'active' : '' }}"><a class="nav-link" href="{{ route('admin.campus.installments.index') }}">Payment Schedules</a></li>

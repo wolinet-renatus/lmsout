@@ -28,11 +28,32 @@ class CoursesController extends Controller
     public function index(Request $request)
     {
         $query = Course::with(['instructor', 'topics.lessons'])
+            ->withCount([
+                'enrollments as students_count' => function ($enrollmentQuery) {
+                    $enrollmentQuery->whereIn('status', [Enrollment::STATUS_APPROVED, Enrollment::STATUS_COMPLETED]);
+                },
+            ])
             ->where('status', 'published')
             ->where('visibility', 'public');
 
         if ($request->has('category') && $request->category) {
-            $query->where('category', $request->category);
+            $catParam = $request->category;
+            $query->where(function ($q) use ($catParam) {
+                $q->where('category', $catParam)
+                    ->orWhereHas('categoryRelation', fn ($rel) => $rel->where('slug', $catParam)->orWhere('name', $catParam))
+                    ->orWhereHas('subcategoryRelation', fn ($rel) => $rel->where('slug', $catParam)->orWhere('name', $catParam));
+            });
+        }
+
+        if ($request->filled('subcategory')) {
+            $subParam = $request->subcategory;
+            $query->where(function ($q) use ($subParam) {
+                if (is_numeric($subParam)) {
+                    $q->where('course_subcategory_id', (int) $subParam);
+                } else {
+                    $q->whereHas('subcategoryRelation', fn ($rel) => $rel->where('slug', $subParam)->orWhere('name', $subParam));
+                }
+            });
         }
 
         if ($request->has('language') && $request->language) {
@@ -201,6 +222,8 @@ class CoursesController extends Controller
     {
         $course = Course::with([
             'instructor',
+            'categoryRelation:id,name,slug',
+            'subcategoryRelation:id,name,slug',
             'topics.lessons',
             'topics.quizzes.questions',
             'topics.assignments.files',
@@ -297,6 +320,37 @@ class CoursesController extends Controller
             'averageRating' => $averageRating,
             'ratingDistribution' => $ratingDistribution,
             'relatedCourses' => $relatedCourses,
+        ]);
+    }
+
+    /**
+     * Chromeless Native OUT LMS Sovereign Player Embed endpoint (zero YouTube).
+     */
+    public function embed($id)
+    {
+        $course = Course::with(['topics.lessons'])
+            ->where('status', 'published')
+            ->where('visibility', 'public')
+            ->findOrFail($id);
+
+        $firstPreviewLesson = $course->topics
+            ->flatMap(fn ($t) => $t->lessons ?? collect())
+            ->first(fn ($l) => $l->is_preview && ($l->video_url || $l->video_path));
+
+        $firstPreviewUrl = '';
+        if ($firstPreviewLesson) {
+            $desc = in_array($firstPreviewLesson->video_type, ['upload', 'rustfs'], true)
+                ? app(\App\Services\RustFsMediaService::class)->getLessonPlaybackDescriptor($firstPreviewLesson)
+                : ['url' => $firstPreviewLesson->video_url];
+            $candidate = (string) ($desc['url'] ?? '');
+            if ($candidate !== '' && ! preg_match('/(youtube\.com|youtu\.be|vimeo\.com)/i', $candidate)) {
+                $firstPreviewUrl = $candidate;
+            }
+        }
+
+        return view('courses.embed', [
+            'course' => $course,
+            'firstPreviewUrl' => $firstPreviewUrl,
         ]);
     }
 

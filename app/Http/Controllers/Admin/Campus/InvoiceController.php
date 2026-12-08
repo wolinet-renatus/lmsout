@@ -45,7 +45,7 @@ class InvoiceController extends Controller
             ->when($request->filled('branch_id'), fn ($q) => $q->where('branch_id', $request->branch_id))
             ->when($request->filled('search'), function ($q) use ($request) {
                 $s = '%' . $request->search . '%';
-                $q->where(fn ($w) => $w->where('invoice_number', 'like', $s)->orWhere('control_number', 'like', $s)
+                $q->where(fn ($w) => $w->where('invoice_number', 'like', $s)
                     ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $s)->orWhere('email', 'like', $s)));
             })
             ->latest()
@@ -75,7 +75,7 @@ class InvoiceController extends Controller
     {
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:1', 'max:' . max(1, (float) $invoice->balance)],
-            'payment_method' => ['required', 'in:control_number,cash,bank_transfer,mobile_money'],
+            'payment_method' => ['required', 'in:cash,bank_transfer,mobile_money'],
             'receipt_number' => ['nullable', 'string', 'max:100'],
             'payment_date' => ['nullable', 'date'],
             'receipt' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:4096'],
@@ -113,22 +113,6 @@ class InvoiceController extends Controller
             $payment->update(['verification_status' => 'rejected', 'status' => Payment::STATUS_FAILED]);
             ToastMagic::warning('Payment proof rejected. The student can re-upload from their portal.');
         }
-
-        return back();
-    }
-
-    /**
-     * Regenerate control number.
-     */
-    public function regenerateControlNumber(Invoice $invoice)
-    {
-        if ($invoice->payment_status === 'paid') {
-            ToastMagic::error('Invoice is fully paid.');
-            return back();
-        }
-
-        $invoice->update(['control_number' => $this->srs->generateControlNumber(), 'control_number_generated_at' => now()]);
-        ToastMagic::success('New control number issued.');
 
         return back();
     }

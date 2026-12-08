@@ -75,6 +75,7 @@ Route::post('/courses/{course}/apply', [\App\Http\Controllers\Front\CourseApplyC
 Route::get('/courses/apply/{invoice}/confirmation', [\App\Http\Controllers\Front\CourseApplyController::class, 'confirmation'])->name('courses.apply.confirmation');
 Route::get('/courses/apply/{invoice}/print', [\App\Http\Controllers\Front\CourseApplyController::class, 'print'])->name('courses.apply.print');
 Route::get('/campus/invoice-verify/{number}', [\App\Http\Controllers\Front\CourseApplyController::class, 'verifyInvoice'])->name('campus.invoice.verify');
+Route::get('/embed/courses/{course}', [CoursesController::class, 'embed'])->name('courses.embed');
 Route::get('/courses/{course}', [CoursesController::class, 'show'])->name('courses.show');
 
 // Bundle public routes

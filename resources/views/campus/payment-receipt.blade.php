@@ -69,7 +69,6 @@
                 </div>
                 <div class="col-md-6 text-md-right">
                     <div><strong>Invoice #:</strong> <code>{{ $payment->invoice?->invoice_number ?? '-' }}</code></div>
-                    <div><strong>Control #:</strong> <code>{{ $payment->invoice?->control_number ?? '-' }}</code></div>
                     <div><strong>Method:</strong> {{ ucwords(str_replace('_', ' ', $payment->payment_method ?? 'offline')) }}</div>
                 </div>
             </div>

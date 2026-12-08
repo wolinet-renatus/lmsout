@@ -26,6 +26,38 @@ class StoreCourseRequest extends FormRequest
     }
 
     /**
+     * Normalize incoming payload fields before running validation rules.
+     */
+    protected function prepareForValidation(): void
+    {
+        $topics = $this->input('topics');
+        if (! is_array($topics)) {
+            return;
+        }
+
+        foreach ($topics as $tIdx => $topic) {
+            if (! is_array($topic) || empty($topic['quizzes']) || ! is_array($topic['quizzes'])) {
+                continue;
+            }
+            foreach ($topic['quizzes'] as $qIdx => $quiz) {
+                if (! is_array($quiz) || empty($quiz['questions']) || ! is_array($quiz['questions'])) {
+                    continue;
+                }
+                foreach ($quiz['questions'] as $qqIdx => $question) {
+                    if (! is_array($question)) {
+                        continue;
+                    }
+                    $rawCorrect = $question['correct_answer'] ?? 0;
+                    $normalized = is_numeric($rawCorrect) ? max(0, (int) $rawCorrect) : 0;
+                    $topics[$tIdx]['quizzes'][$qIdx]['questions'][$qqIdx]['correct_answer'] = $normalized;
+                }
+            }
+        }
+
+        $this->merge(['topics' => $topics]);
+    }
+
+    /**
      * Define the validation rules applied to the incoming request.
      */
     public function rules(): array
@@ -50,10 +82,14 @@ class StoreCourseRequest extends FormRequest
             'category' => ['nullable', 'string', 'max:255'],
             'language' => ['nullable', 'string', 'max:255'],
             'course_category_id' => ['nullable', 'exists:course_categories,id'],
+            'course_subcategory_id' => ['nullable', 'exists:course_categories,id'],
             'course_language_id' => ['nullable', 'exists:course_languages,id'],
             'category_label' => ['nullable', 'string', 'max:255'],
             'language_label' => ['nullable', 'string', 'max:255'],
             'tags' => ['nullable', 'string'],
+            'seo_title' => ['nullable', 'string', 'max:255'],
+            'seo_description' => ['nullable', 'string'],
+            'seo_tags' => ['nullable', 'string'],
             'requirements' => ['nullable', 'string'],
             'objectives' => ['nullable', 'string'],
             'status' => ['nullable', Rule::in(['draft', 'published', 'archived'])],
@@ -70,22 +106,33 @@ class StoreCourseRequest extends FormRequest
             
             'featured_image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,gif,webp', 'max:5120'], // 5MB
             'intro_video' => ['nullable', 'file', 'mimes:mp4,avi,mov,webm', 'max:512000'], // 500MB
+            'remove_featured_image' => ['nullable', 'in:0,1,true,false,on,off'],
+            'remove_intro_video' => ['nullable', 'in:0,1,true,false,on,off'],
             
             'topics' => ['nullable', 'array'],
             'topics.*.id' => ['nullable', 'integer'],
             'topics.*.title' => ['required_with:topics', 'string', 'max:255'],
             'topics.*.description' => ['nullable', 'string'],
+            'topics.*.completion_rule' => ['nullable', Rule::in(['all_items', 'any_item', 'manual'])],
+            'topics.*.unlock_rule' => ['nullable'],
+            'topics.*.xp_points' => ['nullable', 'integer', 'min:0', 'max:10000'],
             'topics.*.order' => ['nullable', 'integer'],
             
             'topics.*.lessons' => ['nullable', 'array'],
             'topics.*.lessons.*.title' => ['required_with:topics.*.lessons', 'string', 'max:255'],
+            'topics.*.lessons.*.lesson_type' => ['nullable', Rule::in(['video', 'rich_page', 'interactive', 'h5p', 'live', 'forum', 'table', 'board', 'checklist', 'moodle'])],
             'topics.*.lessons.*.description' => ['nullable', 'string'],
-            'topics.*.lessons.*.video_type' => ['required_with:topics.*.lessons', Rule::in(['url', 'upload', 'live'])],
+            'topics.*.lessons.*.content_text' => ['nullable', 'string'],
+            'topics.*.lessons.*.interactive_config' => ['nullable'],
+            'topics.*.lessons.*.video_type' => ['required_with:topics.*.lessons', Rule::in(['url', 'upload', 'rustfs', 'live', 'moodle', 'interactive', 'rich_page', 'forum', 'table', 'board', 'checklist'])],
             'topics.*.lessons.*.video_url' => ['nullable', 'url'],
-            'topics.*.lessons.*.video_file' => ['nullable', 'file', 'mimes:mp4,avi,mov,webm', 'max:512000'],
+            'topics.*.lessons.*.video_file' => ['nullable', 'file', 'mimes:mp4,avi,mov,webm,mkv,mp3,wav,m4a', 'max:512000'],
             'topics.*.lessons.*.video_path' => ['nullable', 'string'],
             'topics.*.lessons.*.id' => ['nullable', 'integer'],
             'topics.*.lessons.*.duration' => ['nullable', 'integer', 'min:0'],
+            'topics.*.lessons.*.completion_rule' => ['nullable', Rule::in(['manual', 'view', 'min_score', 'submit'])],
+            'topics.*.lessons.*.min_quiz_pass_score' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'topics.*.lessons.*.xp_points' => ['nullable', 'integer', 'min:0', 'max:10000'],
             'topics.*.lessons.*.is_preview' => ['nullable', 'in:0,1,true,false,on,off'],
             'topics.*.lessons.*.order' => ['nullable', 'integer'],
             
@@ -95,15 +142,22 @@ class StoreCourseRequest extends FormRequest
             'topics.*.quizzes.*.description' => ['nullable', 'string'],
             'topics.*.quizzes.*.passing_score' => ['nullable', 'integer', 'min:0', 'max:100'],
             'topics.*.quizzes.*.time_limit' => ['nullable', 'integer', 'min:0'],
+            'topics.*.quizzes.*.max_attempts' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'topics.*.quizzes.*.shuffle_questions' => ['nullable', 'in:0,1,true,false,on,off'],
+            'topics.*.quizzes.*.completion_rule' => ['nullable', Rule::in(['pass_grade', 'attempt', 'manual'])],
+            'topics.*.quizzes.*.xp_points' => ['nullable', 'integer', 'min:0', 'max:10000'],
             'topics.*.quizzes.*.order' => ['nullable', 'integer'],
             
             'topics.*.quizzes.*.questions' => ['nullable', 'array'],
             'topics.*.quizzes.*.questions.*.id' => ['nullable', 'integer'],
             'topics.*.quizzes.*.questions.*.question' => ['required_with:topics.*.quizzes.*.questions', 'string'],
-            'topics.*.quizzes.*.questions.*.type' => ['required_with:topics.*.quizzes.*.questions', Rule::in(['multiple-choice', 'true-false'])],
-            'topics.*.quizzes.*.questions.*.options' => ['required_with:topics.*.quizzes.*.questions', 'array', 'min:2'],
-            'topics.*.quizzes.*.questions.*.options.*' => ['required', 'string'],
-            'topics.*.quizzes.*.questions.*.correct_answer' => ['required_with:topics.*.quizzes.*.questions', 'integer', 'min:0'],
+            'topics.*.quizzes.*.questions.*.type' => ['required_with:topics.*.quizzes.*.questions', Rule::in(['multiple-choice', 'true-false', 'matching', 'short-answer', 'essay'])],
+            'topics.*.quizzes.*.questions.*.options' => ['nullable', 'array'],
+            'topics.*.quizzes.*.questions.*.options.*' => ['nullable', 'string'],
+            'topics.*.quizzes.*.questions.*.correct_answer' => ['nullable', 'integer', 'min:0'],
+            'topics.*.quizzes.*.questions.*.correct_answer_text' => ['nullable', 'string'],
+            'topics.*.quizzes.*.questions.*.explanation' => ['nullable', 'string'],
+            'topics.*.quizzes.*.questions.*.marks' => ['nullable', 'integer', 'min:1'],
             'topics.*.quizzes.*.questions.*.order' => ['nullable', 'integer'],
             
             'topics.*.assignments' => ['nullable', 'array'],
@@ -111,6 +165,10 @@ class StoreCourseRequest extends FormRequest
             'topics.*.assignments.*.title' => ['required_with:topics.*.assignments', 'string', 'max:255'],
             'topics.*.assignments.*.description' => ['nullable', 'string'],
             'topics.*.assignments.*.instructions' => ['nullable', 'string'],
+            'topics.*.assignments.*.rubric' => ['nullable'],
+            'topics.*.assignments.*.max_score' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'topics.*.assignments.*.completion_rule' => ['nullable', Rule::in(['submit', 'graded', 'manual'])],
+            'topics.*.assignments.*.xp_points' => ['nullable', 'integer', 'min:0', 'max:10000'],
             'topics.*.assignments.*.order' => ['nullable', 'integer'],
             
             'topics.*.assignments.*.files' => ['nullable', 'array'],

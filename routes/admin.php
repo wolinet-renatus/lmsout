@@ -56,6 +56,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::put('/settings/platform', [SettingsController::class, 'updatePlatform'])->name('settings.platform.update');
     Route::get('/settings/ai', [SettingsController::class, 'ai'])->name('settings.ai');
     Route::put('/settings/ai', [SettingsController::class, 'updateAi'])->name('settings.ai.update');
+    Route::post('/settings/ai/test', [SettingsController::class, 'testAi'])->name('settings.ai.test');
+    Route::get('/settings/ai/models', [SettingsController::class, 'syncAiModels'])->name('settings.ai.models');
     Route::get('/settings/email-notifications', [SettingsController::class, 'emailNotifications'])->name('settings.email');
     Route::put('/settings/email-notifications', [SettingsController::class, 'updateEmailNotifications'])->name('settings.email.update');
     Route::get('/settings/smtp', [SettingsController::class, 'smtp'])->name('settings.smtp');
@@ -92,6 +94,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::put('/settings/ecosystem', [SettingsController::class, 'updateEcosystem'])->name('settings.ecosystem.update');
     Route::post('/settings/ecosystem/test-rustfs', [SettingsController::class, 'testRustFs'])->name('settings.ecosystem.test_rustfs');
     Route::post('/settings/ecosystem/test-moodle', [SettingsController::class, 'testMoodle'])->name('settings.ecosystem.test_moodle');
+    Route::post('/settings/ecosystem/sync-all-engine', [SettingsController::class, 'syncAllEngine'])->name('settings.ecosystem.sync_all_engine');
     Route::post('/settings/ecosystem/bootstrap-buckets', [SettingsController::class, 'bootstrapRustFsBuckets'])->name('settings.ecosystem.bootstrap_buckets');
     Route::post('/settings/ecosystem/retranscode/{lesson}', [SettingsController::class, 'retranscodeEcosystemLesson'])->name('settings.ecosystem.retranscode');
     Route::post('/settings/ecosystem/run-scheduler', [SettingsController::class, 'runEcosystemScheduler'])->name('settings.ecosystem.run_scheduler');
@@ -249,17 +252,28 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/courses', [CourseController::class, 'index'])->name('courses.index');
     Route::get('/courses/create', [SharedCourseBuilderController::class, 'create'])->name('courses.create');
     Route::post('/courses', [SharedCourseBuilderController::class, 'store'])->name('courses.store');
+    Route::post('/courses/generate-description', [SharedCourseBuilderController::class, 'generateDescription'])->name('courses.generate-description');
+    Route::post('/courses/ai-suggest-prompts', [SharedCourseBuilderController::class, 'suggestCoursePrompts'])->name('courses.ai-suggest-prompts');
+    Route::post('/api/ai/suggest-prompts', [SharedCourseBuilderController::class, 'suggestCoursePrompts'])->name('api.ai.suggest-prompts');
+    Route::post('/courses/upload-editor-media', [SharedCourseBuilderController::class, 'uploadEditorMedia'])->name('courses.upload-editor-media');
     Route::post('/courses/ai-builder', [SharedCourseBuilderController::class, 'aiCourseBuilder'])->name('courses.ai-builder');
+    Route::post('/courses/ai-create', [SharedCourseBuilderController::class, 'aiCourseCreate'])->name('courses.ai-create');
     Route::post('/courses/ai-studio', [SharedCourseBuilderController::class, 'aiStudio'])->name('courses.ai-studio');
+    Route::post('/courses/ai-image', [SharedCourseBuilderController::class, 'aiImage'])->name('courses.ai-image');
+    Route::post('/courses/ai-ocr', [SharedCourseBuilderController::class, 'aiOcr'])->name('courses.ai-ocr');
+    Route::post('/courses/ai-research', [SharedCourseBuilderController::class, 'aiResearch'])->name('courses.ai-research');
+    Route::post('/courses/ai-transcribe', [SharedCourseBuilderController::class, 'aiTranscribe'])->name('courses.ai-transcribe');
     Route::post('/courses/import-youtube-playlist', [SharedCourseBuilderController::class, 'importYoutubePlaylist'])->name('courses.import-youtube-playlist');
     Route::get('/courses/moodle-courses', [\App\Http\Controllers\Api\EcosystemController::class, 'moodleCourses'])->name('courses.moodle-courses');
     Route::get('/courses/moodle-courses/{courseId}/contents', [\App\Http\Controllers\Api\EcosystemController::class, 'moodleCourseContents'])->name('courses.moodle-contents');
     Route::get('/courses/lessons/{lesson}/hls-status', [\App\Http\Controllers\Api\EcosystemController::class, 'hlsStatus'])->name('courses.lessons.hls-status');
     Route::post('/courses/lessons/{lesson}/retranscode', [\App\Http\Controllers\Api\EcosystemController::class, 'retranscodeLesson'])->name('courses.lessons.retranscode');
+    Route::get('/question-banks/list-json', [\App\Http\Controllers\Instructor\QuestionBankController::class, 'listJson'])->name('question-banks.list-json');
     Route::get('/courses/pending', [CourseController::class, 'pending'])->name('courses.pending');
     Route::get('/courses/{id}/edit', [SharedCourseBuilderController::class, 'edit'])->name('courses.edit');
     Route::put('/courses/{id}', [SharedCourseBuilderController::class, 'update'])->name('courses.update');
     Route::get('/courses/{id}', [CourseController::class, 'show'])->name('courses.show');
+    Route::post('/courses/{id}/sync-engine', [CourseController::class, 'syncEngine'])->name('courses.sync-engine');
     Route::post('/courses/{id}/approve', [CourseController::class, 'approve'])->name('courses.approve');
     Route::post('/courses/{id}/reject', [CourseController::class, 'reject'])->name('courses.reject');
     Route::post('/courses/{id}/update-status', [CourseController::class, 'updateStatus'])->name('courses.update-status');
@@ -267,10 +281,13 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::delete('/courses/{id}/full-delete', [CourseController::class, 'fullDelete'])->name('courses.full-delete');
 
     // Bundle management
+    Route::post('/bundles/ai-draft', [BundleController::class, 'aiDraft'])->name('bundles.ai-draft');
     Route::resource('bundles', BundleController::class);
+    Route::post('/bundles/{bundle}/sync-engine', [BundleController::class, 'syncEngine'])->name('bundles.sync-engine');
     Route::post('/bundles/{bundle}/approve', [BundleController::class, 'approve'])->name('bundles.approve');
     Route::post('/bundles/{bundle}/reject', [BundleController::class, 'reject'])->name('bundles.reject');
 
+    Route::post('course-categories/sync-engine', [CourseCategoryController::class, 'syncEngine'])->name('course-categories.sync-engine');
     Route::resource('course-categories', CourseCategoryController::class);
     Route::resource('course-languages', CourseLanguageController::class);
 
@@ -355,8 +372,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
         Route::get('invoices/{invoice}/print', [\App\Http\Controllers\Admin\Campus\InvoiceController::class, 'print'])->name('invoices.print');
         Route::get('invoices/payments/{payment}/receipt', [\App\Http\Controllers\Admin\Campus\InvoiceController::class, 'receipt'])->name('invoices.receipt');
         Route::post('invoices/{invoice}/payments', [\App\Http\Controllers\Admin\Campus\InvoiceController::class, 'recordPayment'])->name('invoices.payments.store');
-        Route::post('invoices/{invoice}/control-number', [\App\Http\Controllers\Admin\Campus\InvoiceController::class, 'regenerateControlNumber'])->name('invoices.control-number');
-        Route::post('invoices/payments/{payment}/verify', [\App\Http\Controllers\Admin\Campus\InvoiceController::class, 'verifyPayment'])->name('invoices.payments.verify');
+            Route::post('invoices/payments/{payment}/verify', [\App\Http\Controllers\Admin\Campus\InvoiceController::class, 'verifyPayment'])->name('invoices.payments.verify');
 
         Route::get('installments', [\App\Http\Controllers\Admin\Campus\PaymentScheduleController::class, 'index'])->name('installments.index');
         Route::get('installments/create', [\App\Http\Controllers\Admin\Campus\PaymentScheduleController::class, 'create'])->name('installments.create');

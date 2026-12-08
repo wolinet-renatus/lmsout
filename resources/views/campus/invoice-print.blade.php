@@ -51,9 +51,6 @@
                     <div>
                         <span class="lmsout-doc-type-badge">TUITION INVOICE</span>
                         <div class="fw-bold fs-5">{{ $invoice->invoice_number }}</div>
-                        <div class="lmsout-doc-control-pill">
-                            Control No: {{ $invoice->control_number ?? 'Pending' }}
-                        </div>
                         <div class="mt-1">
                             <span class="badge {{ $statusBadgeClass }}">{{ strtoupper($status) }}</span>
                         </div>

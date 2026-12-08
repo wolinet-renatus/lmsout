@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Instructor;
 
+use App\Actions\GenerateFullCourseAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreCourseRequest;
 use App\Models\Course;
@@ -16,11 +17,15 @@ use App\Models\Quiz;
 use App\Models\QuizQuestion;
 use App\Models\Assignment;
 use App\Models\AssignmentFile;
+use App\Jobs\ProvisionQuizToEngineJob;
+use App\Jobs\SyncCourseToEngineJob;
 use App\Jobs\TranscodeLessonVideoToHlsJob;
+use App\Models\LessonAttachment;
 use App\Services\FileUploadService;
 use App\Services\GeminiService;
 use App\Services\NotificationPreferenceService;
 use App\Services\RustFsMediaService;
+use App\Services\WolinetAiService;
 use App\Services\YouTubePlaylistService;
 use App\Models\Enrollment;
 use App\Models\User;
@@ -99,6 +104,7 @@ class CourseBuilderController extends Controller
 
         $taxonomy = $this->resolveTaxonomySelections($request);
         $categoryModel = $taxonomy['category'];
+        $subcategoryModel = $taxonomy['subcategory'];
         $categoryLabel = $taxonomy['categoryLabel'];
         $languageModel = $taxonomy['language'];
         $languageLabel = $taxonomy['languageLabel'];
@@ -113,8 +119,11 @@ class CourseBuilderController extends Controller
             }
 
             $introVideoPath = null;
+            $introVideoDisk = 'public';
             if ($request->hasFile('intro_video')) {
-                $introVideoPath = $this->fileUploadService->uploadIntroVideo($request->file('intro_video'));
+                $uploadedIntro = $this->fileUploadService->uploadSovereignIntroVideo($request->file('intro_video'));
+                $introVideoPath = $uploadedIntro['path'];
+                $introVideoDisk = $uploadedIntro['disk'];
             }
 
             $isAdmin = $user->role === 'admin';
@@ -138,6 +147,7 @@ class CourseBuilderController extends Controller
                 'description' => $request->description,
                 'featured_image' => $featuredImagePath,
                 'intro_video' => $introVideoPath,
+                'intro_video_disk' => $introVideoPath ? $introVideoDisk : null,
                 'visibility' => $request->visibility,
                 'public_course' => filter_var($request->input('public_course', false), FILTER_VALIDATE_BOOLEAN),
                 'max_students' => filter_var($request->input('public_course', false), FILTER_VALIDATE_BOOLEAN) ? null : $request->max_students,
@@ -149,6 +159,7 @@ class CourseBuilderController extends Controller
                 'schedule_enabled' => filter_var($request->input('schedule_enabled', false), FILTER_VALIDATE_BOOLEAN),
                 'schedule_date' => filter_var($request->input('schedule_enabled', false), FILTER_VALIDATE_BOOLEAN) ? $request->schedule_date : null,
                 'course_category_id' => $categoryModel?->id,
+                'course_subcategory_id' => $subcategoryModel?->id,
                 'course_language_id' => $languageModel?->id,
                 'category' => $categoryLabel,
                 'language' => $languageLabel,
@@ -177,6 +188,9 @@ class CourseBuilderController extends Controller
                         'course_id' => $course->id,
                         'title' => $topicData['title'] ?? '',
                         'description' => $topicData['description'] ?? null,
+                        'completion_rule' => $topicData['completion_rule'] ?? 'all_items',
+                        'unlock_rule' => $this->decodeJsonField($topicData['unlock_rule'] ?? null),
+                        'xp_points' => max(0, (int) ($topicData['xp_points'] ?? 20)),
                         'order' => $topicIndex,
                     ]);
 
@@ -224,7 +238,10 @@ class CourseBuilderController extends Controller
                             $createdLesson = Lesson::create([
                                 'course_topic_id'   => $topic->id,
                                 'title'             => $lessonData['title'] ?? '',
+                                'lesson_type'       => $lessonData['lesson_type'] ?? ($isLiveLesson ? 'live' : ($isMoodleLesson || $videoType === 'interactive' ? 'interactive' : (in_array($videoType, ['rich_page', 'forum', 'table', 'board', 'checklist'], true) ? $videoType : 'video'))),
                                 'description'       => $lessonData['description'] ?? null,
+                                'content_text'      => $lessonData['content_text'] ?? null,
+                                'interactive_config' => $this->decodeJsonField($lessonData['interactive_config'] ?? null),
                                 'video_type'        => $videoType,
                                 'video_url'         => $isLiveLesson ? null : $lessonVideoUrl,
                                 'video_path'        => ($isLiveLesson || $isMoodleLesson) ? null : $lessonVideoPath,
@@ -234,6 +251,9 @@ class CourseBuilderController extends Controller
                                 'moodle_cmid'       => $isMoodleLesson ? ($lessonData['moodle_cmid'] ?? null) : null,
                                 'moodle_launch_url' => $isMoodleLesson ? ($lessonData['moodle_launch_url'] ?? $lessonVideoUrl) : null,
                                 'duration'          => $lessonData['duration'] ?? null,
+                                'completion_rule'   => $lessonData['completion_rule'] ?? 'manual',
+                                'min_quiz_pass_score' => isset($lessonData['min_quiz_pass_score']) && $lessonData['min_quiz_pass_score'] !== '' ? (int) $lessonData['min_quiz_pass_score'] : null,
+                                'xp_points'         => max(0, (int) ($lessonData['xp_points'] ?? 10)),
                                 'is_preview'        => filter_var($lessonData['is_preview'] ?? false, FILTER_VALIDATE_BOOLEAN),
                                 'is_live'           => $isLiveLesson,
                                 'order'             => $lessonIndex,
@@ -242,6 +262,8 @@ class CourseBuilderController extends Controller
                             if ($hlsStatus === 'pending' && $lessonVideoPath) {
                                 TranscodeLessonVideoToHlsJob::dispatch($createdLesson->id);
                             }
+
+                            $this->syncLessonAttachments($request, $createdLesson, $topicIndex, $lessonIndex, $lessonData);
                         }
                     }
 
@@ -249,10 +271,16 @@ class CourseBuilderController extends Controller
                         foreach ($topicData['quizzes'] as $quizIndex => $quizData) {
                             $quiz = Quiz::create([
                                 'course_topic_id' => $topic->id,
+                                'question_bank_id' => ! empty($quizData['question_bank_id']) ? (int) $quizData['question_bank_id'] : null,
+                                'random_questions_count' => ! empty($quizData['random_questions_count']) ? (int) $quizData['random_questions_count'] : null,
+                                'shuffle_questions' => filter_var($quizData['shuffle_questions'] ?? true, FILTER_VALIDATE_BOOLEAN),
+                                'max_attempts' => max(1, (int) ($quizData['max_attempts'] ?? 3)),
                                 'title' => $quizData['title'] ?? '',
                                 'description' => $quizData['description'] ?? null,
                                 'passing_score' => $quizData['passing_score'] ?? 60,
                                 'time_limit' => $quizData['time_limit'] ?? null,
+                                'completion_rule' => $quizData['completion_rule'] ?? 'pass_grade',
+                                'xp_points' => max(0, (int) ($quizData['xp_points'] ?? 25)),
                                 'order' => $quizIndex,
                             ]);
 
@@ -268,7 +296,10 @@ class CourseBuilderController extends Controller
                                         'question' => $questionData['question'] ?? '',
                                         'type' => $questionData['type'] ?? 'multiple-choice',
                                         'options' => $options,
-                                        'correct_answer' => $questionData['correct_answer'] ?? 0,
+                                        'correct_answer' => max(0, (int) ($questionData['correct_answer'] ?? 0)),
+                                        'correct_answer_text' => $questionData['correct_answer_text'] ?? null,
+                                        'explanation' => $questionData['explanation'] ?? null,
+                                        'marks' => max(1, (int) ($questionData['marks'] ?? 1)),
                                         'order' => $questionIndex,
                                     ]);
                                 }
@@ -283,6 +314,10 @@ class CourseBuilderController extends Controller
                                 'title' => $assignmentData['title'] ?? '',
                                 'description' => $assignmentData['description'] ?? null,
                                 'instructions' => $assignmentData['instructions'] ?? null,
+                                'rubric' => $this->decodeJsonField($assignmentData['rubric'] ?? null),
+                                'max_score' => max(1, (int) ($assignmentData['max_score'] ?? 100)),
+                                'completion_rule' => $assignmentData['completion_rule'] ?? 'submit',
+                                'xp_points' => max(0, (int) ($assignmentData['xp_points'] ?? 30)),
                                 'order' => $assignmentIndex,
                             ]);
 
@@ -358,6 +393,13 @@ class CourseBuilderController extends Controller
 
             DB::commit();
 
+            SyncCourseToEngineJob::dispatch($course->id);
+            foreach ($course->topics()->with('quizzes')->get() as $syncedTopic) {
+                foreach ($syncedTopic->quizzes as $syncedQuiz) {
+                    ProvisionQuizToEngineJob::dispatch($syncedQuiz->id);
+                }
+            }
+
             $publish = filter_var($request->input('status', 'draft'), FILTER_VALIDATE_BOOLEAN) || $request->input('status') === 'published';
             $successMessage = $publish
                 ? 'Course submitted successfully! It is pending admin approval.'
@@ -369,6 +411,7 @@ class CourseBuilderController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => $successMessage,
+                    'redirect_url' => $redirectUrl,
                     'course' => [
                         'id' => $course->id,
                         'title' => $course->title,
@@ -436,7 +479,7 @@ class CourseBuilderController extends Controller
         }
 
         $course = Course::with([
-            'topics.lessons',
+            'topics.lessons.attachments',
             'topics.quizzes.questions',
             'topics.assignments.files',
             'coInstructors.user:id,name,email',
@@ -476,6 +519,7 @@ class CourseBuilderController extends Controller
             'schedule_enabled' => $course->schedule_enabled,
             'schedule_date' => $course->schedule_date ? $course->schedule_date->format('Y-m-d\TH:i') : null,
             'course_category_id' => $course->course_category_id,
+            'course_subcategory_id' => $course->course_subcategory_id,
             'course_language_id' => $course->course_language_id,
             'category' => $course->category,
             'language' => $course->language,
@@ -498,18 +542,30 @@ class CourseBuilderController extends Controller
                 'question' => $faq->question,
                 'answer' => $faq->answer,
             ])->values()->all(),
-            'featured_image' => $course->featured_image ? asset('storage/' . $course->featured_image) : null,
-            'intro_video' => $course->intro_video ? asset('storage/' . $course->intro_video) : null,
+            'featured_image' => $course->featured_image ? $course->thumbnail : null,
+            'featured_image_path' => $course->featured_image,
+            'intro_video' => $course->intro_video_url,
+            'intro_video_path' => $course->intro_video,
+            'intro_video_disk' => $course->intro_video_disk,
+            'engine_sync_status' => $course->engine_sync_status,
+            'engine_synced_at' => optional($course->engine_synced_at)?->diffForHumans(),
+            'moodle_course_id' => $course->moodle_course_id,
             'topics' => $course->topics->map(function ($topic) {
                 return [
                     'id' => $topic->id,
                     'title' => $topic->title,
                     'description' => $topic->description,
+                    'completionRule' => $topic->completion_rule ?? 'all_items',
+                    'unlockRule' => $topic->unlock_rule,
+                    'xpPoints' => (int) ($topic->xp_points ?? 20),
                     'lessons' => $topic->lessons->map(function ($lesson) {
                         return [
                             'id'               => $lesson->id,
                             'title'            => $lesson->title,
+                            'lessonType'       => $lesson->lesson_type ?: 'video',
                             'description'      => $lesson->description,
+                            'contentText'      => $lesson->content_text,
+                            'interactiveConfig' => $lesson->interactive_config,
                             'type'             => 'lesson',
                             'videoType'        => $lesson->video_type,
                             'videoUrl'         => $lesson->getRawOriginal('video_url') ?: $lesson->video_url,
@@ -520,26 +576,44 @@ class CourseBuilderController extends Controller
                             'moodleCmid'       => $lesson->moodle_cmid,
                             'moodleLaunchUrl'  => $lesson->moodle_launch_url,
                             'duration'         => $lesson->duration,
+                            'completionRule'   => $lesson->completion_rule ?? 'manual',
+                            'minQuizPassScore' => $lesson->min_quiz_pass_score,
+                            'xpPoints'         => (int) ($lesson->xp_points ?? 10),
                             'isPreview'        => $lesson->is_preview,
                             'isLive'           => (bool) $lesson->is_live,
                             'liveClassId'      => $lesson->live_class_id,
+                            'attachments'      => $lesson->attachments->map(fn ($att) => [
+                                'id' => $att->id,
+                                'name' => $att->original_filename,
+                                'title' => $att->title,
+                                'size' => $att->file_size,
+                            ])->values()->all(),
                         ];
                     })->toArray(),
                     'quizzes' => $topic->quizzes->map(function ($quiz) {
                         return [
                             'id' => $quiz->id,
+                            'questionBankId' => $quiz->question_bank_id,
+                            'randomQuestionsCount' => $quiz->random_questions_count,
+                            'shuffleQuestions' => (bool) ($quiz->shuffle_questions ?? true),
+                            'maxAttempts' => (int) ($quiz->max_attempts ?? 3),
                             'title' => $quiz->title,
                             'description' => $quiz->description,
                             'type' => 'quiz',
                             'passingScore' => $quiz->passing_score,
                             'timeLimit' => $quiz->time_limit,
+                            'completionRule' => $quiz->completion_rule ?? 'pass_grade',
+                            'xpPoints' => (int) ($quiz->xp_points ?? 25),
                             'questions' => $quiz->questions->map(function ($question) {
                                 return [
                                     'id' => $question->id,
                                     'question' => $question->question,
                                     'type' => $question->type,
                                     'options' => $question->options,
-                                    'correctAnswer' => $question->correct_answer,
+                                    'correctAnswer' => max(0, (int) ($question->correct_answer ?? 0)),
+                                    'correctAnswerText' => $question->correct_answer_text,
+                                    'explanation' => $question->explanation,
+                                    'marks' => (int) ($question->marks ?? 1),
                                 ];
                             })->toArray(),
                         ];
@@ -550,6 +624,10 @@ class CourseBuilderController extends Controller
                             'title' => $assignment->title,
                             'description' => $assignment->description,
                             'instructions' => $assignment->instructions,
+                            'rubric' => $assignment->rubric,
+                            'maxScore' => (int) ($assignment->max_score ?? 100),
+                            'completionRule' => $assignment->completion_rule ?? 'submit',
+                            'xpPoints' => (int) ($assignment->xp_points ?? 30),
                             'type' => 'assignment',
                             'attachments' => $assignment->files->map(function ($file) {
                                 return [
@@ -592,6 +670,7 @@ class CourseBuilderController extends Controller
 
         $taxonomy = $this->resolveTaxonomySelections($request);
         $categoryModel = $taxonomy['category'];
+        $subcategoryModel = $taxonomy['subcategory'];
         $categoryLabel = $taxonomy['categoryLabel'];
         $languageModel = $taxonomy['language'];
         $languageLabel = $taxonomy['languageLabel'];
@@ -607,14 +686,31 @@ class CourseBuilderController extends Controller
                     $this->fileUploadService->deleteFile($course->featured_image);
                 }
                 $featuredImagePath = $this->fileUploadService->uploadCourseImage($request->file('featured_image'));
+            } elseif ($request->boolean('remove_featured_image')) {
+                if ($course->featured_image) {
+                    $this->fileUploadService->deleteFile($course->featured_image);
+                }
+                $featuredImagePath = null;
             }
 
             $introVideoPath = $course->intro_video;
+            $introVideoDisk = $course->intro_video_disk ?: 'public';
             if ($request->hasFile('intro_video')) {
-                if ($course->intro_video) {
-                    $this->fileUploadService->deleteFile($course->intro_video);
+                if ($course->intro_video && ! str_starts_with($course->intro_video, 'http')) {
+                    app(RustFsMediaService::class)->deleteLessonMedia($course->intro_video_disk ?: 'public', $course->intro_video);
                 }
-                $introVideoPath = $this->fileUploadService->uploadIntroVideo($request->file('intro_video'));
+                $uploadedIntro = $this->fileUploadService->uploadSovereignIntroVideo($request->file('intro_video'));
+                $introVideoPath = $uploadedIntro['path'];
+                $introVideoDisk = $uploadedIntro['disk'];
+            } elseif ($request->boolean('remove_intro_video')) {
+                if ($course->intro_video && ! str_starts_with($course->intro_video, 'http')) {
+                    app(RustFsMediaService::class)->deleteLessonMedia($course->intro_video_disk ?: 'public', $course->intro_video);
+                }
+                $introVideoPath = null;
+                $introVideoDisk = null;
+            } elseif ($introVideoPath && preg_match('/(youtube\.com|youtu\.be|vimeo\.com)/i', $introVideoPath)) {
+                $introVideoPath = null;
+                $introVideoDisk = null;
             }
 
             if ($isAdmin && in_array($request->input('status'), ['draft', 'pending', 'published', 'archived'], true)) {
@@ -640,6 +736,7 @@ class CourseBuilderController extends Controller
                 'description' => $request->description,
                 'featured_image' => $featuredImagePath,
                 'intro_video' => $introVideoPath,
+                'intro_video_disk' => $introVideoPath ? $introVideoDisk : null,
                 'visibility' => $request->visibility,
                 'public_course' => filter_var($request->input('public_course', false), FILTER_VALIDATE_BOOLEAN),
                 'max_students' => filter_var($request->input('public_course', false), FILTER_VALIDATE_BOOLEAN) ? null : $request->max_students,
@@ -647,6 +744,7 @@ class CourseBuilderController extends Controller
                 'schedule_enabled' => filter_var($request->input('schedule_enabled', false), FILTER_VALIDATE_BOOLEAN),
                 'schedule_date' => filter_var($request->input('schedule_enabled', false), FILTER_VALIDATE_BOOLEAN) ? $request->schedule_date : null,
                 'course_category_id' => $categoryModel?->id,
+                'course_subcategory_id' => $subcategoryModel?->id,
                 'course_language_id' => $languageModel?->id,
                 'category' => $categoryLabel,
                 'language' => $languageLabel,
@@ -689,10 +787,10 @@ class CourseBuilderController extends Controller
 
             $course->update($updatePayload);
 
-            if ($canManagePricingAndTeam && $request->has('co_instructors')) {
+            if ($canManagePricingAndTeam && ($request->has('co_instructors') || $request->boolean('co_instructors_present'))) {
                 $this->syncCoInstructors($course, $request->input('co_instructors', []));
             }
-            if ($request->has('faqs')) {
+            if ($request->has('faqs') || $request->boolean('faqs_present')) {
                 $this->syncFaqs($course, $request->input('faqs', []));
             }
 
@@ -719,6 +817,9 @@ class CourseBuilderController extends Controller
                         $topic->update([
                             'title' => $topicData['title'] ?? '',
                             'description' => $topicData['description'] ?? null,
+                            'completion_rule' => $topicData['completion_rule'] ?? ($topic->completion_rule ?? 'all_items'),
+                            'unlock_rule' => $this->decodeJsonField($topicData['unlock_rule'] ?? null),
+                            'xp_points' => max(0, (int) ($topicData['xp_points'] ?? ($topic->xp_points ?? 20))),
                             'order' => $topicIndex,
                         ]);
                     } else {
@@ -726,6 +827,9 @@ class CourseBuilderController extends Controller
                             'course_id' => $course->id,
                             'title' => $topicData['title'] ?? '',
                             'description' => $topicData['description'] ?? null,
+                            'completion_rule' => $topicData['completion_rule'] ?? 'all_items',
+                            'unlock_rule' => $this->decodeJsonField($topicData['unlock_rule'] ?? null),
+                            'xp_points' => max(0, (int) ($topicData['xp_points'] ?? 20)),
                             'order' => $topicIndex,
                         ]);
                     }
@@ -791,7 +895,10 @@ class CourseBuilderController extends Controller
                             $lessonPayload = [
                                 'course_topic_id'   => $topic->id,
                                 'title'             => $lessonData['title'] ?? '',
+                                'lesson_type'       => $lessonData['lesson_type'] ?? ($isLiveLesson ? 'live' : ($isMoodleLesson || $videoType === 'interactive' ? 'interactive' : (in_array($videoType, ['rich_page', 'forum', 'table', 'board', 'checklist'], true) ? $videoType : 'video'))),
                                 'description'       => $lessonData['description'] ?? null,
+                                'content_text'      => $lessonData['content_text'] ?? null,
+                                'interactive_config' => $this->decodeJsonField($lessonData['interactive_config'] ?? null),
                                 'video_type'        => $videoType,
                                 'video_url'         => $isLiveLesson ? null : $lessonVideoUrl,
                                 'video_path'        => ($isLiveLesson || $isMoodleLesson) ? null : $lessonVideoPath,
@@ -802,6 +909,9 @@ class CourseBuilderController extends Controller
                                 'moodle_cmid'       => $isMoodleLesson ? ($lessonData['moodle_cmid'] ?? null) : null,
                                 'moodle_launch_url' => $isMoodleLesson ? ($lessonData['moodle_launch_url'] ?? $lessonVideoUrl) : null,
                                 'duration'          => $lessonData['duration'] ?? null,
+                                'completion_rule'   => $lessonData['completion_rule'] ?? 'manual',
+                                'min_quiz_pass_score' => isset($lessonData['min_quiz_pass_score']) && $lessonData['min_quiz_pass_score'] !== '' ? (int) $lessonData['min_quiz_pass_score'] : null,
+                                'xp_points'         => max(0, (int) ($lessonData['xp_points'] ?? 10)),
                                 'is_preview'        => filter_var($lessonData['is_preview'] ?? false, FILTER_VALIDATE_BOOLEAN),
                                 'is_live'           => $isLiveLesson,
                                 'order'             => $lessonIndex,
@@ -818,6 +928,8 @@ class CourseBuilderController extends Controller
                                 TranscodeLessonVideoToHlsJob::dispatch($lesson->id);
                             }
 
+                            $this->syncLessonAttachments($request, $lesson, $topicIndex, $lessonIndex, $lessonData);
+
                             $requestLessonIds[] = $lesson->id;
                         }
                     }
@@ -830,114 +942,55 @@ class CourseBuilderController extends Controller
                                 if ($quiz->topic->course_id === $course->id) {
                                     $quiz->update([
                                         'course_topic_id' => $topic->id,
+                                        'question_bank_id' => ! empty($quizData['question_bank_id']) ? (int) $quizData['question_bank_id'] : null,
+                                        'random_questions_count' => ! empty($quizData['random_questions_count']) ? (int) $quizData['random_questions_count'] : null,
+                                        'shuffle_questions' => filter_var($quizData['shuffle_questions'] ?? true, FILTER_VALIDATE_BOOLEAN),
+                                        'max_attempts' => max(1, (int) ($quizData['max_attempts'] ?? 3)),
                                         'title' => $quizData['title'] ?? '',
                                         'description' => $quizData['description'] ?? null,
                                         'passing_score' => $quizData['passing_score'] ?? 60,
                                         'time_limit' => $quizData['time_limit'] ?? null,
+                                        'completion_rule' => $quizData['completion_rule'] ?? 'pass_grade',
+                                        'xp_points' => max(0, (int) ($quizData['xp_points'] ?? 25)),
                                         'order' => $quizIndex,
                                     ]);
 
-                                    $existingQuizQuestionIds = $quiz->questions->pluck('id')->toArray();
-                                    $requestQuizQuestionIds = [];
-
-                                    if (isset($quizData['questions']) && is_array($quizData['questions'])) {
-                                        foreach ($quizData['questions'] as $questionIndex => $questionData) {
-                                            $questionId = $questionData['id'] ?? null;
-
-                                            $options = $questionData['options'] ?? [];
-                                            if (is_string($options)) {
-                                                $options = json_decode($options, true) ?? [];
-                                            }
-
-                                            if ($questionId && QuizQuestion::where('id', $questionId)->where('quiz_id', $quiz->id)->exists()) {
-                                                $question = QuizQuestion::find($questionId);
-                                                $question->update([
-                                                    'quiz_id' => $quiz->id,
-                                                    'question' => $questionData['question'] ?? '',
-                                                    'type' => $questionData['type'] ?? 'multiple-choice',
-                                                    'options' => $options,
-                                                    'correct_answer' => $questionData['correct_answer'] ?? 0,
-                                                    'order' => $questionIndex,
-                                                ]);
-                                            } else {
-                                                $question = QuizQuestion::create([
-                                                    'quiz_id' => $quiz->id,
-                                                    'question' => $questionData['question'] ?? '',
-                                                    'type' => $questionData['type'] ?? 'multiple-choice',
-                                                    'options' => $options,
-                                                    'correct_answer' => $questionData['correct_answer'] ?? 0,
-                                                    'order' => $questionIndex,
-                                                ]);
-                                            }
-
-                                            $requestQuizQuestionIds[] = $question->id;
-                                            $requestQuestionIds[] = $question->id;
-                                        }
-                                    }
-
-                                    $questionsToDelete = array_diff($existingQuizQuestionIds, $requestQuizQuestionIds);
-                                    if (!empty($questionsToDelete)) {
-                                        QuizQuestion::whereIn('id', $questionsToDelete)->delete();
-                                    }
+                                    $this->upsertQuizQuestions($quiz, $quizData['questions'] ?? [], $requestQuestionIds, true);
                                 } else {
                                     $quiz = Quiz::create([
                                         'course_topic_id' => $topic->id,
+                                        'question_bank_id' => ! empty($quizData['question_bank_id']) ? (int) $quizData['question_bank_id'] : null,
+                                        'random_questions_count' => ! empty($quizData['random_questions_count']) ? (int) $quizData['random_questions_count'] : null,
+                                        'shuffle_questions' => filter_var($quizData['shuffle_questions'] ?? true, FILTER_VALIDATE_BOOLEAN),
+                                        'max_attempts' => max(1, (int) ($quizData['max_attempts'] ?? 3)),
                                         'title' => $quizData['title'] ?? '',
                                         'description' => $quizData['description'] ?? null,
                                         'passing_score' => $quizData['passing_score'] ?? 60,
                                         'time_limit' => $quizData['time_limit'] ?? null,
+                                        'completion_rule' => $quizData['completion_rule'] ?? 'pass_grade',
+                                        'xp_points' => max(0, (int) ($quizData['xp_points'] ?? 25)),
                                         'order' => $quizIndex,
                                     ]);
 
-                                    if (isset($quizData['questions']) && is_array($quizData['questions'])) {
-                                        foreach ($quizData['questions'] as $questionIndex => $questionData) {
-                                            $options = $questionData['options'] ?? [];
-                                            if (is_string($options)) {
-                                                $options = json_decode($options, true) ?? [];
-                                            }
-
-                                            $question = QuizQuestion::create([
-                                                'quiz_id' => $quiz->id,
-                                                'question' => $questionData['question'] ?? '',
-                                                'type' => $questionData['type'] ?? 'multiple-choice',
-                                                'options' => $options,
-                                                'correct_answer' => $questionData['correct_answer'] ?? 0,
-                                                'order' => $questionIndex,
-                                            ]);
-
-                                            $requestQuestionIds[] = $question->id;
-                                        }
-                                    }
+                                    $this->upsertQuizQuestions($quiz, $quizData['questions'] ?? [], $requestQuestionIds, false);
                                 }
                             } else {
                                 $quiz = Quiz::create([
                                     'course_topic_id' => $topic->id,
+                                    'question_bank_id' => ! empty($quizData['question_bank_id']) ? (int) $quizData['question_bank_id'] : null,
+                                    'random_questions_count' => ! empty($quizData['random_questions_count']) ? (int) $quizData['random_questions_count'] : null,
+                                    'shuffle_questions' => filter_var($quizData['shuffle_questions'] ?? true, FILTER_VALIDATE_BOOLEAN),
+                                    'max_attempts' => max(1, (int) ($quizData['max_attempts'] ?? 3)),
                                     'title' => $quizData['title'] ?? '',
                                     'description' => $quizData['description'] ?? null,
                                     'passing_score' => $quizData['passing_score'] ?? 60,
                                     'time_limit' => $quizData['time_limit'] ?? null,
+                                    'completion_rule' => $quizData['completion_rule'] ?? 'pass_grade',
+                                    'xp_points' => max(0, (int) ($quizData['xp_points'] ?? 25)),
                                     'order' => $quizIndex,
                                 ]);
 
-                                if (isset($quizData['questions']) && is_array($quizData['questions'])) {
-                                    foreach ($quizData['questions'] as $questionIndex => $questionData) {
-                                        $options = $questionData['options'] ?? [];
-                                        if (is_string($options)) {
-                                            $options = json_decode($options, true) ?? [];
-                                        }
-
-                                        $question = QuizQuestion::create([
-                                            'quiz_id' => $quiz->id,
-                                            'question' => $questionData['question'] ?? '',
-                                            'type' => $questionData['type'] ?? 'multiple-choice',
-                                            'options' => $options,
-                                            'correct_answer' => $questionData['correct_answer'] ?? 0,
-                                            'order' => $questionIndex,
-                                        ]);
-
-                                        $requestQuestionIds[] = $question->id;
-                                    }
-                                }
+                                $this->upsertQuizQuestions($quiz, $quizData['questions'] ?? [], $requestQuestionIds, false);
                             }
 
                             $requestQuizIds[] = $quiz->id;
@@ -955,6 +1008,10 @@ class CourseBuilderController extends Controller
                                         'title' => $assignmentData['title'] ?? '',
                                         'description' => $assignmentData['description'] ?? null,
                                         'instructions' => $assignmentData['instructions'] ?? null,
+                                        'rubric' => $this->decodeJsonField($assignmentData['rubric'] ?? null),
+                                        'max_score' => max(1, (int) ($assignmentData['max_score'] ?? 100)),
+                                        'completion_rule' => $assignmentData['completion_rule'] ?? 'submit',
+                                        'xp_points' => max(0, (int) ($assignmentData['xp_points'] ?? 30)),
                                         'order' => $assignmentIndex,
                                     ]);
 
@@ -1131,6 +1188,10 @@ class CourseBuilderController extends Controller
                                     'title' => $assignmentData['title'] ?? '',
                                     'description' => $assignmentData['description'] ?? null,
                                     'instructions' => $assignmentData['instructions'] ?? null,
+                                    'rubric' => $this->decodeJsonField($assignmentData['rubric'] ?? null),
+                                    'max_score' => max(1, (int) ($assignmentData['max_score'] ?? 100)),
+                                    'completion_rule' => $assignmentData['completion_rule'] ?? 'submit',
+                                    'xp_points' => max(0, (int) ($assignmentData['xp_points'] ?? 30)),
                                     'order' => $assignmentIndex,
                                 ]);
 
@@ -1265,6 +1326,13 @@ class CourseBuilderController extends Controller
 
             DB::commit();
 
+            SyncCourseToEngineJob::dispatch($course->id);
+            foreach ($course->topics()->with('quizzes')->get() as $syncedTopic) {
+                foreach ($syncedTopic->quizzes as $syncedQuiz) {
+                    ProvisionQuizToEngineJob::dispatch($syncedQuiz->id);
+                }
+            }
+
             $publish = filter_var($request->input('status', 'draft'), FILTER_VALIDATE_BOOLEAN) || $request->input('status') === 'published';
             $wasPublishedOrPending = ($originalStatus === 'published' || $originalStatus === 'pending');
 
@@ -1282,6 +1350,7 @@ class CourseBuilderController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => $successMessage,
+                    'redirect_url' => $redirectUrl,
                     'course' => [
                         'id' => $course->id,
                         'title' => $course->title,
@@ -1397,9 +1466,18 @@ class CourseBuilderController extends Controller
     {
         $categoryOptions = CourseCategory::query()
             ->where('is_active', true)
+            ->whereNull('parent_id')
+            ->with(['subcategories' => fn ($q) => $q->orderBy('display_order')->orderBy('name')])
             ->orderBy('display_order')
             ->orderBy('name')
             ->get();
+
+        $subcategoryOptions = CourseCategory::query()
+            ->where('is_active', true)
+            ->whereNotNull('parent_id')
+            ->orderBy('display_order')
+            ->orderBy('name')
+            ->get(['id', 'parent_id', 'name', 'slug']);
 
         $languageOptions = CourseLanguage::query()
             ->where('is_active', true)
@@ -1408,19 +1486,35 @@ class CourseBuilderController extends Controller
             ->get();
 
         $user = Auth::user();
+        $extraInstructorIds = array_values(array_filter([
+            $course?->instructor_id,
+            $course?->assistant_instructor_id,
+            $user?->role === 'admin' ? $user->id : null,
+        ]));
+
         return [
             'categoryOptions' => $categoryOptions,
+            'subcategoryOptions' => $subcategoryOptions,
             'languageOptions' => $languageOptions,
             'selectedCategoryId' => old('course_category_id', $course?->course_category_id),
+            'selectedSubcategoryId' => old('course_subcategory_id', $course?->course_subcategory_id),
             'selectedLanguageId' => old('course_language_id', $course?->course_language_id),
             'selectedCategoryLabel' => old('category_label', $course?->category),
             'selectedLanguageLabel' => old('language_label', $course?->language),
             'isAdminBuilder' => $user?->role === 'admin',
             'canManagePricingAndTeam' => $course ? $course->canUserManagePricingAndTeam($user) : true,
-            'instructorsList' => User::where('role', 'instructor')
-                ->where('is_approved', true)
+            'instructorsList' => User::query()
+                ->where(function ($q) use ($extraInstructorIds) {
+                    $q->where(function ($inner) {
+                        $inner->where('role', 'instructor')
+                            ->where('is_approved', true);
+                    });
+                    if (! empty($extraInstructorIds)) {
+                        $q->orWhereIn('id', $extraInstructorIds);
+                    }
+                })
                 ->orderBy('name')
-                ->get(['id', 'name', 'email']),
+                ->get(['id', 'name', 'email', 'role']),
             'questionBanks' => QuestionBank::query()
                 ->when($user && $user->role !== 'admin', fn ($q) => $q->where('user_id', $user->id))
                 ->orderBy('title')
@@ -1438,10 +1532,17 @@ class CourseBuilderController extends Controller
     private function resolveTaxonomySelections(Request $request): array
     {
         $category = null;
+        $subcategory = null;
         $language = null;
+
+        if ($request->filled('course_subcategory_id')) {
+            $subcategory = CourseCategory::find($request->input('course_subcategory_id'));
+        }
 
         if ($request->filled('course_category_id')) {
             $category = CourseCategory::find($request->input('course_category_id'));
+        } elseif ($subcategory && $subcategory->parent_id) {
+            $category = CourseCategory::find($subcategory->parent_id);
         }
 
         if ($request->filled('course_language_id')) {
@@ -1464,6 +1565,7 @@ class CourseBuilderController extends Controller
 
         return [
             'category' => $category,
+            'subcategory' => $subcategory,
             'categoryLabel' => $categoryLabel,
             'language' => $language,
             'languageLabel' => $languageLabel,
@@ -1507,6 +1609,13 @@ class CourseBuilderController extends Controller
             'title' => 'required|string|max:255',
         ]);
 
+        if (! app(WolinetAiService::class)->isConfigured()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Wolinet AI is not configured yet. Please add an API key in Admin Settings → AI Settings.',
+            ], 422);
+        }
+
         try {
             $prompt = "Write a comprehensive and engaging course description for a course titled '{$request->title}'. 
                       The description should be structured with HTML tags suitable for a rich text editor.
@@ -1544,21 +1653,67 @@ class CourseBuilderController extends Controller
     }
 
     /**
-     * AI Course Builder: one prompt (and optional document) drafts full course + curriculum.
+     * Stage 1 Auto-Prompt Suggestion Engine: returns 3 clickable prompt pills for a course title.
      */
-    public function aiCourseBuilder(Request $request, GeminiService $geminiService): JsonResponse
+    public function suggestCoursePrompts(Request $request, GeminiService $geminiService): JsonResponse
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'category' => 'nullable|string|max:120',
+            'difficulty' => 'nullable|string|max:40',
+        ]);
+
+        $result = $geminiService->suggestCoursePrompts($validated['title'], [
+            'category' => $validated['category'] ?? '',
+            'difficulty' => $validated['difficulty'] ?? 'intermediate',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'source' => $result['source'],
+            'suggestions' => $result['suggestions'],
+        ]);
+    }
+
+    /**
+     * Rich Text Editor Media Upload: stores uploaded images/audio/files in Sovereign Vault & returns URL.
+     */
+    public function uploadEditorMedia(Request $request, RustFsMediaService $rustFs): JsonResponse
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:jpg,jpeg,png,gif,webp,mp3,wav,ogg,m4a,pdf,txt,md,csv,docx,pptx,zip|max:25600',
+        ]);
+
+        $file = $request->file('file');
+        $stored = $rustFs->storePrivateFile($file, 'courses/editor-media');
+        $mime = $file->getMimeType() ?: 'application/octet-stream';
+        $url = url('/api/video/stream?disk=' . urlencode($stored['disk']) . '&path=' . urlencode(ltrim($stored['path'], '/')));
+
+        return response()->json([
+            'success' => true,
+            'url' => $url,
+            'disk' => $stored['disk'],
+            'path' => $stored['path'],
+            'mime_type' => $mime,
+            'original_name' => $file->getClientOriginalName(),
+        ]);
+    }
+
+    /**
+     * AI Course Builder: one prompt (plus optional document & URL) drafts full course + curriculum.
+     */
+    public function aiCourseBuilder(Request $request, GeminiService $geminiService, GenerateFullCourseAction $fullCourseAction): JsonResponse
     {
         $request->validate([
             'prompt' => 'required|string|max:2000',
-            'document' => 'nullable|file|mimes:txt,md,csv,html,json|max:2048',
+            'document' => 'nullable|file|mimes:txt,md,csv,html,json,pdf|max:5120',
+            'reference_url' => 'nullable|url|max:1000',
         ]);
 
-        $docText = null;
-        if ($request->hasFile('document')) {
-            $docText = @file_get_contents($request->file('document')->getRealPath()) ?: null;
-        }
-
-        $result = $geminiService->draftFullCourse($request->input('prompt'), $docText);
+        $ctx = $fullCourseAction->extractContext($request->file('document'), $request->input('reference_url'));
+        $result = $geminiService->draftFullCourse($request->input('prompt'), $ctx['document_text'], [
+            'reference_excerpt' => $ctx['reference_excerpt'],
+        ]);
 
         return response()->json([
             'success' => true,
@@ -1568,15 +1723,99 @@ class CourseBuilderController extends Controller
     }
 
     /**
+     * One-click AI Full Course Creator: drafts and persists Course, Topics, Lessons, Quizzes, Assignments, and FAQs.
+     */
+    public function aiCourseCreate(Request $request, GenerateFullCourseAction $fullCourseAction): JsonResponse
+    {
+        $user = Auth::user();
+        if (! $user || ($user->role !== 'admin' && ! $user->is_approved)) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized to create courses.'], 403);
+        }
+
+        $validated = $request->validate([
+            'prompt' => 'nullable|string|max:2000',
+            'draft_json' => 'nullable|string|max:200000',
+            'document' => 'nullable|file|mimes:txt,md,csv,html,json,pdf|max:5120',
+            'reference_url' => 'nullable|url|max:1000',
+            'status' => 'nullable|in:draft,pending,published',
+            'delivery_mode' => 'nullable|in:online,face_to_face,hybrid',
+            'pricing_model' => 'nullable|in:free,paid',
+            'regular_price' => 'nullable|numeric|min:0',
+            'course_category_id' => 'nullable|exists:course_categories,id',
+            'course_subcategory_id' => 'nullable|exists:course_categories,id',
+            'course_language_id' => 'nullable|exists:course_languages,id',
+            'generate_cover' => 'nullable|boolean',
+        ]);
+
+        if (empty($validated['draft_json']) && trim((string) ($validated['prompt'] ?? '')) === '') {
+            return response()->json(['success' => false, 'message' => 'Please describe the course you want AI to build.'], 422);
+        }
+
+        $result = $fullCourseAction->execute($user, $validated, $request->file('document'));
+        $course = $result['course'];
+        $isAdmin = $user->role === 'admin';
+
+        return response()->json([
+            'success' => true,
+            'source' => $result['source'],
+            'course_id' => $course->id,
+            'title' => $course->title,
+            'stats' => $result['stats'],
+            'edit_url' => $isAdmin
+                ? route('admin.courses.edit', $course->id)
+                : route('instructor.courses.edit', $course->id),
+        ], 201);
+    }
+
+    /**
+     * Generate and save a clean AI course thumbnail onto public storage when enabled.
+     */
+    private function tryGenerateCourseCover(WolinetAiService $wolinetAi, string $courseTitle): ?string
+    {
+        try {
+            $result = $wolinetAi->generateImage(
+                "Clean, modern university course thumbnail illustration for {$courseTitle}. No text overlays, academic minimal editorial style.",
+                ['size' => '1024x1024', 'model' => 'Wolinet Image Pro']
+            );
+
+            $first = $result['data']['data'][0] ?? null;
+            if (! is_array($first)) {
+                return null;
+            }
+
+            $bytes = null;
+            if (! empty($first['b64_json'])) {
+                $bytes = base64_decode((string) $first['b64_json'], true) ?: null;
+            } elseif (! empty($first['url'])) {
+                $imgResp = \Illuminate\Support\Facades\Http::timeout(20)->get((string) $first['url']);
+                if ($imgResp->successful()) {
+                    $bytes = $imgResp->body();
+                }
+            }
+
+            if ($bytes === null || $bytes === '') {
+                return null;
+            }
+
+            $path = 'courses/ai-covers/course-' . uniqid() . '.png';
+            Storage::disk('public')->put($path, $bytes);
+
+            return $path;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
      * AI Studio: outline, lesson_text, quiz_questions, assignment_rubric, faqs, marketing_copy.
      */
     public function aiStudio(Request $request, GeminiService $geminiService): JsonResponse
     {
         $request->validate([
-            'mode' => 'required|in:outline,lesson_text,quiz_questions,assignment_rubric,faqs,marketing_copy',
+            'mode' => 'required|in:outline,lesson_text,quiz_questions,assignment_rubric,faqs,marketing_copy,additional_bundle',
             'prompt' => 'required|string|max:2000',
             'course_title' => 'nullable|string|max:255',
-            'document' => 'nullable|file|mimes:txt,md,csv,html,json|max:2048',
+            'document' => 'nullable|file|mimes:txt,md,csv,html,json,pdf|max:5120',
         ]);
 
         $docText = null;
@@ -1598,6 +1837,63 @@ class CourseBuilderController extends Controller
     }
 
     /**
+     * Persist kept & newly uploaded study attachments on a Lesson inside the private media vault.
+     */
+    private function syncLessonAttachments(Request $request, Lesson $lesson, int $topicIndex, int $lessonIndex, array $lessonData): void
+    {
+        $keptIds = [];
+        foreach ((array) ($lessonData['existing_attachments'] ?? []) as $existing) {
+            if (! empty($existing['id'])) {
+                $keptIds[] = (int) $existing['id'];
+            }
+        }
+
+        $removed = $lesson->attachments()->when($keptIds !== [], fn ($q) => $q->whereNotIn('id', $keptIds))->get();
+        $vault = app(RustFsMediaService::class);
+        foreach ($removed as $att) {
+            $vault->deleteLessonMedia($att->storage_disk, $att->file_path);
+            $att->delete();
+        }
+
+        $uploadedFiles = [];
+        $allFiles = $request->allFiles();
+        $idx = 0;
+        while (true) {
+            $key = "lesson_attachment_{$topicIndex}_{$lessonIndex}_{$idx}";
+            if (isset($allFiles[$key]) && $allFiles[$key] instanceof \Illuminate\Http\UploadedFile) {
+                $uploadedFiles[] = $allFiles[$key];
+                $idx++;
+            } else {
+                break;
+            }
+        }
+
+        if ($uploadedFiles === [] && isset($allFiles['topics'][$topicIndex]['lessons'][$lessonIndex]['attachments'])) {
+            $nested = $allFiles['topics'][$topicIndex]['lessons'][$lessonIndex]['attachments'];
+            $uploadedFiles = is_array($nested) ? $nested : [$nested];
+        }
+
+        $orderBase = (int) $lesson->attachments()->max('order') + 1;
+        foreach ($uploadedFiles as $offset => $file) {
+            if (! ($file instanceof \Illuminate\Http\UploadedFile)) {
+                continue;
+            }
+            $stored = $vault->storePrivateFile($file, 'courses/attachments/lesson-' . $lesson->id);
+            LessonAttachment::create([
+                'lesson_id' => $lesson->id,
+                'title' => pathinfo($stored['original_filename'], PATHINFO_FILENAME) ?: $stored['original_filename'],
+                'file_path' => $stored['path'],
+                'original_filename' => $stored['original_filename'],
+                'mime_type' => $stored['mime_type'],
+                'file_size' => $stored['file_size'],
+                'storage_disk' => $stored['disk'],
+                'downloadable' => true,
+                'order' => $orderBase + $offset,
+            ]);
+        }
+    }
+
+    /**
      * One-link YouTube playlist import into lesson drafts.
      */
     public function importYoutubePlaylist(Request $request, YouTubePlaylistService $ytService): JsonResponse
@@ -1615,6 +1911,99 @@ class CourseBuilderController extends Controller
             'videos' => $result['videos'],
             'message' => $result['error'] ?? ('Imported ' . count($result['videos']) . ' videos.'),
         ], empty($result['error']) ? 200 : 422);
+    }
+
+    /**
+     * Generate AI course cover art via Wolinet Lango/Wolinex (`POST /v1/images/generations`).
+     */
+    public function aiImage(Request $request, WolinetAiService $wolinetAi): JsonResponse
+    {
+        $validated = $request->validate([
+            'prompt' => 'required|string|max:1200',
+            'size' => 'nullable|string|max:32',
+            'model' => 'nullable|string|max:120',
+        ]);
+
+        $result = $wolinetAi->generateImage($validated['prompt'], [
+            'size' => $validated['size'] ?? '1024x1024',
+            'model' => $validated['model'] ?? 'Wolinet Image Pro',
+        ]);
+
+        return response()->json([
+            'success' => (bool) ($result['ok'] ?? false),
+            'provider' => $result['provider'] ?? $wolinetAi->activeProvider(),
+            'data' => $result['data'] ?? null,
+            'message' => $result['error'] ?? 'Image generated.',
+        ], ($result['ok'] ?? false) ? 200 : 422);
+    }
+
+    /**
+     * Extract syllabus text from a remote document/image URL via Lango OCR (`POST /v1/ocr`).
+     */
+    public function aiOcr(Request $request, WolinetAiService $wolinetAi): JsonResponse
+    {
+        $validated = $request->validate([
+            'document_url' => 'required|string|max:1000',
+            'model' => 'nullable|string|max:120',
+        ]);
+
+        $result = $wolinetAi->runOcr($validated['document_url'], [
+            'model' => $validated['model'] ?? 'Wolinet Pro Free',
+        ]);
+
+        return response()->json([
+            'success' => (bool) ($result['ok'] ?? false),
+            'provider' => $result['provider'] ?? WolinetAiService::PROVIDER_LANGO,
+            'data' => $result['data'] ?? null,
+            'message' => $result['error'] ?? 'OCR extraction complete.',
+        ], ($result['ok'] ?? false) ? 200 : 422);
+    }
+
+    /**
+     * Search academic sources (`POST /v1/browser/search`) and optional Wolinex RAG collection.
+     */
+    public function aiResearch(Request $request, WolinetAiService $wolinetAi): JsonResponse
+    {
+        $validated = $request->validate([
+            'query' => 'required|string|max:500',
+            'knowledge_id' => 'nullable|string|max:160',
+            'max_results' => 'nullable|integer|min:1|max:10',
+        ]);
+
+        $web = $wolinetAi->browserSearch($validated['query'], (int) ($validated['max_results'] ?? 5));
+        $rag = null;
+        if (! empty($validated['knowledge_id'])) {
+            $rag = $wolinetAi->queryKnowledge($validated['knowledge_id'], $validated['query'], 4);
+        }
+
+        $ok = (bool) (($web['ok'] ?? false) || ($rag['ok'] ?? false));
+
+        return response()->json([
+            'success' => $ok,
+            'web' => $web['data'] ?? null,
+            'rag' => $rag['contexts'] ?? [],
+            'message' => $ok ? 'Research complete.' : ($web['error'] ?? $rag['error'] ?? 'Research unavailable.'),
+        ], $ok ? 200 : 422);
+    }
+
+    /**
+     * Transcribe uploaded lecture audio (`POST /v1/audio/transcriptions`).
+     */
+    public function aiTranscribe(Request $request, WolinetAiService $wolinetAi): JsonResponse
+    {
+        $request->validate([
+            'audio' => 'required|file|mimes:mp3,wav,m4a,ogg,webm,mp4|max:25600',
+        ]);
+
+        $file = $request->file('audio');
+        $result = $wolinetAi->transcribeAudio($file->getRealPath());
+
+        return response()->json([
+            'success' => (bool) ($result['ok'] ?? false),
+            'text' => $result['text'] ?? '',
+            'data' => $result['data'] ?? null,
+            'message' => $result['error'] ?? 'Transcription complete.',
+        ], ($result['ok'] ?? false) ? 200 : 422);
     }
 
     /**
@@ -1687,5 +2076,68 @@ class CourseBuilderController extends Controller
                 'order' => $idx,
             ]);
         }
+    }
+
+    /**
+     * Upsert quiz questions cleanly (preserving explanation, marks, and text answer across updates).
+     */
+    private function upsertQuizQuestions(Quiz $quiz, mixed $questions, array &$requestQuestionIds, bool $pruneMissing): void
+    {
+        $existingIds = $pruneMissing ? $quiz->questions()->pluck('id')->toArray() : [];
+        $keptIds = [];
+
+        if (is_array($questions)) {
+            foreach ($questions as $questionIndex => $questionData) {
+                if (! is_array($questionData)) {
+                    continue;
+                }
+                $questionId = $questionData['id'] ?? null;
+                $options = $this->decodeJsonField($questionData['options'] ?? []) ?? [];
+                $payload = [
+                    'quiz_id' => $quiz->id,
+                    'question' => $questionData['question'] ?? '',
+                    'type' => $questionData['type'] ?? 'multiple-choice',
+                    'options' => array_values($options),
+                    'correct_answer' => (int) ($questionData['correct_answer'] ?? 0),
+                    'correct_answer_text' => $questionData['correct_answer_text'] ?? null,
+                    'explanation' => $questionData['explanation'] ?? null,
+                    'marks' => max(1, (int) ($questionData['marks'] ?? 1)),
+                    'order' => $questionIndex,
+                ];
+
+                if ($pruneMissing && $questionId && ($question = QuizQuestion::where('id', $questionId)->where('quiz_id', $quiz->id)->first())) {
+                    $question->update($payload);
+                } else {
+                    $question = QuizQuestion::create($payload);
+                }
+
+                $keptIds[] = $question->id;
+                $requestQuestionIds[] = $question->id;
+            }
+        }
+
+        if ($pruneMissing) {
+            $toDelete = array_diff($existingIds, $keptIds);
+            if (! empty($toDelete)) {
+                QuizQuestion::whereIn('id', $toDelete)->delete();
+            }
+        }
+    }
+
+    /**
+     * Normalize JSON-encoded or array fields safely.
+     */
+    private function decodeJsonField(mixed $value): ?array
+    {
+        if (is_array($value)) {
+            return $value;
+        }
+        if (is_string($value) && trim($value) !== '') {
+            $decoded = json_decode($value, true);
+
+            return is_array($decoded) ? $decoded : null;
+        }
+
+        return null;
     }
 }

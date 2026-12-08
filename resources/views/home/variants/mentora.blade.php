@@ -62,7 +62,7 @@
                         <a href="{{ $hero['cta_url'] }}" class="theme-btn" style="background: var(--mentora-primary); color: #fff; padding: 14px 28px; border-radius: 999px; font-weight: 700;">
                             {{ $hero['cta_label'] }}
                         </a>
-                        <a href="{{ route('instructors') }}" class="btn btn-outline-dark" style="padding: 14px 28px; border-radius: 999px; font-weight: 600;">
+                        <a href="{{ route('instructors.index') }}" class="btn btn-outline-dark" style="padding: 14px 28px; border-radius: 999px; font-weight: 600;">
                             Meet Our Mentors
                         </a>
                     </div>

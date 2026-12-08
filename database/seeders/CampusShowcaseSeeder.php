@@ -103,7 +103,7 @@ class CampusShowcaseSeeder extends Seeder
                     'default_venue_id' => $hqVenue?->id,
                     'duration_label' => $sc['duration'],
                     'description' => sprintf(
-                        'Official Open University of Tanzania (OUT) hands-on short course: %s (%s). Delivered in regional training labs with continuous assessment and GePG-verified certification.',
+                        'Official Open University of Tanzania (OUT) hands-on short course: %s (%s). Delivered in regional training labs with continuous assessment and verified certification.',
                         trim(preg_replace('/\s+/', ' ', $sc['title'])),
                         $sc['duration']
                     ),
@@ -226,7 +226,7 @@ class CampusShowcaseSeeder extends Seeder
             return;
         }
 
-        // 4. Demo student Applicant + PAID + PENDING GePG Invoices for immediate portal testing
+        // 4. Demo student Applicant + PAID + PENDING Invoices for immediate portal testing
         $applicant = Applicant::firstOrCreate(
             ['user_id' => $student->id],
             [
@@ -265,8 +265,6 @@ class CampusShowcaseSeeder extends Seeder
         $paidInvoice = Invoice::firstOrCreate(
             ['invoice_number' => 'INV-OUT-2026-0001'],
             [
-                'control_number' => '991260000001',
-                'control_number_generated_at' => now()->subDays(10),
                 'applicant_id' => $applicant->id,
                 'user_id' => $student->id,
                 'enrollment_id' => $enrollment?->id,
@@ -282,7 +280,7 @@ class CampusShowcaseSeeder extends Seeder
                 'due_date' => now()->subDays(3)->toDateString(),
                 'issued_at' => now()->subDays(10),
                 'paid_at' => now()->subDays(9),
-                'notes' => 'Seeded paid GePG campus demonstration invoice.',
+                'notes' => 'Seeded paid campus demonstration invoice.',
                 'created_by' => $admin?->id,
             ]
         );
@@ -303,13 +301,11 @@ class CampusShowcaseSeeder extends Seeder
             ]
         );
 
-        // Seed a second sample unpaid face-to-face invoice for Pesapal / GePG payment flow testing
+        // Seed a second sample unpaid face-to-face invoice for Pesapal / Bank transfer flow testing
         if ($f2fCourse) {
             $pendingInvoice = Invoice::firstOrCreate(
                 ['invoice_number' => 'INV-OUT-2026-0002'],
                 [
-                    'control_number' => '991260000002',
-                    'control_number_generated_at' => now()->subDay(),
                     'applicant_id' => $applicant->id,
                     'user_id' => $student->id,
                     'course_id' => $f2fCourse->id,
@@ -323,7 +319,7 @@ class CampusShowcaseSeeder extends Seeder
                     'installment_plan' => 'half',
                     'due_date' => now()->addDays(14)->toDateString(),
                     'issued_at' => now()->subDay(),
-                    'notes' => 'Seeded pending short-course tuition invoice ready for Pesapal/GePG testing.',
+                    'notes' => 'Seeded pending short-course tuition invoice ready for Pesapal/bank transfer testing.',
                     'created_by' => $admin?->id,
                 ]
             );

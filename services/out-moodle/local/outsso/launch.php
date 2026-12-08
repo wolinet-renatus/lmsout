@@ -101,12 +101,22 @@ if ($courseid > 1 && $DB->record_exists('course', ['id' => $courseid])) {
 }
 
 $wwwrootPrefix = rtrim($CFG->wwwroot, '/') . '/';
+$embedParam = optional_param('embed', 0, PARAM_INT);
+
 if ($redirect !== '' && (str_starts_with($redirect, $wwwrootPrefix) || (str_starts_with($redirect, '/') && !str_starts_with($redirect, '//')))) {
     redirect($redirect);
 } elseif ($cmid > 0) {
-    redirect(new moodle_url('/mod/url/view.php', ['id' => $cmid]));
+    $params = ['id' => $cmid];
+    if ($embedParam) {
+        $params['embed'] = 1;
+    }
+    redirect(new moodle_url('/mod/url/view.php', $params));
 } elseif ($courseid > 1) {
-    redirect(new moodle_url('/course/view.php', ['id' => $courseid]));
+    $params = ['id' => $courseid];
+    if ($embedParam) {
+        $params['embed'] = 1;
+    }
+    redirect(new moodle_url('/course/view.php', $params));
 } else {
     redirect(new moodle_url('/my/'));
 }

@@ -17,6 +17,7 @@ use App\Models\Lesson;
 use App\Models\User;
 use App\Services\MoodleBridgeService;
 use App\Services\RustFsMediaService;
+use App\Services\WolinetAiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -44,6 +45,8 @@ class EcosystemController extends Controller
     {
         $rustfsCfg = $this->rustFs->getConfig();
         $moodleCfg = $this->moodle->getConfig();
+        $wolinetAi = app(WolinetAiService::class);
+        $aiCfg = $wolinetAi->getConfig();
 
         return response()->json([
             'success' => true,
@@ -63,6 +66,13 @@ class EcosystemController extends Controller
             'moodle' => [
                 'enabled' => $moodleCfg['enabled'],
                 'wwwroot' => $moodleCfg['wwwroot'],
+            ],
+            'ai_gateway' => [
+                'provider' => $aiCfg['provider'],
+                'configured' => $wolinetAi->isConfigured(),
+                'model' => $wolinetAi->activeModel(),
+                'base_url' => $aiCfg['base_url'],
+                'rag_enabled' => $aiCfg['knowledge_id'] !== '',
             ],
             'scheduler' => [
                 'installment_reminders' => 'daily 08:00',
@@ -202,6 +212,86 @@ class EcosystemController extends Controller
     }
 
     /**
+     * Dynamic plugin, Site Admin capabilities & Web Service discovery (`local_outsso_get_system_inventory`).
+     */
+    public function moodleInventory(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user || (! $user->isAdmin() && ! $user->isInstructor())) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        }
+
+        $inventory = $this->moodle->getSystemInventory(true, $request->boolean('refresh'));
+
+        return response()->json(array_merge(['success' => (bool) ($inventory['ok'] ?? false)], $inventory));
+    }
+
+    /**
+     * List synced H5P libraries and Content Bank assets across Moodle contexts.
+     */
+    public function moodleContentBank(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user || (! $user->isAdmin() && ! $user->isInstructor())) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        }
+
+        $contextId = (int) $request->query('context_id', 0);
+
+        return response()->json(array_merge(
+            ['success' => true],
+            $this->moodle->listContentBank($contextId)
+        ));
+    }
+
+    /**
+     * Live Moodle course participants, grades, question counts & report telemetry.
+     */
+    public function moodleCourseTelemetry(Request $request, int $moodleCourseId): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user || (! $user->isAdmin() && ! $user->isInstructor())) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        }
+
+        $telemetry = $this->moodle->getCourseTelemetry($moodleCourseId);
+
+        return response()->json(array_merge(['success' => (bool) ($telemetry['ok'] ?? false)], $telemetry));
+    }
+
+    /**
+     * Universal future-proof Moodle Web Service REST proxy for newly installed plugins (Admin only).
+     */
+    public function callMoodleFunction(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user || ! $user->isAdmin()) {
+            return response()->json(['success' => false, 'message' => 'Administrator access required.'], 403);
+        }
+
+        $data = $request->validate([
+            'wsfunction' => ['required', 'string', 'regex:/^[a-z0-9_]+$/i', 'max:120'],
+            'params' => ['nullable', 'array'],
+        ]);
+
+        try {
+            $result = $this->moodle->callAnyFunction($data['wsfunction'], $data['params'] ?? []);
+
+            return response()->json([
+                'success' => true,
+                'wsfunction' => $data['wsfunction'],
+                'result' => $result,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'wsfunction' => $data['wsfunction'],
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    /**
      * Issue a short-lived signed OUT Moodle SSO launch URL for an enrolled student (or staff preview).
      */
     public function moodleLaunch(Request $request, int $courseId, int $lessonId): JsonResponse
@@ -223,6 +313,7 @@ class EcosystemController extends Controller
         return response()->json([
             'success' => true,
             'launch_url' => $this->moodle->buildSignedSsoLaunchUrl($user, $lesson),
+            'interactive_url' => $this->moodle->buildProxiedInteractiveLaunchUrl($user, $lesson),
             'moodle_course_id' => $lesson->moodle_course_id,
             'moodle_cmid' => $lesson->moodle_cmid,
         ]);
@@ -312,6 +403,48 @@ class EcosystemController extends Controller
         return response()->json([
             'success' => true,
             'updated_lessons' => $updated,
+        ]);
+    }
+
+    /**
+     * Unified HMAC-signed internal engine event receiver (`/api/internal/engine/events`)
+     * handling lesson completions, quiz attempts, and assignment grading webhooks.
+     */
+    public function internalEngineWebhook(Request $request): JsonResponse
+    {
+        $rawBody = (string) $request->getContent();
+        $signature = (string) ($request->header('X-OUT-Engine-Signature')
+            ?: $request->header('X-OUT-Moodle-Signature')
+            ?: $request->input('signature', ''));
+
+        if (! $this->moodle->verifyCompletionWebhookSignature($rawBody, $signature)) {
+            return response()->json(['success' => false, 'message' => 'Invalid internal webhook signature.'], 403);
+        }
+
+        $data = $request->validate([
+            'event_type' => ['nullable', 'in:lesson_completed,quiz_submitted,assignment_graded'],
+            'email' => ['required', 'email'],
+            'moodle_course_id' => ['nullable', 'integer', 'min:1'],
+            'moodle_cmid' => ['nullable', 'integer', 'min:1'],
+            'quiz_id' => ['nullable', 'integer', 'min:1'],
+            'assignment_id' => ['nullable', 'integer', 'min:1'],
+            'external_attempt_id' => ['nullable', 'integer', 'min:1'],
+            'external_submission_id' => ['nullable', 'integer', 'min:1'],
+            'score' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'completed' => ['nullable', 'boolean'],
+            'feedback' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $user = User::where('email', $data['email'])->first();
+        if (! $user) {
+            return response()->json(['success' => false, 'message' => 'Learner email not found.'], 404);
+        }
+
+        $res = $this->moodle->recordInternalEngineEvent($user, $data);
+
+        return response()->json([
+            'success' => (bool) ($res['ok'] ?? false),
+            'updated' => $res['updated'] ?? [],
         ]);
     }
 

@@ -15,12 +15,6 @@
                         {{ __('frontend.explore_instructor_desc') }}
                     </p>
                 </div>
-                @if(Route::has('instructor.become'))
-                    <a href="{{ route('instructor.become') }}" class="lmsout-btn-primary">
-                        <i class="fa-solid fa-chalkboard-user"></i>
-                        <span>Become an Instructor</span>
-                    </a>
-                @endif
             </div>
 
             <div class="row g-4">

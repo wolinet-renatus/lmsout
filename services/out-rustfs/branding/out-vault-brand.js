@@ -2,7 +2,18 @@
   var prefix = window.location.pathname.indexOf('/out/console') !== -1
     ? '/out/console'
     : (window.location.pathname.indexOf('/rustfs/console') !== -1 ? '/rustfs/console' : '');
-  var pUrl = window.location.protocol + '//' + window.location.hostname + (window.location.port === '9001' ? ':8080' : (window.location.port ? ':' + window.location.port : ''));
+  var pUrl = window.location.protocol + '//' + window.location.hostname + (window.location.port === '9001' ? ':8088' : (window.location.port ? ':' + window.location.port : ''));
+  var brandingActive = false;
+
+  function ensureStylesheet() {
+    if (!document.getElementById('out-vault-theme-link') && document.head) {
+      var link = document.createElement('link');
+      link.id = 'out-vault-theme-link';
+      link.rel = 'stylesheet';
+      link.href = (prefix || '/out/console') + '/out-vault-theme.css?v=3';
+      document.head.appendChild(link);
+    }
+  }
 
   function normalizeTitle() {
     if (document.title && document.title.indexOf('RustFS') !== -1) {
@@ -19,7 +30,7 @@
       bar.className = 'out-vault-topbar';
       bar.innerHTML =
         '<span class="out-vault-brand">' +
-        '<img src="' + prefix + '/out-logo.png" alt="OUT" onerror="this.style.display=\'none\'"/>' +
+        '<img src="' + (prefix || '/out/console') + '/out-logo.png" alt="OUT" onerror="this.style.display=\'none\'"/>' +
         '<span>The Open University of Tanzania (OUT) — IEMT Sovereign S3 Vault</span>' +
         '</span>' +
         '<span class="out-vault-badge">LMS OUT · Sovereign Storage</span>';
@@ -67,6 +78,8 @@
         .replace(/Rust-based/g, 'The Open University of Tanzania (OUT) — IEMT')
         .replace(/S3 Compatible/g, 'LMS OUT · Sovereign Storage')
         .replace(/Visit website/g, 'Open LMS OUT Portal')
+        .replace(/Version 2\.0, January 2004/g, 'Institutional Edition — The Open University of Tanzania (OUT)')
+        .replace(/^Apache License$/g, 'LMS OUT License Overview')
         .replace(/RustFS/g, 'OUT Vault');
       if (nextVal !== val) {
         node.nodeValue = nextVal;
@@ -75,6 +88,8 @@
   }
 
   function applyOutBranding() {
+    if (!brandingActive) return;
+    ensureStylesheet();
     normalizeTitle();
     ensureTopbar();
     if (document.body) {
@@ -83,14 +98,23 @@
     }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', applyOutBranding);
-  } else {
-    applyOutBranding();
+  function startAfterHydration() {
+    // Wait until Next.js / React 19 finishes client hydration to avoid React #418 mismatches.
+    setTimeout(function () {
+      brandingActive = true;
+      applyOutBranding();
+      if (typeof MutationObserver !== 'undefined') {
+        new MutationObserver(applyOutBranding).observe(document.documentElement, {
+          childList: true,
+          subtree: true,
+        });
+      }
+    }, 450);
   }
-  setTimeout(applyOutBranding, 150);
-  setTimeout(applyOutBranding, 600);
-  if (typeof MutationObserver !== 'undefined') {
-    new MutationObserver(applyOutBranding).observe(document.documentElement, { childList: true, subtree: true });
+
+  if (document.readyState === 'complete') {
+    startAfterHydration();
+  } else {
+    window.addEventListener('load', startAfterHydration, { once: true });
   }
 })();

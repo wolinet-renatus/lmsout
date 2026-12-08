@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Lesson;
+use App\Models\LessonAttachment;
 use App\Services\RustFsMediaService;
 use Illuminate\Http\Request;
 
@@ -61,5 +62,21 @@ class FileController extends Controller
     public function streamHls(Request $request, Lesson $lesson, string $asset)
     {
         return $this->rustFs->serveHlsAsset($lesson, $asset);
+    }
+
+    /**
+     * Serve private course study files & attachments via signed LMSOUT URLs (hiding vault endpoints).
+     */
+    public function downloadAttachment(Request $request, LessonAttachment $attachment)
+    {
+        if (! $attachment->file_path) {
+            return response()->json(['error' => 'Attachment file not found.'], 404);
+        }
+
+        return $this->rustFs->streamObject(
+            $request,
+            $attachment->storage_disk ?: 'public',
+            $attachment->file_path
+        );
     }
 }

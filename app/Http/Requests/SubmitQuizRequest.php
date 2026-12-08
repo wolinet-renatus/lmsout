@@ -31,7 +31,8 @@ class SubmitQuizRequest extends FormRequest
             'quiz_id' => ['required', 'integer', 'exists:quizzes,id'],
             'answers' => ['nullable', 'array'],
             'answers.*.question_id' => ['required', 'integer', 'exists:quiz_questions,id'],
-            'answers.*.selected_answer' => ['required', 'integer', 'min:0'],
+            'answers.*.selected_answer' => ['nullable', 'integer', 'min:0'],
+            'answers.*.answer_text' => ['nullable', 'string', 'max:10000'],
             'time_taken' => ['nullable', 'integer', 'min:0'],
         ];
     }

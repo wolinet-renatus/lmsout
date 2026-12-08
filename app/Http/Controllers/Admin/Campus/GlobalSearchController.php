@@ -10,7 +10,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 
 /**
- * Institutional Global Search across Applicants, Invoices/Control Numbers, Users & Courses (migrated from SCMS).
+ * Institutional Global Search across Applicants, Invoices, Users & Courses (migrated from SCMS).
  * @author Renatus Bernardo
  */
 class GlobalSearchController extends Controller
@@ -39,8 +39,7 @@ class GlobalSearchController extends Controller
                 ->get();
 
             $invoices = Invoice::with(['user:id,name', 'applicant:id,full_name,first_name,last_name', 'course:id,title'])
-                ->where(fn ($w) => $w->where('invoice_number', 'like', "%{$q}%")
-                    ->orWhere('control_number', 'like', "%{$q}%"))
+                ->where('invoice_number', 'like', "%{$q}%")
                 ->limit(10)
                 ->get();
 

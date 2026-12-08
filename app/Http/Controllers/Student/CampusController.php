@@ -133,7 +133,6 @@ class CampusController extends Controller
                 $needle = mb_strtolower($searchTerm);
                 $haystacks = [
                     (string) $inv->invoice_number,
-                    (string) ($inv->control_number ?? ''),
                     (string) ($inv->course?->title ?? ''),
                     (string) ($inv->branch?->name ?? ''),
                 ];
@@ -186,7 +185,6 @@ class CampusController extends Controller
             return [
                 'id' => $inv->id,
                 'invoice_number' => $inv->invoice_number,
-                'control_number' => $inv->control_number,
                 'payment_status' => $status,
                 'payment_status_label' => ucfirst($status),
                 'net_amount' => $net,
@@ -295,18 +293,6 @@ class CampusController extends Controller
         }
 
         return redirect()->route('student.campus.attendance');
-    }
-
-    /**
-     * Generate control number.
-     */
-    public function generateControlNumber(Request $request, Invoice $invoice)
-    {
-        abort_unless($this->studentOwnsInvoice($request->user(), $invoice), 403);
-        $updated = $this->srs->ensureControlNumber($invoice);
-        ToastMagic::success('Control number ready: ' . $updated->control_number);
-
-        return back();
     }
 
     /**

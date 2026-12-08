@@ -32,7 +32,7 @@
                         <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 24px;">
                             <tr>
                                 <td style="border-radius:999px;background-color:#1f2937;">
-                                    <a href="{{ route('instructor.reviews.index') }}" target="_blank" style="display:inline-block;padding:14px 32px;color:#ffffff;text-decoration:none;font-weight:600;font-size:16px;">
+                                    <a href="{{ route('instructor.reviews') }}" target="_blank" style="display:inline-block;padding:14px 32px;color:#ffffff;text-decoration:none;font-weight:600;font-size:16px;">
                                         View All Reviews
                                     </a>
                                 </td>

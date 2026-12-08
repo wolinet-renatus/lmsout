@@ -22,6 +22,7 @@ class QuizAttempt extends Model
         'enrollment_id',
         'score',
         'passed',
+        'status',
         'time_taken',
         'started_at',
         'completed_at',
@@ -29,6 +30,9 @@ class QuizAttempt extends Model
         'proctoring_flags',
         'merit_rank',
         'paper_question_ids',
+        'external_attempt_id',
+        'source_engine',
+        'synced_at',
     ];
 
     protected $casts = [
@@ -41,6 +45,8 @@ class QuizAttempt extends Model
         'proctoring_flags' => 'array',
         'merit_rank' => 'integer',
         'paper_question_ids' => 'array',
+        'external_attempt_id' => 'integer',
+        'synced_at' => 'datetime',
     ];
 
     /**

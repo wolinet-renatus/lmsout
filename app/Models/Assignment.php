@@ -24,8 +24,13 @@ class Assignment extends Model
         'accepted_submission_types',
         'max_file_size_mb',
         'rubric',
+        'max_score',
+        'completion_rule',
+        'xp_points',
         'originality_check_enabled',
         'order',
+        'moodle_cmid',
+        'engine_sync_status',
     ];
 
     protected $appends = [
@@ -34,9 +39,13 @@ class Assignment extends Model
 
     protected $casts = [
         'accepted_submission_types' => 'array',
+        'rubric' => 'array',
+        'max_score' => 'integer',
+        'xp_points' => 'integer',
         'max_file_size_mb' => 'integer',
         'originality_check_enabled' => 'boolean',
         'order' => 'integer',
+        'moodle_cmid' => 'integer',
     ];
 
     /**

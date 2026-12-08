@@ -7,7 +7,8 @@ services:
     container_name: out-edge
     restart: unless-stopped
     ports:
-      - "${OUT_HTTP_PORT:-8080}:80"
+      - "${OUT_HTTP_PORT:-8088}:80"
+      - "${MOODLE_HTTP_PORT:-8089}:8089"
       - "${RUSTFS_CONSOLE_PORT:-9001}:9001"
     volumes:
       - lmsout_public_storage:/var/www/html/public/storage:ro
@@ -46,7 +47,7 @@ services:
       REDIS_PORT: "6379"
       FILESYSTEM_DISK: ${FILESYSTEM_DISK:-rustfs_media}
       RUSTFS_ENDPOINT: http://out-rustfs:9000
-      MOODLE_INTERNAL_URL: http://out-edge
+      MOODLE_INTERNAL_URL: ${MOODLE_INTERNAL_URL:-http://out-edge:8089}
     volumes:
       - lmsout_storage:/var/www/html/storage/app
       - lmsout_public_storage:/var/www/html/storage/app/public
@@ -89,7 +90,7 @@ services:
       REDIS_PORT: "6379"
       FILESYSTEM_DISK: ${FILESYSTEM_DISK:-rustfs_media}
       RUSTFS_ENDPOINT: http://out-rustfs:9000
-      MOODLE_INTERNAL_URL: http://out-edge
+      MOODLE_INTERNAL_URL: ${MOODLE_INTERNAL_URL:-http://out-edge:8089}
     volumes:
       - lmsout_storage:/var/www/html/storage/app
       - lmsout_public_storage:/var/www/html/storage/app/public
@@ -119,7 +120,7 @@ services:
     container_name: out-moodle
     restart: unless-stopped
     environment:
-      MOODLE_WWWROOT: ${MOODLE_WWWROOT:-http://moodle.localhost:8080}
+      MOODLE_WWWROOT: ${MOODLE_WWWROOT:-http://localhost:8089}
       MOODLE_DBTYPE: mariadb
       MOODLE_DBHOST: out-db
       MOODLE_DBPORT: "3306"

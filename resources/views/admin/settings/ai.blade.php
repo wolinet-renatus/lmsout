@@ -1,80 +1,192 @@
 @extends('layouts.admin')
 
-@section('title', 'AI Configuration')
+@section('title', 'Wolinet AI Settings')
 
 @section('breadcrumb')
     <div class="section-header-breadcrumb">
-        <div class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></div>
-        <div class="breadcrumb-item"><a href="{{ route('admin.settings.index') }}">Settings</a></div>
-        <div class="breadcrumb-item active">AI Configuration</div>
+        <div class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">{{ __('Dashboard') }}</a></div>
+        <div class="breadcrumb-item"><a href="{{ route('admin.settings.index') }}">{{ __('Settings') }}</a></div>
+        <div class="breadcrumb-item active">{{ __('Wolinet AI Settings') }}</div>
     </div>
 @endsection
 
 @section('main-content')
+    @php
+        $aiUrl = old('wolinet_ai_url', $resolved['base_url'] ?? 'https://lango.wolinet.com/v1');
+        $aiModel = old('wolinet_ai_model', $resolved['model'] ?? 'Wolinet Max');
+        $knowledgeId = old('wolinet_knowledge_id', $resolved['knowledge_id'] ?? '');
+        $hasKey = ! empty($resolved['api_key']);
+    @endphp
+
     <div class="row">
-        <div class="col-12 col-md-6 col-lg-6">
+        <div class="col-12 col-lg-8">
             <div class="card">
-                <form action="{{ route('admin.settings.ai.update') }}" method="POST">
+                <form action="{{ route('admin.settings.ai.update') }}" method="POST" autocomplete="off">
                     @csrf
                     @method('PUT')
-
-                    <div class="card-header">
-                        <h4>AI Configuration</h4>
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0"><i class="fas fa-brain mr-2 text-primary"></i>{{ __('LMS OUT AI Configuration') }}</h4>
+                        <span class="badge {{ $hasKey ? 'badge-success' : 'badge-secondary' }}">
+                            {{ $hasKey ? __('API Key Stored') : __('No Key Saved') }}
+                        </span>
                     </div>
 
                     <div class="card-body">
                         <div class="form-group">
-                            <label for="gemini_api_key">Gemini API Key</label>
-                            <input type="password" name="gemini_api_key" id="gemini_api_key" class="form-control"
-                                value="{{ $settings['gemini_api_key'] ?? '' }}" placeholder="Enter your Gemini API key">
-                            <small class="form-text text-muted">
-                                Leave blank to keep the current key unchanged (if set).
-                            </small>
+                            <label class="font-weight-bold">{{ __('Wolinet AI Gateway URL') }}</label>
+                            <input type="url" name="wolinet_ai_url" id="wolinetAiUrl"
+                                   class="form-control @error('wolinet_ai_url') is-invalid @enderror"
+                                   value="{{ $aiUrl }}" placeholder="https://lango.wolinet.com/v1" autocomplete="off" required>
+                            <small class="form-text text-muted">{{ __('Endpoint for LMS OUT Academic AI Tutor, Course Builder, AI Studio, RAG, and Media tools.') }}</small>
+                            @error('wolinet_ai_url')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
                         </div>
 
-                        <div class="form-group">
-                            <label for="gemini_model">Gemini Model</label>
-                            <select name="gemini_model" id="gemini_model" class="form-control select2">
-                                @foreach($models as $key => $label)
-                                    <option value="{{ $key }}"
-                                        {{ ($settings['gemini_model'] ?? $defaultModel) == $key ? 'selected' : '' }}>
-                                        {{ $label }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <small class="form-text text-muted">
-                                default: {{ $defaultModel }}
-                            </small>
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">{{ __('Default AI Model') }}</label>
+                                <div class="input-group">
+                                    <select name="wolinet_ai_model" id="wolinetAiModel" class="form-control @error('wolinet_ai_model') is-invalid @enderror">
+                                        @foreach ($wolinetModels as $key => $label)
+                                            <option value="{{ $key }}" {{ $aiModel === $key ? 'selected' : '' }}>{{ $label }}</option>
+                                        @endforeach
+                                        @if (! array_key_exists($aiModel, $wolinetModels) && $aiModel !== '')
+                                            <option value="{{ $aiModel }}" selected>{{ $aiModel }}</option>
+                                        @endif
+                                    </select>
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-outline-primary" id="syncWolinetModelsBtn" title="{{ __('Sync live models') }}">
+                                            <i class="fas fa-sync-alt"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                @error('wolinet_ai_model')
+                                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-6 form-group">
+                                <label class="font-weight-bold">{{ __('Optional Knowledge Collection ID (RAG)') }}</label>
+                                <input type="text" name="wolinet_knowledge_id"
+                                       class="form-control @error('wolinet_knowledge_id') is-invalid @enderror"
+                                       value="{{ $knowledgeId }}" placeholder="Leave blank unless using RAG collection"
+                                       autocomplete="off" data-lpignore="true" data-1p-ignore>
+                                @error('wolinet_knowledge_id')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
                         </div>
+
+                        <div class="form-group mb-0">
+                            <label class="font-weight-bold">{{ __('Wolinet AI API Key') }}</label>
+                            <input type="password" name="wolinet_ai_key" id="wolinetAiKey"
+                                   class="form-control @error('wolinet_ai_key') is-invalid @enderror"
+                                   value="" placeholder="{{ $hasKey ? __('Leave blank to keep stored API key') : __('Paste sk-wolinet-... API key') }}"
+                                   autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" data-lpignore="true" data-1p-ignore>
+                            @error('wolinet_ai_key')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div id="aiConnectionTestResult" class="mt-3 d-none"></div>
                     </div>
 
-                    <div class="card-footer text-right">
-                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <div class="card-footer bg-whitesmoke d-flex justify-content-between align-items-center">
+                        <button type="button" class="btn btn-outline-info" id="testAiConnectionBtn">
+                            <i class="fas fa-plug mr-1"></i>{{ __('Test Connection') }}
+                        </button>
+                        <button class="btn btn-primary" type="submit">
+                            <i class="fas fa-save mr-1"></i>{{ __('Save AI Configuration') }}
+                        </button>
                     </div>
                 </form>
             </div>
         </div>
 
-        <div class="col-12 col-md-6 col-lg-6">
+        <div class="col-12 col-lg-4">
             <div class="card">
                 <div class="card-header">
-                    <h4>About Gemini AI</h4>
+                    <h4><i class="fas fa-layer-group mr-2 text-primary"></i>{{ __('Unified AI Capabilities') }}</h4>
                 </div>
                 <div class="card-body">
-                    <p>
-                        Google Gemini is a powerful multimodal AI model capable of understanding and generating text, code,
-                        and more.
-                    </p>
-                    <p>
-                        To get your API key, visit the <a href="https://aistudio.google.com/" target="_blank">Google AI
-                            Studio</a>.
-                    </p>
-                    <div class="alert alert-info">
-                        <strong>Note:</strong> Ensure your billing is enabled for higher rate limits if you plan to use this
-                        in production.
-                    </div>
+                    <p class="text-muted small">{{ __('All LMS OUT intelligent features share this unified Wolinet AI configuration:') }}</p>
+                    <ul class="list-unstyled small mb-0">
+                        <li class="mb-2"><i class="fas fa-comments text-success mr-2"></i><strong>{{ __('Student AI Tutor:') }}</strong> {{ __('Web & mobile study assistance with optional RAG knowledge retrieval.') }}</li>
+                        <li class="mb-2"><i class="fas fa-graduation-cap text-primary mr-2"></i><strong>{{ __('Course Builder & AI Studio:') }}</strong> {{ __('Course descriptions, curriculum drafting, quizzes, rubrics, and FAQs.') }}</li>
+                        <li class="mb-2"><i class="fas fa-image text-info mr-2"></i><strong>{{ __('Media & Document Tools:') }}</strong> {{ __('Cover image generation, syllabus OCR, and academic research search.') }}</li>
+                        <li class="mb-0"><i class="fas fa-microphone text-warning mr-2"></i><strong>{{ __('Audio Transcription:') }}</strong> {{ __('Automatic transcription for recorded lectures.') }}</li>
+                    </ul>
                 </div>
             </div>
         </div>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+    (function () {
+        const testBtn = document.getElementById('testAiConnectionBtn');
+        const syncBtn = document.getElementById('syncWolinetModelsBtn');
+        const resultBox = document.getElementById('aiConnectionTestResult');
+
+        if (testBtn && resultBox) {
+            testBtn.addEventListener('click', function () {
+                const baseUrl = document.getElementById('wolinetAiUrl')?.value || '';
+                const apiKey = document.getElementById('wolinetAiKey')?.value || '';
+
+                resultBox.className = 'alert alert-info mt-3';
+                resultBox.textContent = 'Testing Wolinet AI connection...';
+
+                fetch("{{ route('admin.settings.ai.test') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({ base_url: baseUrl, api_key: apiKey })
+                })
+                .then(r => r.json().then(data => ({ ok: r.ok, data })))
+                .then(({ ok, data }) => {
+                    resultBox.className = 'alert mt-3 ' + (ok && data.ok ? 'alert-success' : 'alert-warning');
+                    const msg = data.probe?.message || 'Probe completed.';
+                    const count = data.model_count ? ` (${data.model_count} models available)` : '';
+                    resultBox.textContent = msg + count;
+                })
+                .catch(() => {
+                    resultBox.className = 'alert alert-danger mt-3';
+                    resultBox.textContent = 'Network error while probing AI service.';
+                });
+            });
+        }
+
+        if (syncBtn) {
+            syncBtn.addEventListener('click', function () {
+                const select = document.getElementById('wolinetAiModel');
+                if (!select) return;
+
+                syncBtn.disabled = true;
+                fetch("{{ route('admin.settings.ai.models') }}", {
+                    headers: { 'Accept': 'application/json' }
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.ok && data.models) {
+                        const current = select.value;
+                        select.innerHTML = '';
+                        Object.entries(data.models).forEach(([id, label]) => {
+                            const opt = document.createElement('option');
+                            opt.value = id;
+                            opt.textContent = label;
+                            if (id === current) opt.selected = true;
+                            select.appendChild(opt);
+                        });
+                    }
+                })
+                .finally(() => { syncBtn.disabled = false; });
+            });
+        }
+    })();
+</script>
+@endpush

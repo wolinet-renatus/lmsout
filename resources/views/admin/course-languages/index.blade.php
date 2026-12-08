@@ -106,6 +106,7 @@
                                 <th>Name</th>
                                 <th>Code</th>
                                 <th>Native Name</th>
+                                <th>Courses</th>
                                 <th>Status</th>
                                 <th>Order</th>
                                 <th>Updated</th>
@@ -118,6 +119,7 @@
                                     <td>{{ $language->name }}</td>
                                     <td><code>{{ $language->code }}</code></td>
                                     <td>{{ $language->native_name ?? '—' }}</td>
+                                    <td><span class="badge badge-light border">{{ $language->courses_count ?? 0 }} courses</span></td>
                                     <td>
                                         <span
                                             class="badge {{ $language->is_active ? 'badge-success' : 'badge-secondary' }}">

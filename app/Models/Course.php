@@ -25,6 +25,8 @@ class Course extends Model
         'course_type',
         'moodle_course_id',
         'moodle_shortname',
+        'engine_sync_status',
+        'engine_synced_at',
         'delivery_mode',
         'default_branch_id',
         'default_venue_id',
@@ -32,6 +34,7 @@ class Course extends Model
         'description',
         'featured_image',
         'intro_video',
+        'intro_video_disk',
         'visibility',
         'public_course',
         'max_students',
@@ -46,6 +49,7 @@ class Course extends Model
         'drip_enabled',
         'schedule_date',
         'course_category_id',
+        'course_subcategory_id',
         'course_language_id',
         'category',
         'language',
@@ -191,6 +195,22 @@ class Course extends Model
     public function categoryRelation(): BelongsTo
     {
         return $this->category();
+    }
+
+    /**
+     * Alias relationship for CourseCategory.
+     */
+    public function courseCategory(): BelongsTo
+    {
+        return $this->category();
+    }
+
+    /**
+     * Subcategory belonging to CourseCategory.
+     */
+    public function subcategoryRelation(): BelongsTo
+    {
+        return $this->belongsTo(CourseCategory::class, 'course_subcategory_id');
     }
 
     /**
@@ -367,6 +387,10 @@ class Course extends Model
      */
     public function getStudentsCountAttribute()
     {
+        if (array_key_exists('students_count', $this->attributes)) {
+            return (int) $this->attributes['students_count'];
+        }
+
         // Total students enrolled (approved or completed)
         return $this->enrollments()->whereIn('status', ['approved', 'completed'])->count();
     }
@@ -377,12 +401,25 @@ class Course extends Model
      */
     public function getIntroVideoUrlAttribute()
     {
-        if (!$this->intro_video) {
+        if (! $this->intro_video) {
             return null;
         }
 
-        // Generate streaming URL with the video path
-        return url('/api/video/stream?path=' . urlencode($this->intro_video));
+        if (str_starts_with($this->intro_video, 'http://') || str_starts_with($this->intro_video, 'https://')) {
+            if (preg_match('/(youtube\.com|youtu\.be|vimeo\.com)/i', $this->intro_video)) {
+                return null;
+            }
+
+            return $this->intro_video;
+        }
+
+        $disk = $this->intro_video_disk ?: 'public';
+        $url = url('/api/video/stream?path=' . urlencode($this->intro_video));
+        if ($disk !== 'public') {
+            $url .= '&disk=' . urlencode($disk);
+        }
+
+        return $url;
     }
 
     /**

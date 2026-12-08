@@ -1,172 +1,402 @@
 @extends('layouts.app')
 
-@section('breadcrumb')
-    @include('partials.breadcrumb', [
-        'page_title' => $bundle->title,
-        'base_url'   => route('bundles.index'),
-    ])
-@endsection
+@push('meta')
+    <meta property="og:title" content="{{ $bundle->seo_title ?: $bundle->title }} | {{ site_name() }}">
+    <meta property="og:description" content="{{ $bundle->seo_description ?: Str::limit(strip_tags($bundle->description ?? $bundle->title), 160) }}">
+    <meta property="og:image" content="{{ $bundle->thumbnail }}">
+    <meta property="og:url" content="{{ url()->current() }}">
+@endpush
+
+@push('styles')
+<style>
+    .lmsout-bd-page {
+        background-color: #f8fafc;
+        font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        padding-bottom: 36px;
+    }
+    .lmsout-bd-header {
+        background: #ffffff;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 12px 0;
+    }
+    .lmsout-bd-cat-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: rgba(1, 59, 166, 0.08);
+        border: 1px solid rgba(1, 59, 166, 0.16);
+        color: var(--theme);
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 9px;
+        border-radius: 999px;
+    }
+    .lmsout-bd-title {
+        font-size: 20px;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.25;
+        margin: 0;
+    }
+    .lmsout-bd-meta {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 6px;
+    }
+    .lmsout-bd-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        color: #334155;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 999px;
+    }
+    .out-player-shell {
+        background: #0f172a;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
+        margin-bottom: 12px;
+        border: 1px solid #1e293b;
+    }
+    .out-player-topbar {
+        background: linear-gradient(135deg, #013BA6 0%, #0f172a 100%);
+        padding: 8px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        border-bottom: 2px solid #F4ED2D;
+    }
+    .out-player-brand-pill {
+        background: #F4ED2D;
+        color: #013BA6;
+        font-size: 10.5px;
+        font-weight: 800;
+        padding: 2px 9px;
+        border-radius: 999px;
+    }
+    .out-player-title {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #ffffff;
+    }
+    .out-player-stream-badge {
+        background: rgba(255, 255, 255, 0.14);
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 9px;
+        border-radius: 999px;
+    }
+    .out-player-stage {
+        position: relative;
+        background: #020617;
+        aspect-ratio: 16 / 9;
+        max-height: 290px;
+        width: 100%;
+        overflow: hidden;
+    }
+    .out-player-video, .out-player-poster-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .out-player-poster {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+    }
+    .out-player-poster-scrim {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(15, 23, 42, 0.25) 0%, rgba(15, 23, 42, 0.72) 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .out-player-hero-play-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background: rgba(1, 59, 166, 0.94);
+        color: #ffffff;
+        border: 2px solid #F4ED2D;
+        border-radius: 999px;
+        padding: 8px 20px 8px 10px;
+        cursor: pointer;
+    }
+    .out-player-hero-play-circle {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #F4ED2D;
+        color: #013BA6;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .out-player-watermark {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 3;
+        pointer-events: none;
+        background: rgba(15, 23, 42, 0.62);
+        color: #ffffff;
+        border: 1px solid rgba(244, 237, 45, 0.45);
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 9px;
+        border-radius: 6px;
+    }
+    .lmsout-bd-tabs-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .lmsout-bd-tabs-header {
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 8px 14px;
+    }
+    .lmsout-bd-tabs-nav .nav-link {
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #475569;
+    }
+    .lmsout-bd-tabs-nav .nav-link.active {
+        background: var(--theme);
+        color: #ffffff;
+    }
+    .lmsout-bd-tabs-body {
+        padding: 14px 16px;
+        max-height: 290px;
+        overflow-y: auto;
+    }
+    .lmsout-bd-sidebar {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 16px 18px;
+        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+        position: sticky;
+        top: 84px;
+    }
+</style>
+@endpush
 
 @section('content')
-<section class="section-padding fix">
-    <div class="container">
-        <div class="row g-5">
-
-            {{-- ===================== LEFT: Bundle Info ===================== --}}
-            <div class="col-lg-8">
-
-                {{-- Hero Image --}}
-                <div class="rounded-3 overflow-hidden mb-4 position-relative" style="max-height:400px;">
-                    <img src="{{ $bundle->thumbnail ?? asset('assets/front/img/home-1/courses/courses-01.jpg') }}"
-                         alt="{{ $bundle->title }}"
-                         class="w-100" style="object-fit:cover;max-height:400px;">
-                    <span style="position:absolute;top:16px;left:16px;background:#ff3c00;color:#fff;padding:6px 14px;border-radius:6px;font-weight:700;font-size:14px;">
-                        {{ $bundle->courses->count() }} Courses Included
+<div class="lmsout-bd-page">
+    {{-- 1. Compact Header Strip --}}
+    <section class="lmsout-bd-header">
+        <div class="container">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2 min-w-0">
+                    <span class="lmsout-bd-cat-pill">
+                        <i class="fa-solid fa-layer-group"></i> Bundle ({{ $bundle->courses->count() }} Courses)
                     </span>
-                </div>
-
-                {{-- Title & Meta --}}
-                <h1 class="fw-bold mb-2">{{ $bundle->title }}</h1>
-
-                <div class="d-flex flex-wrap align-items-center gap-3 mb-4" style="font-size:14px;opacity:.8;">
-                    <span><i class="fa-solid fa-book-open me-1 text-primary"></i> {{ $bundle->courses->count() }} Courses</span>
-                    <span><i class="fa-solid fa-users me-1 text-primary"></i> {{ number_format($totalStudents) }} Students</span>
-                    @if($bundle->vendor)
-                        <span>
-                            <i class="fa-solid fa-chalkboard-user me-1 text-primary"></i>
-                            {{ $bundle->vendor->name }}
+                    @if($bundle->categoryRelation)
+                        <span class="lmsout-bd-cat-pill">
+                            <i class="fa-solid fa-tag"></i> {{ $bundle->categoryRelation->name }}
                         </span>
                     @endif
+                    <h1 class="lmsout-bd-title">{{ $bundle->title }}</h1>
                 </div>
-
-                {{-- Description --}}
-                @if($bundle->description)
-                    <div class="card border-0 shadow-sm p-4 mb-4 rounded-3">
-                        <h4 class="fw-bold mb-3">About this Bundle</h4>
-                        <div style="line-height:1.8;">
-                            {!! nl2br(e($bundle->description)) !!}
-                        </div>
-                    </div>
+                @if($bundle->vendor)
+                    <span class="small text-muted">
+                        By <strong class="text-dark">{{ $bundle->vendor->name }}</strong>
+                    </span>
                 @endif
-
-                {{-- Courses in Bundle --}}
-                <div class="card border-0 shadow-sm p-4 rounded-3">
-                    <h4 class="fw-bold mb-4">
-                        <i class="fa-solid fa-layer-group me-2 text-primary"></i>
-                        Courses Included in this Bundle
-                    </h4>
-                    @foreach($bundle->courses as $course)
-                        @php
-                            $isOwned = $ownedCourseIds->contains($course->id);
-                            $reviews = $course->reviews ?? collect();
-                            $avgRating = $reviews->count() ? round($reviews->avg('rating'), 1) : null;
-                        @endphp
-                        <div class="d-flex gap-3 mb-4 pb-4 {{ !$loop->last ? 'border-bottom' : '' }}">
-                            {{-- Thumbnail --}}
-                            <div class="flex-shrink-0" style="width:100px;">
-                                <a href="{{ route('courses.show', $course->id) }}">
-                            <img src="{{ $course->thumbnail ?? asset('assets/front/img/home-1/courses/courses-01.jpg') }}"
-                                 alt="{{ $course->title }}"
-                                 class="rounded-2 w-100" style="height:70px;object-fit:cover;">
-                                </a>
-                            </div>
-                            {{-- Info --}}
-                            <div class="flex-grow-1">
-                                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-                                    <div>
-                                        <h6 class="fw-bold mb-1">
-                                            <a href="{{ route('courses.show', $course->id) }}" class="text-dark text-decoration-none">
-                                                {{ $course->title }}
-                                            </a>
-                                        </h6>
-                                        @if($course->instructor)
-                                            <small class="text-muted">by {{ $course->instructor->name }}</small>
-                                        @endif
-                                        @if($avgRating)
-                                            <div class="mt-1" style="font-size:12px;">
-                                                @for($s = 1; $s <= 5; $s++)
-                                                    <i class="fa{{ $s <= $avgRating ? 's' : 'r' }} fa-star text-warning" style="font-size:11px;"></i>
-                                                @endfor
-                                                <span class="ms-1 text-muted">({{ $reviews->count() }})</span>
-                                            </div>
-                                        @endif
-                                    </div>
-                                    @if($isOwned)
-                                        <span class="badge" style="background:#198754;font-size:11px;padding:5px 10px;border-radius:20px;">
-                                            <i class="fa-solid fa-check me-1"></i> Already Enrolled
-                                        </span>
-                                    @endif
-                                </div>
-                                <div class="d-flex flex-wrap gap-3 mt-2" style="font-size:12px;opacity:.75;">
-                                    @if($course->difficulty)
-                                        <span><i class="fa-solid fa-signal me-1"></i>{{ ucfirst($course->difficulty) }}</span>
-                                    @endif
-                                    @if($course->language)
-                                        <span><i class="fa-solid fa-globe me-1"></i>{{ ucfirst($course->language) }}</span>
-                                    @endif
-                                </div>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-
             </div>
 
-            {{-- ===================== RIGHT: Sticky Sidebar ===================== --}}
-            <div class="col-lg-4">
-                <div class="card border-0 shadow-sm rounded-3 p-4 sticky-style">
+            <div class="lmsout-bd-meta">
+                <span class="lmsout-bd-pill"><i class="fa-solid fa-book-open"></i> {{ $bundle->courses->count() }} Courses Included</span>
+                <span class="lmsout-bd-pill"><i class="fa-solid fa-users"></i> {{ number_format($totalStudents) }} Students</span>
+                @if($bundle->languageRelation)
+                    <span class="lmsout-bd-pill"><i class="fa-solid fa-globe"></i> {{ $bundle->languageRelation->name }}</span>
+                @endif
+            </div>
+        </div>
+    </section>
 
-                    {{-- Price --}}
-                    <div class="text-center mb-4">
-                        <h2 class="fw-bold text-primary mb-1">{{ currency_format($bundle->price) }}</h2>
-                        <p class="text-muted small mb-0">One-time payment · Lifetime access</p>
+    {{-- 2. Main Above-The-Fold Bundle Workspace --}}
+    <section class="pt-3">
+        <div class="container">
+            <div class="row g-3 align-items-start">
+                <div class="col-lg-8">
+                    {{-- Compact Inline Player / Bundle Trailer Stage --}}
+                    <div class="out-player-shell" id="outBundlePlayerShell">
+                        <div class="out-player-topbar">
+                            <div class="d-flex align-items-center gap-2 min-w-0">
+                                <span class="out-player-brand-pill"><i class="fa-solid fa-shield-halved me-1"></i> OUT LMS</span>
+                                <span class="out-player-title text-truncate">{{ $bundle->title }}</span>
+                            </div>
+                            <span class="out-player-stream-badge">{{ $bundle->intro_video_url ? 'Trailer' : $bundle->courses->count() . ' Courses' }}</span>
+                        </div>
+
+                        <div class="out-player-stage">
+                            <div class="out-player-watermark" aria-hidden="true">
+                                <i class="fa-solid fa-graduation-cap me-1"></i> OUT LMS
+                            </div>
+
+                            <div class="out-player-poster" id="outBundlePosterOverlay">
+                                <img src="{{ $bundle->thumbnail }}" alt="{{ $bundle->title }}" class="out-player-poster-img">
+                                <div class="out-player-poster-scrim">
+                                    @if($bundle->intro_video_url)
+                                        <button type="button" class="out-player-hero-play-btn" id="outBundlePlayBtn">
+                                            <span class="out-player-hero-play-circle"><i class="fa-solid fa-play"></i></span>
+                                            <strong style="font-size:13.5px;">Play Bundle Overview</strong>
+                                        </button>
+                                    @else
+                                        <button type="button" class="out-player-hero-play-btn" onclick="document.getElementById('bdTabCoursesBtn')?.click();">
+                                            <span class="out-player-hero-play-circle"><i class="fa-solid fa-layer-group"></i></span>
+                                            <strong style="font-size:13.5px;">View {{ $bundle->courses->count() }} Included Courses</strong>
+                                        </button>
+                                    @endif
+                                </div>
+                            </div>
+
+                            @if($bundle->intro_video_url)
+                                <video id="outBundleVideoEl" class="out-player-video d-none" controls playsinline preload="metadata" controlsList="nodownload" src="{{ $bundle->intro_video_url }}" poster="{{ $bundle->thumbnail }}"></video>
+                            @endif
+                        </div>
                     </div>
 
-                    {{-- What's included --}}
-                    <ul class="list-unstyled mb-4" style="font-size:14px;">
-                        <li class="mb-2"><i class="fa-solid fa-circle-check text-success me-2"></i> {{ $bundle->courses->count() }} premium courses</li>
-                        <li class="mb-2"><i class="fa-solid fa-circle-check text-success me-2"></i> Full lifetime access</li>
-                        <li class="mb-2"><i class="fa-solid fa-circle-check text-success me-2"></i> Access on all devices</li>
-                        <li class="mb-2"><i class="fa-solid fa-circle-check text-success me-2"></i> Certificate of completion</li>
-                    </ul>
-
-                    <hr>
-
-                    {{-- CTA --}}
-                    @if($alreadyOwnsAll)
-                        <div class="alert alert-success text-center mb-0 py-3">
-                            <i class="fa-solid fa-circle-check fa-lg me-2"></i>
-                            You already own all courses in this bundle!
+                    {{-- Unified Compact Native Tabbed Details Card --}}
+                    <div class="lmsout-bd-tabs-card" id="bundleDetailsWorkspace">
+                        <div class="lmsout-bd-tabs-header">
+                            <ul class="nav lmsout-bd-tabs-nav gap-2" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link active" id="bdTabOverviewBtn" data-bs-toggle="tab" data-bs-target="#bdPaneOverview" type="button" role="tab">
+                                        <i class="fa-solid fa-circle-info me-1"></i> Overview
+                                    </button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="bdTabCoursesBtn" data-bs-toggle="tab" data-bs-target="#bdPaneCourses" type="button" role="tab">
+                                        <i class="fa-solid fa-layer-group me-1"></i> Included Courses ({{ $bundle->courses->count() }})
+                                    </button>
+                                </li>
+                            </ul>
                         </div>
-                    @else
-                        @auth
-                            <a href="{{ route('bundles.checkout', $bundle->id) }}" class="theme-btn w-100 text-center d-block">
-                                Enroll in Bundle
-                                <i class="fa-solid fa-arrow-up-right ms-1"></i>
-                            </a>
+
+                        <div class="tab-content lmsout-bd-tabs-body">
+                            <div class="tab-pane fade show active" id="bdPaneOverview" role="tabpanel">
+                                <h2 class="fw-bold mb-2" style="font-size:14px;">About this Bundle</h2>
+                                <div class="small text-secondary" style="line-height:1.65;">
+                                    {!! $bundle->description ? nl2br(e($bundle->description)) : 'A structured multi-course learning pathway bundled for complete mastery.' !!}
+                                </div>
+                            </div>
+
+                            <div class="tab-pane fade" id="bdPaneCourses" role="tabpanel">
+                                @foreach($bundle->courses as $course)
+                                    @php
+                                        $isOwned = $ownedCourseIds->contains($course->id);
+                                        $reviews = $course->reviews ?? collect();
+                                        $avgRating = $reviews->count() ? round($reviews->avg('rating'), 1) : null;
+                                    @endphp
+                                    <div class="d-flex gap-3 py-2 {{ !$loop->last ? 'border-bottom' : '' }}">
+                                        <a href="{{ route('courses.show', $course->id) }}" class="flex-shrink-0" style="width:84px;">
+                                            <img src="{{ $course->thumbnail }}" alt="{{ $course->title }}" class="rounded-2 w-100" style="height:56px;object-fit:cover;">
+                                        </a>
+                                        <div class="flex-grow-1 min-w-0">
+                                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                                <div>
+                                                    <a href="{{ route('courses.show', $course->id) }}" class="fw-bold text-dark text-decoration-none d-block" style="font-size:13px;">
+                                                        {{ $course->title }}
+                                                    </a>
+                                                    <small class="text-muted">
+                                                        @if($course->instructor) {{ $course->instructor->name }} &bull; @endif
+                                                        {{ ucfirst($course->difficulty ?? 'Beginner') }}
+                                                        @if($avgRating) &bull; ★ {{ $avgRating }} ({{ $reviews->count() }}) @endif
+                                                    </small>
+                                                </div>
+                                                @if($isOwned)
+                                                    <span class="badge bg-success rounded-pill" style="font-size:10px;">Enrolled</span>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Right Sticky Purchase Card --}}
+                <div class="col-lg-4">
+                    <aside class="lmsout-bd-sidebar">
+                        <div class="mb-2">
+                            <span class="fw-extrabold text-primary" style="font-size:24px;font-weight:800;">{{ currency_format($bundle->price) }}</span>
+                            <div class="text-muted" style="font-size:11.5px;"><i class="fa-solid fa-shield-halved me-1"></i> One-time payment &bull; Lifetime access</div>
+                        </div>
+
+                        @if($alreadyOwnsAll)
+                            <div class="alert alert-success text-center mb-3 py-2 small">
+                                <i class="fa-solid fa-circle-check me-1"></i> You already own all courses in this bundle!
+                            </div>
                         @else
-                            <a href="{{ route('login', ['redirect' => route('bundles.show', $bundle->id)]) }}" class="theme-btn w-100 text-center d-block">
-                                Login to Enroll
-                                <i class="fa-solid fa-arrow-up-right ms-1"></i>
-                            </a>
-                        @endauth
-                    @endif
+                            @auth
+                                <a href="{{ route('bundles.checkout', $bundle->id) }}" class="btn btn-primary w-100 fw-bold mb-2" style="border-radius:10px;">
+                                    <i class="fa-solid fa-bag-shopping me-1"></i> Enroll in Bundle
+                                </a>
+                            @else
+                                <a href="{{ route('login', ['redirect' => route('bundles.show', $bundle->id)]) }}" class="btn btn-primary w-100 fw-bold mb-2" style="border-radius:10px;">
+                                    <i class="fa-solid fa-right-to-bracket me-1"></i> Login to Enroll
+                                </a>
+                            @endauth
+                        @endif
 
-                    {{-- Courses mini-list in sidebar --}}
-                    <hr class="mt-4">
-                    <h6 class="fw-bold mb-3">Courses in this Bundle:</h6>
-                    @foreach($bundle->courses as $course)
-                        <div class="d-flex align-items-center gap-2 mb-2">
-                            <img src="{{ $course->thumbnail ?? asset('assets/front/img/home-1/courses/courses-01.jpg') }}"
-                                 class="rounded-1" style="width:40px;height:30px;object-fit:cover;" alt="">
-                            <span style="font-size:13px;" class="text-truncate">{{ $course->title }}</span>
+                        <hr class="my-2">
+                        <div class="text-uppercase fw-bold text-muted mb-2" style="font-size:10.5px;letter-spacing:0.06em;">THIS BUNDLE INCLUDES</div>
+                        <ul class="list-unstyled mb-2 small text-secondary d-flex flex-column gap-1">
+                            <li><i class="fa-solid fa-circle-check text-success me-2"></i> {{ $bundle->courses->count() }} complete courses</li>
+                            <li><i class="fa-solid fa-infinity text-primary me-2"></i> Full lifetime access</li>
+                            <li><i class="fa-solid fa-award text-warning me-2"></i> Certificates of completion</li>
+                        </ul>
+
+                        <hr class="my-2">
+                        <div class="text-uppercase fw-bold text-muted mb-2" style="font-size:10.5px;letter-spacing:0.06em;">COURSES INCLUDED</div>
+                        <div class="d-flex flex-column gap-2" style="max-height:150px;overflow-y:auto;">
+                            @foreach($bundle->courses as $course)
+                                <a href="{{ route('courses.show', $course->id) }}" class="d-flex align-items-center gap-2 text-decoration-none text-dark">
+                                    <img src="{{ $course->thumbnail }}" class="rounded-1 flex-shrink-0" style="width:38px;height:26px;object-fit:cover;" alt="">
+                                    <span class="text-truncate" style="font-size:12px;">{{ $course->title }}</span>
+                                </a>
+                            @endforeach
                         </div>
-                    @endforeach
-
+                    </aside>
                 </div>
             </div>
-
         </div>
-    </div>
-</section>
+    </section>
+</div>
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const playBtn = document.getElementById('outBundlePlayBtn');
+    const overlay = document.getElementById('outBundlePosterOverlay');
+    const video = document.getElementById('outBundleVideoEl');
+    if (playBtn && video) {
+        playBtn.addEventListener('click', function () {
+            if (overlay) overlay.classList.add('d-none');
+            video.classList.remove('d-none');
+            video.play().catch(() => {});
+        });
+    }
+});
+</script>
+@endpush
 @endsection

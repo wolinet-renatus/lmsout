@@ -19,6 +19,8 @@ class QuestionBank extends Model
         'subject',
         'difficulty',
         'description',
+        'moodle_category_id',
+        'engine_sync_status',
     ];
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Instructor;
 
 use App\Http\Controllers\Controller;
+use App\Imports\QuestionBankImport;
 use App\Models\QuestionBank;
 use App\Models\QuestionBankItem;
 use Illuminate\Http\JsonResponse;
@@ -58,6 +59,21 @@ class QuestionBankController extends Controller
             'subjectFilter' => $subject,
             'searchTerm' => $search,
         ]);
+    }
+
+    /**
+     * Return compact JSON list of accessible Question Banks for the Course Builder dropdown.
+     */
+    public function listJson(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $banks = QuestionBank::query()
+            ->withCount('items')
+            ->when($user->role !== 'admin', fn ($q) => $q->where('user_id', $user->id))
+            ->orderByDesc('updated_at')
+            ->get(['id', 'title', 'subject', 'difficulty']);
+
+        return response()->json(['success' => true, 'banks' => $banks]);
     }
 
     /**
@@ -155,40 +171,45 @@ class QuestionBankController extends Controller
     }
 
     /**
-     * Import csv.
+     * Import Excel (.xlsx/.xls) or CSV spreadsheet rows into a Question Bank.
      */
-    public function importCsv(Request $request, QuestionBank $questionBank): RedirectResponse|JsonResponse
+    public function importCsv(Request $request, QuestionBank $questionBank, QuestionBankImport $importer): RedirectResponse|JsonResponse
     {
         $this->authorizeBank($questionBank, $request->user());
 
         $request->validate([
-            'csv_file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+            'csv_file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:5120'],
         ]);
 
         $path = $request->file('csv_file')->getRealPath();
-        $handle = fopen($path, 'r');
+        $ext = strtolower((string) $request->file('csv_file')->getClientOriginalExtension());
         $imported = 0;
 
-        if ($handle !== false) {
-            $header = fgetcsv($handle);
-            $normalizedHeader = $header ? array_map(fn ($h) => strtolower(trim((string) $h)), $header) : [];
-            $hasHeader = in_array('question_text', $normalizedHeader, true) || in_array('question', $normalizedHeader, true);
+        if (in_array($ext, ['xlsx', 'xls'], true)) {
+            $imported = $importer->importFromPath($questionBank, $path);
+        } else {
+            $handle = fopen($path, 'r');
+            if ($handle !== false) {
+                $header = fgetcsv($handle);
+                $normalizedHeader = $header ? array_map(fn ($h) => strtolower(trim((string) $h)), $header) : [];
+                $hasHeader = in_array('question_text', $normalizedHeader, true) || in_array('question', $normalizedHeader, true);
 
-            if (!$hasHeader && $header) {
-                $imported += $this->createItemFromCsvRow($questionBank, $header) ? 1 : 0;
-            }
+                if (! $hasHeader && $header) {
+                    $imported += $importer->createItemFromRow($questionBank, $header) ? 1 : 0;
+                }
 
-            while (($row = fgetcsv($handle)) !== false) {
-                $imported += $this->createItemFromCsvRow($questionBank, $row) ? 1 : 0;
+                while (($row = fgetcsv($handle)) !== false) {
+                    $imported += $importer->createItemFromRow($questionBank, $row) ? 1 : 0;
+                }
+                fclose($handle);
             }
-            fclose($handle);
         }
 
         if ($request->wantsJson()) {
             return response()->json(['success' => true, 'imported' => $imported]);
         }
 
-        return back()->with('success', "Imported {$imported} question(s) from CSV.");
+        return back()->with('success', "Imported {$imported} question(s) into bank.");
     }
 
     /**

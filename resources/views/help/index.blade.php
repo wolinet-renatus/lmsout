@@ -21,7 +21,7 @@
                 <div class="card-body small">
                     <ul class="mb-0">
                         <li class="mb-2"><strong>Enrollments:</strong> Enroll directly in Online courses via checkout or choose Face-to-Face / Hybrid delivery by selecting a regional branch, venue, session, and start date.</li>
-                        <li class="mb-2"><strong>Invoices &amp; Control Numbers:</strong> Invoices and installment plans issue automatically; use <em>Invoices &amp; Control Nos</em> to generate payment control numbers, upload payment slips, and print official receipts.</li>
+                        <li class="mb-2"><strong>Invoices &amp; Billing:</strong> Invoices and installment plans issue automatically; use <em>Campus Invoices</em> to manage billing, upload bank payment slips, and print official receipts.</li>
                         <li class="mb-0"><strong>QR Attendance &amp; Certificates:</strong> Scan tutor QR check-in codes during sessions. Once fees are paid and attendance thresholds are met, download your verified <code>OUT-CERT-...</code> PDF certificate.</li>
                     </ul>
                 </div>

@@ -21,6 +21,30 @@
                     </div>
                 @endif
 
+                @php $rubricRows = is_array($assignment->rubric) ? $assignment->rubric : (is_string($assignment->rubric) ? json_decode($assignment->rubric, true) : []); @endphp
+                @if (!empty($rubricRows) && is_array($rubricRows))
+                    <div class="mb-4 p-3 rounded-3 border bg-light">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="h6 fw-bold mb-0"><i class="fas fa-table-cells me-2 text-primary"></i>Grading Rubric</h5>
+                            <span class="badge bg-primary">Max Score: {{ (int) ($assignment->max_score ?? 100) }} pts</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered bg-white mb-0">
+                                <thead class="table-light"><tr><th>Criterion</th><th style="width:90px;">Points</th><th>Expectations</th></tr></thead>
+                                <tbody>
+                                    @foreach ($rubricRows as $rRow)
+                                        <tr>
+                                            <td class="fw-semibold">{{ $rRow['criterion'] ?? 'Criterion' }}</td>
+                                            <td>{{ (int) ($rRow['points'] ?? 0) }}</td>
+                                            <td class="small text-muted">{{ $rRow['description'] ?? '' }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @endif
+
                 @if ($assignment->files->count() > 0)
                     <div class="assignment-files mb-4">
                         <h5 class="assignment-files-title">

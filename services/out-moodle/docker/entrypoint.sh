@@ -52,6 +52,14 @@ if ! php admin/cli/cfg.php --name=version >/dev/null 2>&1; then
     php admin/cli/cfg.php --component=tool_objectfs --name=s3_region --set="${RUSTFS_REGION:-af-east-tz-1}" || true
     php admin/cli/cfg.php --component=tool_objectfs --name=s3_usesdkcreds --set=0 || true
   fi
+else
+  # Existing database: run upgrade-safe plugin upgrades if new plugins were added
+  php admin/cli/upgrade.php --non-interactive || true
+fi
+
+# Always ensure LMSOUT Unified Bridge Web Service & token are initialized
+if [ -f /var/www/moodle/local/outsso/cli/bootstrap_bridge.php ]; then
+  php /var/www/moodle/local/outsso/cli/bootstrap_bridge.php >/dev/null 2>&1 || true
 fi
 
 # Ensure cron daemon runs in background

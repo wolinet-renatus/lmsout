@@ -155,6 +155,96 @@ class RustFsMediaService
     }
 
     /**
+     * Store a private course attachment/study file or interactive package in RustFS (with local fallback).
+     *
+     * @return array{disk:string,path:string,original_filename:string,mime_type:string,file_size:int}
+     */
+    public function storePrivateFile(UploadedFile $file, string $directory = 'courses/attachments'): array
+    {
+        $ext = strtolower($file->getClientOriginalExtension() ?: ($file->guessExtension() ?: 'bin'));
+        $filename = time() . '_' . Str::random(12) . '.' . $ext;
+        $directory = trim($directory, '/');
+        $mime = (string) ($file->getClientMimeType() ?: $file->getMimeType() ?: 'application/octet-stream');
+        $size = (int) ($file->getSize() ?: 0);
+        $originalName = (string) ($file->getClientOriginalName() ?: $filename);
+        $disk = 'public';
+        $storedPath = null;
+
+        if ($this->isConfiguredAndEnabled()) {
+            try {
+                $this->applyRuntimeDiskConfig();
+                $storedPath = $file->storeAs($directory, $filename, 'rustfs_media');
+                if ($storedPath) {
+                    $disk = 'rustfs_media';
+                }
+            } catch (Throwable $e) {
+                Log::warning('RustFS attachment upload failed; falling back to local public storage.', [
+                    'directory' => $directory,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        if (! $storedPath) {
+            $storedPath = $file->storeAs($directory, $filename, 'public');
+            $disk = 'public';
+        }
+
+        return [
+            'disk' => $disk,
+            'path' => (string) $storedPath,
+            'original_filename' => $originalName,
+            'mime_type' => $mime,
+            'file_size' => $size,
+        ];
+    }
+
+    /**
+     * Store a category, subcategory, or bundle image asset on public storage and mirror to OUT RustFS when enabled.
+     *
+     * @return array{disk:string,path:string}
+     */
+    public function storeImageAsset(UploadedFile $file, string $directory = 'catalog/images'): array
+    {
+        $ext = strtolower($file->getClientOriginalExtension() ?: ($file->guessExtension() ?: 'jpg'));
+        $filename = time() . '_' . Str::random(10) . '.' . $ext;
+        $directory = trim($directory, '/');
+        $storedPath = (string) $file->storeAs($directory, $filename, 'public');
+        $disk = 'public';
+
+        if ($this->isConfiguredAndEnabled()) {
+            try {
+                $this->applyRuntimeDiskConfig();
+                $bytes = Storage::disk('public')->get($storedPath);
+                Storage::disk('rustfs_media')->put($storedPath, $bytes);
+                $disk = 'rustfs_media';
+            } catch (Throwable $e) {
+                Log::warning('RustFS image mirror failed; retaining public storage copy.', [
+                    'path' => $storedPath,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return [
+            'disk' => $disk,
+            'path' => $storedPath,
+        ];
+    }
+
+    /**
+     * Issue a signed LMSOUT URL for downloading/viewing a private lesson attachment (hiding vault hostnames).
+     */
+    public function attachmentDownloadUrl(\App\Models\LessonAttachment $attachment, int $ttlMinutes = 120): string
+    {
+        return URL::temporarySignedRoute(
+            'api.lesson.attachment.download',
+            now()->addMinutes($ttlMinutes),
+            ['attachment' => $attachment->id]
+        );
+    }
+
+    /**
      * Delete media and any derived HLS artifacts safely.
      */
     public function deleteLessonMedia(?string $disk, ?string $path, ?int $lessonId = null): void
@@ -251,9 +341,12 @@ class RustFsMediaService
         $cleanPath = ltrim(str_replace('storage/', '', $path), '/');
 
         if ($disk === 'public' || $disk === 'local') {
-            $candidate = $disk === 'local'
-                ? storage_path('app/private/' . $cleanPath)
-                : storage_path('app/public/' . $cleanPath);
+            $diskPath = Storage::disk($disk)->path($cleanPath);
+            $candidate = is_file($diskPath)
+                ? $diskPath
+                : ($disk === 'local'
+                    ? storage_path('app/private/' . $cleanPath)
+                    : storage_path('app/public/' . $cleanPath));
 
             if (! is_file($candidate)) {
                 $alt = storage_path('app/' . $cleanPath);
@@ -267,30 +360,48 @@ class RustFsMediaService
             return new BinaryFileResponse($candidate);
         }
 
-        $cfg = $this->applyRuntimeDiskConfig();
-        $storage = Storage::disk($disk);
+        try {
+            $this->applyRuntimeDiskConfig();
+            $storage = Storage::disk($disk);
 
-        if (! $storage->exists($cleanPath)) {
-            abort(404, 'Sovereign S3 video object not found.');
-        }
+            if ($storage->exists($cleanPath)) {
+                $mime = $storage->mimeType($cleanPath) ?: 'video/mp4';
+                $size = (int) $storage->size($cleanPath);
 
-        // High-speed internal proxy handoff when served behind out-edge Nginx
-        if ($request->header('X-Accel-Internal-Capable') === '1' || str_contains((string) $request->server('SERVER_SOFTWARE', ''), 'nginx')) {
-            $bucket = config("filesystems.disks.{$disk}.bucket");
-            $accelUri = rtrim($cfg['nginx_accel_prefix'], '/') . '/' . rawurlencode((string) $bucket) . '/' . implode('/', array_map('rawurlencode', explode('/', $cleanPath)));
-
-            return response('', 200, [
-                'X-Accel-Redirect' => $accelUri,
-                'Content-Type' => $storage->mimeType($cleanPath) ?: 'video/mp4',
-                'Accept-Ranges' => 'bytes',
-                'Cache-Control' => 'private, max-age=300',
+                return $this->streamS3WithRange($request, $disk, $cleanPath, $size, $mime);
+            }
+        } catch (Throwable $e) {
+            Log::warning('RustFS stream failed; checking local public/private fallback.', [
+                'disk' => $disk,
+                'path' => $cleanPath,
+                'error' => $e->getMessage(),
             ]);
         }
 
-        $mime = $storage->mimeType($cleanPath) ?: 'video/mp4';
-        $size = (int) $storage->size($cleanPath);
+        // Safe fallback to local public/private disks if seeded or mirrored locally
+        foreach (['public', 'local'] as $fallbackDisk) {
+            try {
+                if (Storage::disk($fallbackDisk)->exists($cleanPath)) {
+                    $candidate = Storage::disk($fallbackDisk)->path($cleanPath);
+                    if (is_file($candidate)) {
+                        return new BinaryFileResponse($candidate);
+                    }
+                }
+            } catch (Throwable) {
+                // Continue checking filesystem fallback paths
+            }
+        }
+        foreach ([
+            storage_path('app/public/' . $cleanPath),
+            storage_path('app/private/' . $cleanPath),
+            storage_path('app/' . $cleanPath),
+        ] as $fallbackFile) {
+            if (is_file($fallbackFile)) {
+                return new BinaryFileResponse($fallbackFile);
+            }
+        }
 
-        return $this->streamS3WithRange($request, $disk, $cleanPath, $size, $mime);
+        abort(404, 'Sovereign S3 video object not found.');
     }
 
     /**

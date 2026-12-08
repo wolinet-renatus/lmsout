@@ -12,7 +12,7 @@
 @section('main-content')
     @php
         $hasPhoto = $user->profile_photo && \Illuminate\Support\Facades\Storage::disk('public')->exists($user->profile_photo);
-        $avatarUrl = $hasPhoto ? asset('storage/' . $user->profile_photo) : asset('assets/images/avatar-1.png');
+        $avatarUrl = $hasPhoto ? asset('storage/' . $user->profile_photo) : asset('assets/admin/img/avatar/avatar-1.png');
     @endphp
     <div class="section-body">
         <div class="row mb-4">
@@ -89,7 +89,7 @@
                                         <div class="text-center">
                                             <img id="avatarPreviewImg"
                                                  src="{{ $avatarUrl }}"
-                                                 data-default-src="{{ asset('assets/images/avatar-1.png') }}"
+                                                 data-default-src="{{ asset('assets/admin/img/avatar/avatar-1.png') }}"
                                                  data-current-src="{{ $avatarUrl }}"
                                                  alt="Profile photo preview"
                                                  class="rounded-circle border shadow-sm bg-white"

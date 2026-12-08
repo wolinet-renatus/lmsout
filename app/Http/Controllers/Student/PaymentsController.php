@@ -49,7 +49,6 @@ class PaymentsController extends Controller
 
         $payment->course_title = $courseTitle;
         $payment->invoice_number = $payment->invoice?->invoice_number;
-        $payment->control_number = $payment->invoice?->control_number;
         $payment->invoice_print_url = ($payment->invoice_id && Route::has('courses.apply.print'))
             ? route('courses.apply.print', $payment->invoice_id)
             : null;
@@ -156,7 +155,6 @@ class PaymentsController extends Controller
                     'course_title' => $p->course_title,
                     'invoice_id' => $p->invoice_id,
                     'invoice_number' => $p->invoice_number,
-                    'control_number' => $p->control_number,
                     'invoice_print_url' => $p->invoice_print_url,
                     'method_label' => $p->method_label,
                     'status' => $p->status,
@@ -220,7 +218,6 @@ class PaymentsController extends Controller
                     ->orWhereHas('enrollment.course', fn (Builder $cq) => $cq->where('title', 'like', '%' . $search . '%'))
                     ->orWhereHas('invoice', fn (Builder $iq) => $iq->withoutGlobalScope('branch')
                         ->where('invoice_number', 'like', '%' . $search . '%')
-                        ->orWhere('control_number', 'like', '%' . $search . '%')
                         ->orWhereHas('course', fn (Builder $icq) => $icq->where('title', 'like', '%' . $search . '%')))
                     ->orWhereHas('bundle', fn (Builder $bq) => $bq->where('title', 'like', '%' . $search . '%'));
             });
@@ -270,7 +267,7 @@ class PaymentsController extends Controller
             'cash' => 'Cash',
             'bank_transfer' => 'Bank Transfer',
             'mobile_money' => 'Mobile Money',
-            Payment::PAYMENT_METHOD_OFFLINE => 'Offline / GePG',
+            Payment::PAYMENT_METHOD_OFFLINE => 'Offline / Bank Transfer',
             Payment::PAYMENT_METHOD_PAYPAL => 'PayPal',
         ];
 

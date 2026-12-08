@@ -31,7 +31,7 @@ class ApplicantController extends Controller
      */
     public function index(Request $request)
     {
-        $applicants = Applicant::with(['branch:id,name', 'enrollments.course:id,title', 'invoices:id,applicant_id,invoice_number,control_number,payment_status,balance'])
+        $applicants = Applicant::with(['branch:id,name', 'enrollments.course:id,title', 'invoices:id,applicant_id,invoice_number,payment_status,balance'])
             ->when($request->filled('search'), function ($q) use ($request) {
                 $s = '%' . $request->search . '%';
                 $q->where(fn ($w) => $w->where('full_name', 'like', $s)->orWhere('email', 'like', $s)->orWhere('phone', 'like', $s));
@@ -73,7 +73,7 @@ class ApplicantController extends Controller
             return back()->withInput()->withErrors(['course_id' => $e->getMessage()]);
         }
 
-        $msg = 'Applicant registered. Invoice ' . $result['invoice']->invoice_number . ' / Control No. ' . $result['invoice']->control_number . '.';
+        $msg = 'Applicant registered. Invoice ' . $result['invoice']->invoice_number . '.';
         if ($result['created_user']) {
             $msg .= ' Temporary password: ' . $result['plain_password'] . ' (change required at first login).';
         }

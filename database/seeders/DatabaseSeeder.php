@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
             PlatformSettingSeeder::class,
             NotificationTemplateSeeder::class,
             CourseCategorySeeder::class,
+            CourseSubcategorySeeder::class,
             CourseLanguageSeeder::class,
             MenuSeeder::class,
             FrontendSettingSeeder::class,

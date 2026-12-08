@@ -30,6 +30,29 @@ $CFG->dataroot  = '/var/www/moodledata';
 $CFG->admin     = 'admin';
 $CFG->directorypermissions = 02777;
 
+if (!empty($_SERVER['HTTP_X_LMSOUT_EMBED']) && !empty($_SERVER['HTTP_HOST'])) {
+    $embedScheme = ((!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')) ? 'https' : 'http';
+    $embedPrefix = '/learning/interactive';
+    $CFG->wwwroot = $embedScheme . '://' . $_SERVER['HTTP_HOST'] . $embedPrefix;
+    if (!empty($_SERVER['SCRIPT_NAME']) && strpos($_SERVER['SCRIPT_NAME'], $embedPrefix . '/') !== 0 && $_SERVER['SCRIPT_NAME'] !== $embedPrefix) {
+        $_SERVER['SCRIPT_NAME'] = $embedPrefix . $_SERVER['SCRIPT_NAME'];
+    }
+    if (!empty($_SERVER['PHP_SELF']) && strpos($_SERVER['PHP_SELF'], $embedPrefix . '/') !== 0 && $_SERVER['PHP_SELF'] !== $embedPrefix) {
+        $_SERVER['PHP_SELF'] = $embedPrefix . $_SERVER['PHP_SELF'];
+    }
+    if (!empty($_SERVER['REQUEST_URI']) && strpos($_SERVER['REQUEST_URI'], $embedPrefix . '/') !== 0 && $_SERVER['REQUEST_URI'] !== $embedPrefix) {
+        $_SERVER['REQUEST_URI'] = $embedPrefix . $_SERVER['REQUEST_URI'];
+    }
+    $CFG->additionalhtmlhead = ($CFG->additionalhtmlhead ?? '') . '
+<style id="lmsout-headless-embed">
+  nav.navbar, #nav-drawer, #page-header .breadcrumb, #page-footer, footer#page-footer,
+  .usermenu, .langmenu, [data-region="drawer-toggle"], .editmode-switch-form,
+  .footer-content-debugging, .logininfo { display: none !important; }
+  #page-wrapper, #page { margin-top: 0 !important; padding-top: 8px !important; }
+  body { background: #ffffff !important; }
+</style>';
+}
+
 if (
     (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') ||
     str_starts_with($CFG->wwwroot, 'https://')

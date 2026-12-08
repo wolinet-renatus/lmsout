@@ -20,6 +20,7 @@ class Lesson extends Model
     protected $fillable = [
         'course_topic_id',
         'title',
+        'lesson_type',
         'description',
         'content_text',
         'video_type',
@@ -34,10 +35,15 @@ class Lesson extends Model
         'moodle_course_id',
         'moodle_cmid',
         'moodle_launch_url',
+        'interactive_package_path',
+        'interactive_config',
         'duration',
         'is_preview',
         'drip_days',
         'drip_date',
+        'min_quiz_pass_score',
+        'completion_rule',
+        'xp_points',
         'is_live',
         'live_class_id',
         'order',
@@ -56,6 +62,9 @@ class Lesson extends Model
         'live_class_id' => 'integer',
         'moodle_course_id' => 'integer',
         'moodle_cmid'   => 'integer',
+        'interactive_config' => 'array',
+        'min_quiz_pass_score' => 'integer',
+        'xp_points' => 'integer',
         'hls_renditions' => 'array',
         'hls_transcoded_at' => 'datetime',
         'order'         => 'integer',
@@ -83,6 +92,14 @@ class Lesson extends Model
     public function progress(): HasMany
     {
         return $this->hasMany(LessonProgress::class);
+    }
+
+    /**
+     * Get downloadable/study files attached to this lesson.
+     */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(LessonAttachment::class)->orderBy('order');
     }
 
     /**

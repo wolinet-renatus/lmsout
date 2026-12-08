@@ -28,14 +28,8 @@
                             <small>{{ $invoice->user?->email ?? $invoice->applicant?->email }} &bull; {{ $invoice->applicant?->phone ?? $invoice->user?->phone }}</small>
                         </div>
                         <div class="col-md-6 text-md-right">
-                            <p class="mb-1 text-muted">GePG Control Number</p>
-                            <h5 class="text-primary font-weight-bold mb-1">{{ $invoice->control_number ?? 'Not Issued' }}</h5>
-                            @if ($invoice->payment_status !== 'paid')
-                                <form action="{{ route('admin.campus.invoices.control-number', $invoice) }}" method="POST" class="d-inline">
-                                    @csrf
-                                    <button type="submit" class="btn btn-sm btn-outline-primary">Regenerate Control No.</button>
-                                </form>
-                            @endif
+                            <p class="mb-1 text-muted">Invoice Number</p>
+                            <h5 class="text-primary font-weight-bold mb-1">{{ $invoice->invoice_number }}</h5>
                         </div>
                     </div>
 
@@ -139,7 +133,6 @@
                             <div class="form-group">
                                 <label>Payment Method <span class="text-danger">*</span></label>
                                 <select name="payment_method" class="form-control" required>
-                                    <option value="control_number">Control Number (GePG)</option>
                                     <option value="bank_transfer">Bank Transfer / Deposit</option>
                                     <option value="mobile_money">Mobile Money</option>
                                     <option value="cash">Cash at Branch Desk</option>

@@ -147,6 +147,16 @@ class FileUploadService
     }
 
     /**
+     * Upload a course intro video to OUT RustFS sovereign vault (with local public fallback).
+     *
+     * @return array{disk:string,path:string}
+     */
+    public function uploadSovereignIntroVideo(UploadedFile $file): array
+    {
+        return $this->uploadSovereignLessonVideo($file, 'courses/videos/intro');
+    }
+
+    /**
      * Upload lesson video
      */
     public function uploadLessonVideo(UploadedFile $file): string

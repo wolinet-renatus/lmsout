@@ -125,7 +125,7 @@
             </div>
         </li>
 
-        {{-- Billing & GePG --}}
+        {{-- Billing & Invoices --}}
         <li class="out-nav-item">
             <button type="button"
                 class="out-nav-link out-nav-toggle {{ $inBillingGroup ? 'group-active' : '' }}"
@@ -140,8 +140,8 @@
                 <ul class="out-nav-submenu">
                     <li>
                         <a href="{{ route('student.campus.invoices.index') }}" class="out-nav-link {{ request()->routeIs('student.campus.invoices*') ? 'active' : '' }}">
-                            <i class="fa-solid fa-barcode"></i>
-                            <span>Invoices &amp; Control Nos</span>
+                            <i class="fa-solid fa-file-invoice"></i>
+                            <span>Invoices &amp; Billing</span>
                         </a>
                     </li>
                     <li>

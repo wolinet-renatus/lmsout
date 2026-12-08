@@ -133,6 +133,7 @@
                                     <th>Instructor</th>
                                     <th>Price</th>
                                     <th>Enrollments</th>
+                                    <th>Ecosystem &amp; Media</th>
                                     <th>Status</th>
                                     <th>Created</th>
                                     <th>Actions</th>
@@ -201,6 +202,31 @@
                                             <span class="badge badge-info">{{ $course->enrollments->count() }}</span>
                                         </td>
                                         <td>
+                                            @php
+                                                $allLessons = $course->topics->flatMap->lessons;
+                                                $hlsReadyCount = $allLessons->where('hls_status', 'ready')->count();
+                                                $interactiveCount = $allLessons->whereIn('video_type', ['moodle', 'interactive', 'h5p', 'scorm'])->count();
+                                            @endphp
+                                            <div class="d-flex flex-column" style="gap: 4px;">
+                                                @if ($course->moodle_course_id)
+                                                    <span class="badge badge-success" title="Synced with OUT Academic Engine">
+                                                        <i class="fas fa-check-circle mr-1"></i> Engine Synced
+                                                    </span>
+                                                @else
+                                                    <span class="badge badge-light" title="Stored in OUT Catalog Master">OUT Master</span>
+                                                @endif
+                                                <small class="text-muted">
+                                                    <i class="fas fa-film mr-1"></i>{{ $allLessons->count() }} lessons
+                                                    @if ($hlsReadyCount > 0)
+                                                        · <span class="text-success font-weight-bold">{{ $hlsReadyCount }} HLS</span>
+                                                    @endif
+                                                    @if ($interactiveCount > 0)
+                                                        · <span class="text-primary font-weight-bold">{{ $interactiveCount }} Lab</span>
+                                                    @endif
+                                                </small>
+                                            </div>
+                                        </td>
+                                        <td>
                                             <form action="{{ route('admin.courses.update-status', $course->id) }}"
                                                 method="POST" class="status-form" style="display: inline-block;">
                                                 @csrf
@@ -259,6 +285,14 @@
                                                     class="btn btn-sm btn-primary" title="Edit">
                                                     <i class="fas fa-edit"></i>
                                                 </a>
+                                                <form action="{{ route('admin.courses.sync-engine', $course->id) }}"
+                                                    method="POST" class="d-inline">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-outline-info"
+                                                        title="Sync Academic Engine & Media">
+                                                        <i class="fas fa-sync-alt"></i>
+                                                    </button>
+                                                </form>
                                                 @if ($course->status !== 'archived')
                                                     <form action="{{ route('admin.courses.destroy', $course->id) }}"
                                                         method="POST" class="d-inline"
@@ -281,7 +315,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="7" class="text-center">
+                                        <td colspan="8" class="text-center">
                                             <div class="py-4">
                                                 <i class="fas fa-book fa-3x text-muted mb-3"></i>
                                                 <p class="text-muted">No courses found.</p>

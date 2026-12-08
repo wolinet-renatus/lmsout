@@ -160,7 +160,7 @@ class CampusUnifiedWorkflowTest extends TestCase
 
         PaymentGatewaySetting::updateOrCreate(
             ['identifier' => 'offline'],
-            ['name' => 'Control Number / Bank', 'type' => 'offline', 'is_enabled' => true, 'offline_instructions' => 'GePG Control']
+            ['name' => 'Bank Transfer / Deposit', 'type' => 'offline', 'is_enabled' => true, 'offline_instructions' => 'Bank Transfer']
         );
         PaymentGatewaySetting::updateOrCreate(
             ['identifier' => 'stripe'],
@@ -241,7 +241,7 @@ class CampusUnifiedWorkflowTest extends TestCase
         $this->assertNotNull($invoice);
         $response->assertRedirect(route('courses.apply.confirmation', $invoice->id));
 
-        $this->assertStringStartsWith('99104', (string) $invoice->control_number);
+        $this->assertStringStartsWith('INV-', (string) $invoice->invoice_number);
         $this->assertEquals(100000.0, (float) $invoice->net_amount);
         // SCMS rule: Staff Student on Basic Computer Application receives 50% fee & forces Full plan
         $this->assertEquals('full', $invoice->installment_plan);
@@ -292,10 +292,9 @@ class CampusUnifiedWorkflowTest extends TestCase
         $this->assertEquals(0.0, (float) $payment->instructor_earning);
 
         // Public invoice verification endpoint resolves cleanly
-        $this->get(route('campus.invoice.verify', $invoice->control_number))
+        $this->get(route('campus.invoice.verify', $invoice->invoice_number))
             ->assertOk()
-            ->assertSee($invoice->invoice_number)
-            ->assertSee($invoice->control_number);
+            ->assertSee($invoice->invoice_number);
 
         // Checkout with invoice_id displays BOTH online and offline gateways for F2F course
         $applicantUser = User::where('email', $applicantEmail)->firstOrFail();
@@ -396,8 +395,6 @@ class CampusUnifiedWorkflowTest extends TestCase
 
         $invoice = Invoice::withoutGlobalScope('branch')->create([
             'invoice_number' => 'OUT-TEST-' . Str::random(6),
-            'control_number' => $srs->generateControlNumber(),
-            'control_number_generated_at' => now(),
             'user_id' => $this->student->id,
             'enrollment_id' => $enrollment->id,
             'course_id' => $f2fNoComm->id,
@@ -504,8 +501,6 @@ class CampusUnifiedWorkflowTest extends TestCase
         $srs = app(SrsWorkflowService::class);
         $invoice = Invoice::withoutGlobalScope('branch')->create([
             'invoice_number' => 'OUT-TEST-' . Str::random(6),
-            'control_number' => $srs->generateControlNumber(),
-            'control_number_generated_at' => now(),
             'user_id' => $this->student->id,
             'enrollment_id' => $enrollment->id,
             'course_id' => $course->id,
@@ -544,8 +539,8 @@ class CampusUnifiedWorkflowTest extends TestCase
         // Settle invoice via Admin recordPayment & issue certificate
         $this->actingAs($this->admin)->post(route('admin.campus.invoices.payments.store', $invoice->id), [
             'amount' => 80000,
-            'payment_method' => 'control_number',
-            'receipt_number' => 'GEPG-9911',
+            'payment_method' => 'bank_transfer',
+            'receipt_number' => 'BANK-9911',
         ]);
 
         $this->actingAs($this->admin)->post(route('admin.campus.certificates.update', $enrollment->id), [
@@ -785,7 +780,7 @@ class CampusUnifiedWorkflowTest extends TestCase
             ->assertStatus(422)
             ->assertJsonPath('requires_applicant_form', true);
 
-        // Public API Campus Apply creates student + invoice + control number + schedules
+        // Public API Campus Apply creates student + invoice + schedules
         $apiEmail = 'api-stud-' . Str::random(6) . '@example.tz';
         $applyRes = $this->postJson('/api/campus/courses/' . $f2fCourse->id . '/apply', [
             'full_name' => 'Neema Paul',
@@ -902,7 +897,6 @@ class CampusUnifiedWorkflowTest extends TestCase
 
         $invoice = Invoice::withoutGlobalScope('branch')->create([
             'invoice_number' => 'INV-EDGE-' . Str::random(5),
-            'control_number' => '99117' . random_int(1000000, 9999999),
             'user_id' => $this->student->id,
             'enrollment_id' => $enrollment->id,
             'course_id' => $course->id,
@@ -981,7 +975,6 @@ class CampusUnifiedWorkflowTest extends TestCase
 
         $invoice = Invoice::withoutGlobalScope('branch')->create([
             'invoice_number' => 'INV-LIVE-' . Str::random(5),
-            'control_number' => '99118' . random_int(1000000, 9999999),
             'user_id' => $this->student->id,
             'enrollment_id' => $enrollment->id,
             'course_id' => $f2fCourse->id,
@@ -1181,17 +1174,15 @@ class CampusUnifiedWorkflowTest extends TestCase
         $this->assertContains('Outstanding Fee Balance', $loginNotifTitles);
         $this->assertCount(2, $this->student->fresh()->notifications);
 
-        // 2. Internal workflows (control number, verified payment, enrollment activation) dispatch alerts
+        // 2. Internal workflows (verified payment, enrollment activation) dispatch alerts
         $srs = app(SrsWorkflowService::class);
-        $srs->ensureControlNumber($invoice);
         $srs->applyPaymentToInvoice($invoice->fresh(), [
             'amount' => 150000,
-            'payment_method' => 'control_number',
+            'payment_method' => 'bank_transfer',
             'verify_immediately' => true,
         ]);
 
         $afterFinanceTitles = $this->student->fresh()->notifications->pluck('data.title')->all();
-        $this->assertContains('Control Number Issued', $afterFinanceTitles);
         $this->assertContains('Payment Confirmed', $afterFinanceTitles);
         $this->assertContains('Enrollment Approved', $afterFinanceTitles);
 
@@ -1201,7 +1192,7 @@ class CampusUnifiedWorkflowTest extends TestCase
         $chatService->sendMessage($conversation->id, $this->instructor->id, 'Welcome to our cohort class!');
 
         $unreadAfterChat = $this->student->fresh()->unreadNotifications()->count();
-        $this->assertGreaterThanOrEqual(6, $unreadAfterChat);
+        $this->assertGreaterThanOrEqual(5, $unreadAfterChat);
 
         // 4. Student dashboard renders real-time KPIs, bell dropdown, notifications, inbox & live summary
         $this->actingAs($this->student)
@@ -1248,7 +1239,7 @@ class CampusUnifiedWorkflowTest extends TestCase
             ->assertSee('Notifications &amp; Internal Alerts', false);
     }
 
-    public function test_completed_direct_checkout_payment_without_invoice_syncs_real_invoice_and_control_number_on_payments_and_campus_invoices(): void
+    public function test_completed_direct_checkout_payment_without_invoice_syncs_real_invoice_on_payments_and_campus_invoices(): void
     {
         $course = Course::create([
             'title' => 'Direct Checkout Sync Course ' . Str::random(5),
@@ -1268,7 +1259,7 @@ class CampusUnifiedWorkflowTest extends TestCase
             'status' => Enrollment::STATUS_PENDING,
         ]);
 
-        // 1. Direct checkout payment created without invoice_id promotes on completion and auto-issues Invoice + Control #
+        // 1. Direct checkout payment created without invoice_id promotes on completion and auto-issues Official Invoice
         $payment = Payment::create([
             'user_id' => $this->student->id,
             'enrollment_id' => $enrollment->id,
@@ -1292,7 +1283,7 @@ class CampusUnifiedWorkflowTest extends TestCase
         $this->assertSame('paid', $invoice->payment_status);
         $this->assertEquals(122500.0, (float) $invoice->paid_amount);
         $this->assertEquals(0.0, (float) $invoice->balance);
-        $this->assertStringStartsWith('99104', (string) $invoice->control_number);
+        $this->assertStringStartsWith('INV-', (string) $invoice->invoice_number);
         $this->assertSame(Enrollment::STATUS_APPROVED, $enrollment->fresh()->status);
 
         // 2. Unlinked completed payment inserted bypassing observers self-heals on /student/campus/invoices
@@ -1323,7 +1314,7 @@ class CampusUnifiedWorkflowTest extends TestCase
             'transaction_id' => 'LEGACY-' . Str::random(6),
         ]));
 
-        // Visiting /student/campus/invoices reconciles the missing invoice & displays both invoice numbers + control numbers
+        // Visiting /student/campus/invoices reconciles the missing invoice & displays both invoice numbers
         $invoicesResponse = $this->actingAs($this->student)
             ->get(route('student.campus.invoices.index'));
         $invoicesResponse->assertOk();
@@ -1332,21 +1323,18 @@ class CampusUnifiedWorkflowTest extends TestCase
         $this->assertNotNull($legacyUnlinked->invoice_id);
         $healedInvoice = Invoice::withoutGlobalScope('branch')->findOrFail($legacyUnlinked->invoice_id);
         $this->assertSame('paid', $healedInvoice->payment_status);
-        $this->assertStringStartsWith('99104', (string) $healedInvoice->control_number);
+        $this->assertStringStartsWith('INV-', (string) $healedInvoice->invoice_number);
 
         $invoicesResponse
             ->assertSee($invoice->invoice_number)
-            ->assertSee($invoice->control_number)
-            ->assertSee($healedInvoice->invoice_number)
-            ->assertSee($healedInvoice->control_number);
+            ->assertSee($healedInvoice->invoice_number);
 
-        // Live endpoint + /student/payments page + /student/payments/live endpoint all reflect the real DB invoice & control #
+        // Live endpoint + /student/payments page + /student/payments/live endpoint all reflect the real DB invoice
         $this->actingAs($this->student)
             ->getJson(route('student.campus.invoices.live'))
             ->assertOk()
             ->assertJsonFragment([
                 'invoice_number' => $invoice->invoice_number,
-                'control_number' => $invoice->control_number,
                 'payment_status' => 'paid',
             ]);
 
@@ -1354,16 +1342,13 @@ class CampusUnifiedWorkflowTest extends TestCase
             ->get(route('student.payments'))
             ->assertOk()
             ->assertSee($invoice->invoice_number)
-            ->assertSee($invoice->control_number)
-            ->assertSee($healedInvoice->invoice_number)
-            ->assertSee($healedInvoice->control_number);
+            ->assertSee($healedInvoice->invoice_number);
 
         $this->actingAs($this->student)
             ->getJson(route('student.payments.live'))
             ->assertOk()
             ->assertJsonFragment([
                 'invoice_number' => $invoice->invoice_number,
-                'control_number' => $invoice->control_number,
                 'status' => Payment::STATUS_COMPLETED,
             ]);
     }

@@ -101,23 +101,22 @@
     <div class="col-lg-6 mb-4">
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h4><i class="fas fa-barcode mr-1 text-info"></i> Recent GePG Invoices &amp; Control Nos</h4>
+                <h4><i class="fas fa-file-invoice-dollar mr-1 text-info"></i> Recent Campus Invoices</h4>
                 <a href="{{ route('admin.campus.invoices.index') }}" class="btn btn-sm btn-outline-primary">All Invoices</a>
             </div>
             <div class="card-body table-responsive p-0">
                 <table class="table table-sm table-hover mb-0">
-                    <thead><tr><th>Invoice</th><th>Control No</th><th>Applicant</th><th>Balance</th><th>Status</th></tr></thead>
+                    <thead><tr><th>Invoice</th><th>Applicant</th><th>Balance</th><th>Status</th></tr></thead>
                     <tbody>
                         @forelse ($analytics['recent_invoices'] as $inv)
                             <tr>
                                 <td><a href="{{ route('admin.campus.invoices.show', $inv) }}"><code>{{ $inv->invoice_number }}</code></a></td>
-                                <td><code>{{ $inv->control_number ?? '-' }}</code></td>
                                 <td>{{ $inv->applicant?->full_name ?? '-' }}</td>
                                 <td>{{ currency_format($inv->balance) }}</td>
                                 <td><span class="badge badge-{{ $inv->payment_status === 'paid' ? 'success' : ($inv->payment_status === 'partial' ? 'warning' : 'danger') }}">{{ strtoupper($inv->payment_status) }}</span></td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="text-center text-muted py-3">No invoices in this center.</td></tr>
+                            <tr><td colspan="4" class="text-center text-muted py-3">No invoices in this center.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

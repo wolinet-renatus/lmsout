@@ -101,7 +101,7 @@ class CourseApplyController extends Controller
             return redirect()->route('courses.checkout', ['id' => $enrolledCourse->id, 'invoice_id' => $invoice->id]);
         }
 
-        ToastMagic::success('Application submitted! Invoice ' . $invoice->invoice_number . ' and Control Number ' . $invoice->control_number . ' are ready.');
+        ToastMagic::success('Application submitted! Invoice ' . $invoice->invoice_number . ' is ready.');
 
         return redirect()->route('courses.apply.confirmation', $invoice->id);
     }
@@ -146,10 +146,7 @@ class CourseApplyController extends Controller
     {
         $invoice = Invoice::withoutGlobalScope('branch')
             ->with(['course:id,title', 'branch:id,name', 'user:id,name'])
-            ->where(function ($q) use ($number) {
-                $q->where('invoice_number', $number)
-                    ->orWhere('control_number', $number);
-            })
+            ->where('invoice_number', $number)
             ->firstOrFail();
 
         return view('courses.verify-invoice', compact('invoice'));

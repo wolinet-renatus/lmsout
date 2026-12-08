@@ -31,6 +31,19 @@ class PlatformSetting extends Model
     ];
 
     /**
+     * Clear repository settings cache whenever platform settings mutate.
+     */
+    protected static function booted(): void
+    {
+        $flush = static function (): void {
+            app(\App\Services\SettingsRepository::class)->flushCache();
+        };
+
+        static::saved($flush);
+        static::deleted($flush);
+    }
+
+    /**
      * Get value.
      */
     public function getValue(string $default = null)

@@ -65,6 +65,7 @@ Route::middleware(['auth', 'role:student'])->prefix('student')->name('student.')
     Route::post('/courses/{courseId}/lessons/{lessonId}/moodle-sync', [\App\Http\Controllers\Api\EcosystemController::class, 'syncMoodleCompletion'])->name('courses.lesson.moodle_sync');
     Route::post('/courses/{courseId}/lesson/progress', [StudentCourseController::class, 'updateProgress'])->name('courses.lesson.progress');
     Route::post('/courses/{courseId}/quiz/{quizId}/load', [StudentCourseController::class, 'loadQuiz'])->name('courses.quiz.load');
+    Route::post('/courses/{courseId}/quiz/{quizId}/save-answer', [StudentCourseController::class, 'saveQuizAnswer'])->name('courses.quiz.save_answer');
     Route::post('/courses/{courseId}/quiz/{quizId}/submit', [StudentCourseController::class, 'submitQuiz'])->name('courses.quiz.submit');
     Route::get('/courses/{courseId}/quiz/attempt/{attemptId}/results', [StudentCourseController::class, 'viewQuizResults'])->name('courses.quiz.results');
     Route::post('/courses/{courseId}/assignment/{assignmentId}/load', [StudentCourseController::class, 'loadAssignment'])->name('courses.assignment.load');
@@ -139,8 +140,7 @@ Route::middleware(['auth', 'role:student'])->prefix('student')->name('student.')
         Route::get('/invoices', [\App\Http\Controllers\Student\CampusController::class, 'invoices'])->name('invoices.index');
         Route::get('/invoices/live-status', [\App\Http\Controllers\Student\CampusController::class, 'liveInvoices'])->name('invoices.live');
         Route::get('/payments/{payment}/receipt', [\App\Http\Controllers\Student\CampusController::class, 'receipt'])->name('invoices.receipt.show');
-        Route::post('/invoices/{invoice}/control-number', [\App\Http\Controllers\Student\CampusController::class, 'generateControlNumber'])->name('invoices.control-number');
-        Route::post('/invoices/{invoice}/receipt', [\App\Http\Controllers\Student\CampusController::class, 'uploadReceipt'])->name('invoices.receipt');
+            Route::post('/invoices/{invoice}/receipt', [\App\Http\Controllers\Student\CampusController::class, 'uploadReceipt'])->name('invoices.receipt');
         Route::delete('/enrollments/{enrollment}', [\App\Http\Controllers\Student\CampusController::class, 'unenroll'])->name('enrollments.destroy');
         Route::get('/timetable', [\App\Http\Controllers\Student\CampusController::class, 'timetable'])->name('timetable');
         Route::get('/timetable/live-status', [\App\Http\Controllers\Student\CampusController::class, 'liveTimetable'])->name('timetable.live');

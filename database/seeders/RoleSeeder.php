@@ -44,7 +44,7 @@ class RoleSeeder extends Seeder
                 'manage-payments'      => 'Manage payments & offline approvals',
                 'manage-withdrawals'   => 'Manage instructor payout requests',
                 'manage-coupons'       => 'Manage discount coupons',
-                'manage-invoices'      => 'Manage campus invoices & control numbers',
+                'manage-invoices'      => 'Manage campus invoices & billing',
                 'manage-installments'  => 'Manage payment schedules & overdue reminders',
             ],
             'Campus & Short Courses' => [
@@ -215,7 +215,7 @@ class RoleSeeder extends Seeder
             'view-analytics',
         ]);
 
-        // Accountant: finance, invoices, control numbers, installments & financial reports
+        // Accountant: finance, invoices, installments & financial reports
         $accountantRole->syncPermissions([
             'view-users',
             'manage-payments',

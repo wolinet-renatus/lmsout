@@ -876,45 +876,7 @@
         color: #94a3b8;
     }
 
-    /* 11. Instructor CTA Banner + Inbox Card + Footer Newsletter */
-    .lmsout-teach-cta {
-        background: linear-gradient(135deg, var(--theme) 0%, var(--theme-2, #228ddd) 100%);
-        border-radius: 18px;
-        padding: 36px 28px;
-        text-align: center;
-        color: #ffffff;
-        box-shadow: 0 14px 32px rgba(1, 59, 166, 0.22);
-        margin-bottom: 24px;
-    }
-    .lmsout-teach-cta__title {
-        font-size: 20px;
-        font-weight: 800;
-        color: #ffffff;
-        margin: 0 0 6px;
-    }
-    .lmsout-teach-cta__desc {
-        font-size: 13px;
-        color: rgba(255, 255, 255, 0.86);
-        max-width: 480px;
-        margin: 0 auto 16px;
-    }
-    .lmsout-teach-cta__btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: #ffffff;
-        color: var(--theme);
-        font-size: 12.5px;
-        font-weight: 700;
-        padding: 9px 20px;
-        border-radius: 8px;
-        text-decoration: none;
-    }
-    .lmsout-teach-cta__btn:hover {
-        background: var(--theme-yellow, #f4ed2d);
-        color: #0f172a;
-    }
-
+    /* 11. Inbox Card + Footer Newsletter */
     .lmsout-inbox-box {
         background: #ffffff;
         border: 1px solid #e2e8f0;
@@ -1472,19 +1434,9 @@
         </div>
     </section>
 
-    <!-- 11. Become Instructor CTA + Inbox Card -->
+    <!-- 11. Newsletter Inbox Card -->
     <section class="lmsout-sec pt-2">
         <div class="container">
-            <div class="lmsout-teach-cta">
-                <h2 class="lmsout-teach-cta__title">Ready to share what you know?</h2>
-                <p class="lmsout-teach-cta__desc">
-                    Become an instructor on {{ site_name() }}, reach learners worldwide, and earn revenue from every course enrollment.
-                </p>
-                <a href="{{ Route::has('instructor.become') ? route('instructor.become') : route('register') }}" class="lmsout-teach-cta__btn">
-                    Start teaching <i class="fa-solid fa-arrow-right"></i>
-                </a>
-            </div>
-
             <div class="lmsout-inbox-box">
                 <div class="lmsout-inbox-box__left">
                     <span class="lmsout-inbox-box__icon"><i class="fa-regular fa-envelope"></i></span>

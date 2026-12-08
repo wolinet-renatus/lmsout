@@ -13,7 +13,7 @@
     <div class="card mb-4">
         <div class="card-body">
             <form action="{{ route('admin.campus.search') }}" method="GET" class="input-group input-group-lg">
-                <input type="text" name="q" value="{{ $q }}" class="form-control" placeholder="Search applicant name/phone, invoice/control number, student registration, or course...">
+                <input type="text" name="q" value="{{ $q }}" class="form-control" placeholder="Search applicant name/phone, invoice number, student registration, or course...">
                 <div class="input-group-append">
                     <button class="btn btn-primary" type="submit"><i class="fas fa-search mr-1"></i> Search</button>
                 </div>
@@ -22,7 +22,7 @@
     </div>
 
     @if ($empty)
-        <div class="alert alert-info">Enter at least 2 characters to search across Applicants, Invoices &amp; Control Numbers, Students/Tutors, and Courses.</div>
+        <div class="alert alert-info">Enter at least 2 characters to search across Applicants, Invoices, Students/Tutors, and Courses.</div>
     @else
         <div class="row">
             <div class="col-md-6 mb-4">
@@ -48,16 +48,13 @@
 
             <div class="col-md-6 mb-4">
                 <div class="card h-100">
-                    <div class="card-header"><h4>Invoices &amp; Control Numbers ({{ $invoices->count() }})</h4></div>
+                    <div class="card-header"><h4>Invoices ({{ $invoices->count() }})</h4></div>
                     <div class="card-body p-0">
                         <ul class="list-group list-group-flush">
                             @forelse ($invoices as $inv)
                                 <li class="list-group-item d-flex justify-content-between align-items-center">
                                     <div>
                                         <a href="{{ route('admin.campus.invoices.show', $inv) }}"><code>{{ $inv->invoice_number }}</code></a>
-                                        @if ($inv->control_number)
-                                            <span class="badge badge-info ml-1">{{ $inv->control_number }}</span>
-                                        @endif
                                         <div class="small text-muted">{{ $inv->applicant?->full_name ?? $inv->user?->name ?? '-' }} &bull; {{ $inv->course?->title ?? '-' }}</div>
                                     </div>
                                     <span class="badge badge-{{ $inv->payment_status === 'paid' ? 'success' : ($inv->payment_status === 'partial' ? 'warning' : 'danger') }}">

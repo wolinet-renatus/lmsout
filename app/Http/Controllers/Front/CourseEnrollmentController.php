@@ -146,7 +146,7 @@ class CourseEnrollmentController extends Controller
                     return redirect()->route('student.campus.invoices.index');
                 }
                 if (! $course->allow_online_f2f_payment) {
-                    ToastMagic::warning('Online payment is disabled for this course. Please pay using Control Number ' . $campusInvoice->control_number);
+                    ToastMagic::warning('Online payment is disabled for this course. Please settle Invoice #' . $campusInvoice->invoice_number . ' via Bank Transfer or Campus Finance.');
                     return redirect()->route('courses.apply.confirmation', $campusInvoice->id);
                 }
 
@@ -193,8 +193,10 @@ class CourseEnrollmentController extends Controller
                         'enrolled_at' => now(),
                     ]);
 
+                    \App\Jobs\EnrolLearnerInEngineJob::dispatch($user->id, $course->id);
+
                     ToastMagic::success('Congratulations! You have successfully enrolled in this free course.');
-                    return redirect()->route('student.courses.show', $course->id);
+                    return redirect()->route('student.courses.access', $course->id);
                 }
             }
         }
@@ -280,7 +282,7 @@ class CourseEnrollmentController extends Controller
 
                 if (strtolower((string) $request->payment_method) !== Payment::PAYMENT_METHOD_OFFLINE && ! $course->allow_online_f2f_payment) {
                     if ($request->expectsJson() || $request->ajax() || $request->wantsJson()) {
-                        return response()->json(['success' => false, 'message' => 'Online payment is disabled for this course. Please use Control Number ' . $campusInvoice->control_number . '.'], 422);
+                        return response()->json(['success' => false, 'message' => 'Online payment is disabled for this course. Please settle Invoice #' . $campusInvoice->invoice_number . ' via Bank Transfer or Campus Finance.'], 422);
                     }
                     ToastMagic::warning('Online payment is disabled for this course.');
                     return redirect()->route('courses.apply.confirmation', $campusInvoice->id);
@@ -341,8 +343,10 @@ class CourseEnrollmentController extends Controller
                         'enrolled_at' => now(),
                     ]);
 
+                    \App\Jobs\EnrolLearnerInEngineJob::dispatch($user->id, $course->id);
+
                     ToastMagic::success('Congratulations! You have successfully enrolled in this free course.');
-                    return redirect()->route('student.courses.show', $course->id);
+                    return redirect()->route('student.courses.access', $course->id);
                 }
             }
             $courseIdToUse = $course->id;

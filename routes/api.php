@@ -52,16 +52,20 @@ Route::prefix('auth')->group(function () {
 Route::get('/home', [HomeController::class, 'index']);
 Route::get('/courses/recent', [HomeController::class, 'recentCourses']);
 Route::get('/courses', [CourseController::class, 'index']);
-// Categories
+// Categories & Languages
 Route::get('/categories', [CourseController::class, 'categories']);
+Route::get('/categories/{id}/subcategories', [CourseController::class, 'subcategories']);
+Route::get('/languages', [CourseController::class, 'languages']);
 Route::get('/courses/{id}', [CourseController::class, 'show']);
 Route::get('/bundles', [BundleController::class, 'index']);
 Route::get('/bundles/{id}', [BundleController::class, 'show']);
 Route::get('/video/stream', [FileController::class, 'stream']);
 Route::get('/video/stream/signed/{lesson}', [FileController::class, 'streamSigned'])->name('api.video.stream.signed')->middleware('signed');
 Route::get('/video/hls/{lesson}/{asset}', [FileController::class, 'streamHls'])->name('api.video.hls')->middleware('signed')->where('asset', '.*');
+Route::get('/lessons/attachments/{attachment}', [FileController::class, 'downloadAttachment'])->name('api.lesson.attachment.download')->middleware('signed');
 Route::get('/ecosystem/health', [EcosystemController::class, 'health']);
 Route::post('/ecosystem/moodle/completion-webhook', [EcosystemController::class, 'moodleCompletionWebhook'])->name('api.ecosystem.moodle_webhook');
+Route::post('/internal/engine/events', [EcosystemController::class, 'internalEngineWebhook'])->name('api.internal.engine.events');
 Route::get('/instructors', [InstructorController::class, 'index']);
 Route::get('/instructors/{id}', [InstructorController::class, 'show']);
 Route::get('/certificates/download/signed/{id}', [CertificateController::class, 'downloadSigned'])->name('api.certificates.download.signed')->middleware('signed');
@@ -195,12 +199,18 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     // Campus Invoices, Installments, Receipts & QR Attendance (Student)
     Route::prefix('campus')->group(function () {
         Route::get('/invoices', [ApiCampusController::class, 'invoices']);
-        Route::post('/invoices/{invoice}/control-number', [ApiCampusController::class, 'generateControlNumber']);
-        Route::post('/invoices/{invoice}/receipt', [ApiCampusController::class, 'uploadReceipt']);
+            Route::post('/invoices/{invoice}/receipt', [ApiCampusController::class, 'uploadReceipt']);
         Route::delete('/enrollments/{enrollment}', [ApiCampusController::class, 'unenroll']);
         Route::get('/attendance', [ApiCampusController::class, 'attendance']);
         Route::post('/checkin', [ApiCampusController::class, 'checkIn']);
     });
+
+    // Unified Sovereign Ecosystem & Moodle Plugin Discovery APIs
+    Route::get('/ecosystem/moodle-courses', [EcosystemController::class, 'moodleCourses']);
+    Route::get('/ecosystem/moodle/inventory', [EcosystemController::class, 'moodleInventory']);
+    Route::get('/ecosystem/moodle/contentbank', [EcosystemController::class, 'moodleContentBank']);
+    Route::get('/ecosystem/moodle/courses/{moodleCourseId}/telemetry', [EcosystemController::class, 'moodleCourseTelemetry']);
+    Route::post('/ecosystem/moodle/call', [EcosystemController::class, 'callMoodleFunction']);
 });
 
 // Instructor App Routes
@@ -236,6 +246,10 @@ Route::prefix('instructor')->group(function () {
         Route::get('/courses/{id}', [\App\Http\Controllers\Api\Instructor\CourseController::class, 'show']);
         Route::get('/ecosystem/moodle-courses', [EcosystemController::class, 'moodleCourses']);
         Route::get('/ecosystem/moodle-courses/{courseId}/contents', [EcosystemController::class, 'moodleCourseContents']);
+        Route::get('/ecosystem/moodle/inventory', [EcosystemController::class, 'moodleInventory']);
+        Route::get('/ecosystem/moodle/contentbank', [EcosystemController::class, 'moodleContentBank']);
+        Route::get('/ecosystem/moodle/courses/{moodleCourseId}/telemetry', [EcosystemController::class, 'moodleCourseTelemetry']);
+        Route::post('/ecosystem/moodle/call', [EcosystemController::class, 'callMoodleFunction']);
         Route::get('/ecosystem/lessons/{lesson}/hls-status', [EcosystemController::class, 'hlsStatus']);
         Route::post('/ecosystem/lessons/{lesson}/retranscode', [EcosystemController::class, 'retranscodeLesson']);
         

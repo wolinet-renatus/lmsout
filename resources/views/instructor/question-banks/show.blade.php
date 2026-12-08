@@ -10,8 +10,8 @@
             <h1 class="h4 mb-0 mt-1">{{ $bank->title }} @if($bank->subject)<span class="badge bg-primary-subtle text-primary fs-6">{{ $bank->subject }}</span>@endif</h1>
         </div>
         <div class="d-flex gap-2">
-            <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#moodleImportModal"><i class="fa-solid fa-graduation-cap me-1"></i>Import Moodle XML / GIFT</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#csvImportModal"><i class="fa-solid fa-file-csv me-1"></i>Import CSV</button>
+            <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#moodleImportModal"><i class="fa-solid fa-file-code me-1"></i>Import XML / GIFT</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#csvImportModal"><i class="fa-solid fa-file-excel me-1"></i>Import Excel / CSV</button>
             <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addQuestionModal"><i class="fa-solid fa-plus me-1"></i>Add Question</button>
         </div>
     </div>
@@ -159,16 +159,16 @@
         <form method="POST" action="{{ route('instructor.question-banks.import-csv', $bank) }}" enctype="multipart/form-data" class="modal-content">
             @csrf
             <div class="modal-header py-2">
-                <h5 class="modal-title h6">Import Questions from CSV</h5>
+                <h5 class="modal-title h6">Import Questions from Excel / CSV</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <p class="small text-muted">CSV columns: <code>question_text, option_a, option_b, option_c, option_d, correct_option (A/B/C/D or text), difficulty (easy/medium/hard), subject, explanation</code></p>
-                <input type="file" name="csv_file" class="form-control form-control-sm" accept=".csv,.txt" required>
+                <p class="small text-muted">Upload <code>.xlsx</code>, <code>.xls</code>, or <code>.csv</code> columns: <code>question_text, option_a, option_b, option_c, option_d, correct_option (A/B/C/D or text), difficulty (easy/medium/hard), subject, explanation</code></p>
+                <input type="file" name="csv_file" class="form-control form-control-sm" accept=".xlsx,.xls,.csv,.txt" required>
             </div>
             <div class="modal-footer py-2">
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="submit" class="btn btn-sm btn-primary"><i class="fa-solid fa-upload me-1"></i>Import CSV</button>
+                <button type="submit" class="btn btn-sm btn-primary"><i class="fa-solid fa-upload me-1"></i>Import Spreadsheet / CSV</button>
             </div>
         </form>
     </div>
@@ -179,17 +179,17 @@
         <form method="POST" action="{{ route('instructor.question-banks.import-moodle', $bank) }}" enctype="multipart/form-data" class="modal-content">
             @csrf
             <div class="modal-header py-2">
-                <h5 class="modal-title h6">Import from Moodle XML or GIFT</h5>
+                <h5 class="modal-title h6">Import Assessment XML or GIFT Bank</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <p class="small text-muted mb-2">Upload a Moodle Question Bank export (<code>.xml</code>, <code>.gift</code>, or <code>.txt</code>) or paste GIFT/XML directly below.</p>
+                <p class="small text-muted mb-2">Upload a standard Question Bank export (<code>.xml</code>, <code>.gift</code>, or <code>.txt</code>) or paste GIFT/XML directly below.</p>
                 <div class="mb-2">
                     <label class="form-label small fw-semibold">Format</label>
                     <select name="format" class="form-select form-select-sm">
                         <option value="auto" selected>Auto-detect (XML or GIFT)</option>
-                        <option value="xml">Moodle XML (&lt;quiz&gt;)</option>
-                        <option value="gift">Moodle GIFT</option>
+                        <option value="xml">Question Bank XML (&lt;quiz&gt;)</option>
+                        <option value="gift">GIFT Question Format</option>
                     </select>
                 </div>
                 <div class="mb-2">
@@ -197,13 +197,13 @@
                     <input type="file" name="moodle_file" class="form-control form-control-sm" accept=".xml,.txt,.gift">
                 </div>
                 <div>
-                    <label class="form-label small fw-semibold">Or Paste Moodle XML / GIFT Content</label>
+                    <label class="form-label small fw-semibold">Or Paste XML / GIFT Content</label>
                     <textarea name="moodle_content" class="form-control form-control-sm" rows="4" placeholder="::Q1:: Capital of Tanzania? {=Dodoma ~Dar es Salaam}"></textarea>
                 </div>
             </div>
             <div class="modal-footer py-2">
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="submit" class="btn btn-sm btn-primary"><i class="fa-solid fa-upload me-1"></i>Import Moodle Questions</button>
+                <button type="submit" class="btn btn-sm btn-primary"><i class="fa-solid fa-upload me-1"></i>Import Questions</button>
             </div>
         </form>
     </div>

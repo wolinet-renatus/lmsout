@@ -20,6 +20,8 @@ class Quiz extends Model
         'course_topic_id',
         'question_bank_id',
         'random_questions_count',
+        'shuffle_questions',
+        'max_attempts',
         'title',
         'subject',
         'description',
@@ -28,18 +30,28 @@ class Quiz extends Model
         'is_live_exam',
         'result_publish_at',
         'proctoring_enabled',
+        'completion_rule',
+        'xp_points',
         'order',
+        'moodle_quiz_id',
+        'moodle_cmid',
+        'engine_sync_status',
     ];
 
     protected $casts = [
         'question_bank_id' => 'integer',
         'random_questions_count' => 'integer',
+        'shuffle_questions' => 'boolean',
+        'max_attempts' => 'integer',
         'passing_score' => 'integer',
         'time_limit' => 'integer',
         'is_live_exam' => 'boolean',
         'result_publish_at' => 'datetime',
         'proctoring_enabled' => 'boolean',
+        'xp_points' => 'integer',
         'order' => 'integer',
+        'moodle_quiz_id' => 'integer',
+        'moodle_cmid' => 'integer',
     ];
 
     /**
