@@ -110,7 +110,9 @@ class StoreCourseRequest extends FormRequest
             'f2f_commission_enabled' => ['nullable', 'in:0,1,true,false,on,off'],
             
             'featured_image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,gif,webp', 'max:5120'], // 5MB
-            'intro_video' => ['nullable', 'file', 'mimes:mp4,avi,mov,webm', 'max:512000'], // 500MB
+            'intro_video' => ['nullable', 'file', 'mimes:mp4,avi,mov,webm,mkv', 'max:512000'], // 500MB
+            'intro_video_path' => ['nullable', 'string', 'max:500'],
+            'intro_video_disk' => ['nullable', 'string', Rule::in(['public', 'local', 'rustfs_media'])],
             'remove_featured_image' => ['nullable', 'in:0,1,true,false,on,off'],
             'remove_intro_video' => ['nullable', 'in:0,1,true,false,on,off'],
             

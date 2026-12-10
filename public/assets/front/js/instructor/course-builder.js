@@ -342,21 +342,101 @@ $(document).ready(function () {
         $('#featuredImage').click();
     });
 
-    $('#introVideo').on('change', function (e) {
+    $('#introVideo').on('change', async function (e) {
         const file = e.target.files[0];
-        if (file) {
-            const objectUrl = URL.createObjectURL(file);
-            $('#introVideoPreview').html(`
-                <div style="width:100%;border-radius:10px;overflow:hidden;background:#0f172a;border:2px solid #013BA6;">
-                    <div style="padding:5px 10px;background:#013BA6;color:#F4ED2D;font-size:11px;font-weight:700;display:flex;justify-content:space-between;align-items:center;">
-                        <span class="text-truncate" style="max-width:70%;">${file.name}</span>
-                        <span style="color:#fff;font-weight:600;cursor:pointer;text-decoration:underline;">Replace Video</span>
-                    </div>
-                    <video src="${objectUrl}" controls preload="metadata" style="width:100%;max-height:200px;display:block;background:#000;" onclick="event.stopPropagation();"></video>
+        if (!file) return;
+
+        const maxSize = 512 * 1024 * 1024;
+        if (file.size > maxSize) {
+            alert('Intro video exceeds the 512MB maximum file size.');
+            e.target.value = '';
+            return;
+        }
+
+        const objectUrl = URL.createObjectURL(file);
+        $('#introVideoPreview').html(`
+            <div style="width:100%;border-radius:10px;overflow:hidden;background:#0f172a;border:2px solid #013BA6;">
+                <div style="padding:5px 10px;background:#013BA6;color:#F4ED2D;font-size:11px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <span class="text-truncate" style="max-width:65%;" id="introVideoStatusLabel"><i class="fa-solid fa-spinner fa-spin me-1"></i> Uploading ${file.name} (0%)</span>
+                    <span style="color:#fff;font-weight:600;cursor:pointer;text-decoration:underline;">Replace Video</span>
                 </div>
-            `);
-            $('#removeIntroVideoFlag').val('0');
-            $('#removeIntroVideoContainer').removeClass('d-none');
+                <div id="introVideoProgressWrap" style="height:4px;background:#1e293b;width:100%;">
+                    <div id="introVideoProgressBar" style="height:100%;width:0%;background:#22c55e;transition:width 0.15s ease;"></div>
+                </div>
+                <video src="${objectUrl}" controls playsinline preload="metadata" style="width:100%;max-height:200px;display:block;background:#000;" onclick="event.stopPropagation();"></video>
+            </div>
+        `);
+        $('#removeIntroVideoFlag').val('0');
+        $('#removeIntroVideoContainer').removeClass('d-none');
+
+        const uploadUrl = (window.courseBuilderRoutes && window.courseBuilderRoutes.uploadLessonVideo) || '';
+        const csrfToken = (window.courseBuilderRoutes && window.courseBuilderRoutes.csrf) || $('input[name="_token"]').val() || '';
+        if (!uploadUrl) return;
+
+        const chunkSize = 2 * 1024 * 1024;
+        const totalChunks = Math.max(1, Math.ceil(file.size / chunkSize));
+        const uploadId = 'iv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+        const courseIdVal = (typeof courseData !== 'undefined' && courseData && courseData.id) ? courseData.id : '';
+
+        try {
+            let finalResult = null;
+            for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
+                const start = chunkIndex * chunkSize;
+                const end = Math.min(file.size, start + chunkSize);
+                const blob = file.slice(start, end);
+
+                const fd = new FormData();
+                fd.append('target', 'intro');
+                if (courseIdVal) fd.append('course_id', courseIdVal);
+                if (totalChunks === 1) {
+                    fd.append('video', file, file.name);
+                } else {
+                    fd.append('chunk', blob, file.name);
+                    fd.append('upload_id', uploadId);
+                    fd.append('chunk_index', String(chunkIndex));
+                    fd.append('total_chunks', String(totalChunks));
+                }
+                fd.append('file_name', file.name);
+
+                const resp = await fetch(uploadUrl, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: fd
+                });
+
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok || !data.success) {
+                    throw new Error(data.message || `Upload failed (HTTP ${resp.status})`);
+                }
+
+                const pct = Math.min(99, Math.round(((chunkIndex + 1) / totalChunks) * 100));
+                $('#introVideoStatusLabel').html(`<i class="fa-solid fa-spinner fa-spin me-1"></i> Uploading ${file.name} (${pct}%)`);
+                $('#introVideoProgressBar').css('width', pct + '%');
+
+                if (data.completed) {
+                    finalResult = data;
+                }
+            }
+
+            if (finalResult && finalResult.path) {
+                $('#introVideoPath').val(finalResult.path);
+                $('#introVideoDisk').val(finalResult.disk || 'rustfs_media');
+                $('#removeIntroVideoFlag').val('0');
+                // Clear raw file input so final Publish/Save FormData stays fast & tiny
+                e.target.value = '';
+                $('#introVideoProgressBar').css('width', '100%');
+                $('#introVideoStatusLabel').html(`<i class="fa-solid fa-circle-check text-success me-1"></i> ${file.name} — Saved (${finalResult.disk || 'rustfs_media'})`);
+                if (finalResult.url) {
+                    $('#introVideoPreview video').attr('src', finalResult.url);
+                }
+            }
+        } catch (err) {
+            $('#introVideoStatusLabel').html(`<i class="fa-solid fa-triangle-exclamation text-warning me-1"></i> ${err.message || 'Upload failed'} — will retry on Save`);
+            $('#introVideoProgressBar').css({ width: '100%', background: '#ef4444' });
         }
     });
     $('#introVideoPreview').on('click', function () {

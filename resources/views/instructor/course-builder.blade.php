@@ -756,6 +756,8 @@
                                             </div>
                                         </div>
                                         <input type="hidden" name="remove_intro_video" id="removeIntroVideoFlag" value="0">
+                                        <input type="hidden" name="intro_video_path" id="introVideoPath" value="{{ $courseDataArray['intro_video_path'] ?? '' }}">
+                                        <input type="hidden" name="intro_video_disk" id="introVideoDisk" value="{{ $courseDataArray['intro_video_disk'] ?? '' }}">
                                         <div class="video-upload-area">
                                             <input type="file" name="intro_video" id="introVideo" accept="video/*"
                                                 style="display: none;">
@@ -1727,6 +1729,10 @@
             function clearIntroVideoPreview() {
                 const input = document.getElementById('introVideo');
                 if (input) input.value = '';
+                const pathInput = document.getElementById('introVideoPath');
+                if (pathInput) pathInput.value = '';
+                const diskInput = document.getElementById('introVideoDisk');
+                if (diskInput) diskInput.value = '';
                 const flag = document.getElementById('removeIntroVideoFlag');
                 if (flag) flag.value = '1';
                 const prev = document.getElementById('introVideoPreview');

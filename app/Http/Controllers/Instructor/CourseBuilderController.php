@@ -125,6 +125,11 @@ class CourseBuilderController extends Controller
                 $uploadedIntro = $this->fileUploadService->uploadSovereignIntroVideo($request->file('intro_video'));
                 $introVideoPath = $uploadedIntro['path'];
                 $introVideoDisk = $uploadedIntro['disk'];
+            } elseif ($request->filled('intro_video_path')) {
+                $rawIntro = trim((string) $request->input('intro_video_path'));
+                $rawIntro = preg_replace('#^https?://[^/]+/#i', '', $rawIntro) ?? $rawIntro;
+                $introVideoPath = ltrim((string) preg_replace('#^storage/#i', '', ltrim($rawIntro, '/')), '/');
+                $introVideoDisk = (string) ($request->input('intro_video_disk') ?: (app(RustFsMediaService::class)->isConfiguredAndEnabled() ? 'rustfs_media' : 'public'));
             }
 
             $isAdmin = $user->role === 'admin';
@@ -724,6 +729,11 @@ class CourseBuilderController extends Controller
                 }
                 $introVideoPath = null;
                 $introVideoDisk = null;
+            } elseif ($request->filled('intro_video_path')) {
+                $rawIntro = trim((string) $request->input('intro_video_path'));
+                $rawIntro = preg_replace('#^https?://[^/]+/#i', '', $rawIntro) ?? $rawIntro;
+                $introVideoPath = ltrim((string) preg_replace('#^storage/#i', '', ltrim($rawIntro, '/')), '/');
+                $introVideoDisk = (string) ($request->input('intro_video_disk') ?: $introVideoDisk);
             } elseif ($introVideoPath && preg_match('/(youtube\.com|youtu\.be|vimeo\.com)/i', $introVideoPath)) {
                 $introVideoPath = null;
                 $introVideoDisk = null;
@@ -1756,6 +1766,8 @@ class CourseBuilderController extends Controller
             'total_chunks' => 'nullable|integer|min:1|max:200',
             'file_name' => 'nullable|string|max:255',
             'lesson_id' => 'nullable|integer',
+            'course_id' => 'nullable|integer',
+            'target' => 'nullable|string|in:lesson,intro',
         ]);
 
         $uploadedFile = null;
@@ -1830,6 +1842,40 @@ class CourseBuilderController extends Controller
         }
 
         try {
+            $uploadTarget = (string) $request->input('target', 'lesson');
+
+            if ($uploadTarget === 'intro') {
+                $stored = $this->fileUploadService->uploadSovereignIntroVideo($uploadedFile);
+                $courseId = (int) $request->input('course_id', 0);
+                if ($courseId > 0) {
+                    $course = Course::find($courseId);
+                    $user = Auth::user();
+                    $canManage = $course && $user && (
+                        in_array($user->role, ['admin', 'super-admin'], true)
+                        || $course->canUserManageCurriculum($user)
+                    );
+                    if ($canManage) {
+                        if ($course->intro_video && ! str_starts_with($course->intro_video, 'http') && $course->intro_video !== $stored['path']) {
+                            $rustFs->deleteLessonMedia($course->intro_video_disk ?: 'public', $course->intro_video);
+                        }
+                        $course->update([
+                            'intro_video' => $stored['path'],
+                            'intro_video_disk' => $stored['disk'],
+                        ]);
+                    }
+                }
+
+                return response()->json([
+                    'success' => true,
+                    'completed' => true,
+                    'target' => 'intro',
+                    'path' => $stored['path'],
+                    'disk' => $stored['disk'],
+                    'file_name' => $originalName,
+                    'url' => url('/api/video/stream?disk=' . urlencode($stored['disk']) . '&path=' . urlencode(ltrim($stored['path'], '/'))),
+                ]);
+            }
+
             $stored = $this->fileUploadService->uploadSovereignLessonVideo($uploadedFile);
             $hlsStatus = 'pending';
 
