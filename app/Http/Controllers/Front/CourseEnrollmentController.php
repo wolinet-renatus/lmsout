@@ -1730,35 +1730,28 @@ class CourseEnrollmentController extends Controller
     }
 
     /**
-     * Download official Lipa Namba 61237100 TANQR payment sheet (61237100_QR-2.pdf).
+     * Download official IEMT OPEN UNIVERSITY bank transfer payment guide PDF.
      */
     public function downloadTanqrPdf()
     {
-        $staticPdf = public_path('assets/media/61237100_QR-2.pdf');
-        if (is_file($staticPdf)) {
-            return response()->download($staticPdf, '61237100_QR-2.pdf');
-        }
-
         $html = '<!DOCTYPE html><html><head><meta charset="utf-8"><style>'
             . 'body{font-family:DejaVu Sans,sans-serif;padding:32px;color:#0f172a;}'
-            . '.card{border:2px solid #013ba6;border-radius:12px;padding:28px;max-width:520px;margin:0 auto;text-align:center;}'
+            . '.card{border:2px solid #013ba6;border-radius:12px;padding:28px;max-width:540px;margin:0 auto;text-align:center;}'
             . '.badge{display:inline-block;background:#013ba6;color:#fff;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:bold;margin-bottom:14px;}'
-            . '.num{font-size:34px;font-weight:bold;letter-spacing:3px;color:#013ba6;margin:12px 0;}'
-            . '.acct{font-size:15px;font-weight:bold;color:#1e293b;margin-bottom:14px;}'
-            . '.meta{font-size:12px;color:#475569;line-height:1.6;}'
+            . '.acct{font-size:22px;font-weight:bold;color:#013ba6;margin:12px 0;}'
+            . '.meta{font-size:12px;color:#475569;line-height:1.7;text-align:left;}'
             . '</style></head><body><div class="card">'
-            . '<div class="badge">SELCOM PAY · TANQR LIPA NAMBA</div>'
-            . '<div class="num">61237100</div>'
-            . '<div class="acct">KOMANYA LUCAS NGONZELA / TIPS</div>'
-            . '<p class="meta">1. Open M-Pesa, Mixx by Yas (Tigo Pesa), Airtel Money, HaloPesa, or your bank app.<br>'
-            . '2. Choose <strong>Lipa Kwa Simu / TANQR</strong> and enter Till/Lipa Namba <strong>61237100</strong>.<br>'
-            . '3. Confirm recipient <strong>KOMANYA LUCAS NGONZELA</strong>.<br>'
-            . '4. Upload your receipt &amp; transaction reference on checkout for verification.</p>'
+            . '<div class="badge">OFFICIAL BANK TRANSFER PAYMENT</div>'
+            . '<div class="acct">IEMT OPEN UNIVERSITY</div>'
+            . '<p class="meta">1. Pay via your bank branch, mobile banking, or campus finance desk to <strong>IEMT OPEN UNIVERSITY</strong>.<br>'
+            . '2. Keep your bank deposit slip or electronic transfer reference number.<br>'
+            . '3. Return to the LMSOUT checkout page, enter your Transaction / Bank Reference, and upload your receipt.<br>'
+            . '4. Our finance team will verify and activate your course or module access.</p>'
             . '</div></body></html>';
 
         $pdf = app('dompdf.wrapper');
         $pdf->loadHTML($html)->setPaper('a5', 'portrait');
 
-        return $pdf->download('61237100_QR-2.pdf');
+        return $pdf->download('IEMT_OPEN_UNIVERSITY_Bank_Payment.pdf');
     }
 }

@@ -124,12 +124,12 @@ class ModularTopicAndDripTest extends TestCase
             'status' => Enrollment::STATUS_APPROVED,
         ]);
 
-        // Paid topic checkout renders TANQR 61237100 and hides disabled Stripe gateway
+        // Paid topic checkout renders IEMT OPEN UNIVERSITY bank transfer and hides disabled Stripe gateway
         $this->actingAs($student)
             ->get(route('courses.checkout', ['id' => $course->id, 'topic_id' => $paidTopic->id]))
             ->assertOk()
-            ->assertSee('61237100')
-            ->assertSee('KOMANYA LUCAS NGONZELA')
+            ->assertSee('IEMT OPEN UNIVERSITY')
+            ->assertSee('BANK TRANSFER')
             ->assertDontSee('value="stripe"', false);
 
         // Disabled gateway is rejected server-side

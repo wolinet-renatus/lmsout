@@ -59,10 +59,10 @@ class PaymentGatewaySettingSeeder extends Seeder
             ],
             [
                 'identifier' => 'offline',
-                'name' => 'Offline Payments (Lipa Namba / TANQR)',
+                'name' => 'Offline Payments (Bank Transfer)',
                 'type' => 'offline',
                 'credentials' => null,
-                'offline_instructions' => "Lipa Namba: 61237100\nAccount Name: KOMANYA LUCAS NGONZELA / TIPS · Selcom Pay TANQR\n\nScan the TANQR code or dial your mobile money menu to pay to Lipa Namba 61237100, then enter your Transaction Reference and upload your payment receipt below. Our finance team will verify and activate your access.",
+                'offline_instructions' => "Account Name: IEMT OPEN UNIVERSITY\nPayment Channel: Approved University Bank Transfer (CRDB / NMB / NBC) or Campus Finance Desk\n\nComplete your bank transfer to IEMT OPEN UNIVERSITY, then enter your Transaction / Bank Reference and upload your deposit slip or receipt below. Our finance team will verify and activate your access.",
             ],
         ];
 
