@@ -77,30 +77,136 @@
                         <!-- Step 1: Basics -->
                         <div class="builder-step active" data-step="1">
                             <!-- Unified Stage 1 AI Course Builder Card -->
-                            <div class="card border-primary mb-4 shadow-sm" id="unifiedAiCourseBuilderCard" style="border-radius: 12px; border-width: 1px; background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);">
-                                <div class="card-header bg-transparent border-bottom d-flex flex-wrap justify-content-between align-items-center py-2 px-3">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="badge badge-primary bg-primary text-white px-2 py-1"><i class="fa-solid fa-wand-magic-sparkles me-1"></i>Wolinet AI</span>
-                                        <h5 class="mb-0 h6 font-weight-bold text-dark">AI Course Builder (One-Prompt Full Course Draft)</h5>
+                            <style>
+                                #unifiedAiCourseBuilderCard {
+                                    border-radius: 12px;
+                                    border: 1px solid #d5e3f8;
+                                    background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+                                    box-shadow: 0 2px 10px rgba(1, 59, 166, 0.05);
+                                }
+                                #unifiedAiCourseBuilderCard .ai-card-header {
+                                    display: flex;
+                                    align-items: center;
+                                    justify-content: space-between;
+                                    gap: 12px;
+                                    padding: 12px 16px;
+                                    border-bottom: 1px solid #e6eef9;
+                                    background: transparent;
+                                }
+                                #unifiedAiCourseBuilderCard .ai-brand-pill {
+                                    display: inline-flex;
+                                    align-items: center;
+                                    gap: 6px;
+                                    padding: 4px 10px;
+                                    border-radius: 999px;
+                                    background: #013ba6;
+                                    color: #ffffff;
+                                    font-size: 11px;
+                                    font-weight: 700;
+                                    letter-spacing: 0.02em;
+                                    white-space: nowrap;
+                                }
+                                #unifiedAiCourseBuilderCard .ai-field-label {
+                                    display: block;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: #1e293b;
+                                    margin-bottom: 4px;
+                                }
+                                #unifiedAiCourseBuilderCard .form-control,
+                                #unifiedAiCourseBuilderCard .form-select {
+                                    height: 36px;
+                                    font-size: 13px;
+                                    border-color: #cbd5e1;
+                                    border-radius: 8px;
+                                    background-color: #ffffff;
+                                }
+                                #unifiedAiCourseBuilderCard textarea.form-control {
+                                    height: auto;
+                                    min-height: 78px;
+                                    line-height: 1.45;
+                                    padding: 8px 12px;
+                                }
+                                #unifiedAiCourseBuilderCard input[type="file"].form-control {
+                                    padding: 5px 10px;
+                                    line-height: 1.5;
+                                }
+                                #unifiedAiCourseBuilderCard .ai-pills-wrap {
+                                    display: flex;
+                                    flex-wrap: wrap;
+                                    gap: 8px;
+                                    margin-top: 8px;
+                                }
+                                #unifiedAiCourseBuilderCard .ai-prompt-pill {
+                                    display: inline-flex;
+                                    align-items: center;
+                                    gap: 6px;
+                                    padding: 5px 12px;
+                                    border-radius: 999px;
+                                    border: 1px solid #bfdbfe;
+                                    background: #ffffff;
+                                    color: #013ba6;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    line-height: 1.25;
+                                    cursor: pointer;
+                                    transition: all 0.15s ease;
+                                }
+                                #unifiedAiCourseBuilderCard .ai-prompt-pill:hover {
+                                    background: #eff6ff;
+                                    border-color: #013ba6;
+                                }
+                                #unifiedAiCourseBuilderCard .ai-action-bar {
+                                    display: flex;
+                                    flex-wrap: wrap;
+                                    align-items: center;
+                                    justify-content: space-between;
+                                    gap: 10px;
+                                    padding-top: 12px;
+                                    margin-top: 10px;
+                                    border-top: 1px solid #e6eef9;
+                                }
+                                #unifiedAiCourseBuilderCard .ai-action-group {
+                                    display: flex;
+                                    flex-wrap: wrap;
+                                    align-items: center;
+                                    gap: 8px;
+                                }
+                                #unifiedAiCourseBuilderCard .ai-action-bar .btn {
+                                    display: inline-flex;
+                                    align-items: center;
+                                    gap: 6px;
+                                    font-size: 12.5px;
+                                    font-weight: 600;
+                                    padding: 6px 12px;
+                                    border-radius: 8px;
+                                    white-space: nowrap;
+                                }
+                            </style>
+                            <div class="card mb-4" id="unifiedAiCourseBuilderCard">
+                                <div class="ai-card-header">
+                                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                                        <span class="ai-brand-pill"><i class="fa-solid fa-wand-magic-sparkles"></i> Wolinet AI</span>
+                                        <h5 class="mb-0" style="font-size:15px;font-weight:700;color:#0f172a;">AI Course Builder (One-Prompt Full Course Draft)</h5>
                                     </div>
-                                    <button type="button" class="btn btn-sm btn-link text-muted text-decoration-none p-0" onclick="document.getElementById('unifiedAiBuilderBody').classList.toggle('d-none')">
-                                        <i class="fa-solid fa-chevron-up me-1"></i>Toggle Panel
+                                    <button type="button" class="btn btn-sm btn-light border" style="font-size:12px;padding:4px 10px;border-radius:8px;white-space:nowrap;" onclick="document.getElementById('unifiedAiBuilderBody').classList.toggle('d-none')">
+                                        <i class="fa-solid fa-chevron-up"></i> Toggle
                                     </button>
                                 </div>
-                                <div class="card-body p-3" id="unifiedAiBuilderBody">
-                                    <div class="mb-2">
-                                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
-                                            <label class="small font-weight-bold mb-0 text-dark" for="aiCoursePrompt">Course Prompt</label>
-                                            <span class="small text-muted" id="aiPromptSuggestStatus">Type a course title below to auto-suggest tailored prompts</span>
+                                <div class="card-body" style="padding: 16px;" id="unifiedAiBuilderBody">
+                                    <div style="margin-bottom: 12px;">
+                                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:4px;">
+                                            <label class="ai-field-label mb-0" for="aiCoursePrompt">Course Prompt</label>
+                                            <span style="font-size:11.5px;color:#64748b;" id="aiPromptSuggestStatus">Enter a course title below for tailored prompt pills</span>
                                         </div>
-                                        <textarea id="aiCoursePrompt" class="form-control form-control-sm" rows="2" placeholder="e.g. Build a complete 4-week Applied Cloud Engineering course for undergraduates with practical labs, interactive flashcards, quizzes, and capstone assignment..."></textarea>
-                                        <div id="aiPromptPills" class="d-flex flex-wrap gap-2 mt-2"></div>
+                                        <textarea id="aiCoursePrompt" class="form-control" rows="3" oninput="lastAiCourseDraft = null;" placeholder="Describe the course topic, audience, modules, labs, quizzes, and capstone..."></textarea>
+                                        <div id="aiPromptPills" class="ai-pills-wrap"></div>
                                     </div>
 
-                                    <div class="row g-2 mb-2 mt-1">
+                                    <div class="row" style="row-gap: 10px; margin-bottom: 10px;">
                                         <div class="col-md-4 col-12">
-                                            <label class="small font-weight-bold mb-1" for="aiCourseCategoryId">Category</label>
-                                            <select id="aiCourseCategoryId" class="form-select form-control form-control-sm">
+                                            <label class="ai-field-label" for="aiCourseCategoryId">Category</label>
+                                            <select id="aiCourseCategoryId" class="form-control">
                                                 <option value="">Auto-select Category</option>
                                                 @foreach ($categoryOptions as $option)
                                                     <option value="{{ $option->id }}" {{ (string) $selectedCategoryId === (string) $option->id ? 'selected' : '' }}>
@@ -110,8 +216,8 @@
                                             </select>
                                         </div>
                                         <div class="col-md-4 col-12">
-                                            <label class="small font-weight-bold mb-1" for="aiCourseSubcategoryId">Subcategory</label>
-                                            <select id="aiCourseSubcategoryId" class="form-select form-control form-control-sm">
+                                            <label class="ai-field-label" for="aiCourseSubcategoryId">Subcategory</label>
+                                            <select id="aiCourseSubcategoryId" class="form-control">
                                                 <option value="">Optional Subcategory</option>
                                                 @foreach ($subcategoryOptions ?? [] as $subOpt)
                                                     <option value="{{ $subOpt->id }}" data-parent-id="{{ $subOpt->parent_id }}" {{ (string) ($selectedSubcategoryId ?? '') === (string) $subOpt->id ? 'selected' : '' }}>
@@ -121,8 +227,8 @@
                                             </select>
                                         </div>
                                         <div class="col-md-4 col-12">
-                                            <label class="small font-weight-bold mb-1" for="aiCourseLanguageId">Language</label>
-                                            <select id="aiCourseLanguageId" class="form-select form-control form-control-sm">
+                                            <label class="ai-field-label" for="aiCourseLanguageId">Language</label>
+                                            <select id="aiCourseLanguageId" class="form-control">
                                                 <option value="">Default Language</option>
                                                 @foreach ($languageOptions as $option)
                                                     <option value="{{ $option->id }}" {{ (string) $selectedLanguageId === (string) $option->id ? 'selected' : '' }}>
@@ -133,63 +239,64 @@
                                         </div>
                                     </div>
 
-                                    <div class="row g-2 mb-2 mt-1">
-                                        <div class="col-md-6">
-                                            <label class="small font-weight-bold mb-1" for="aiCourseDoc">Optional Reference Document (.txt, .md, .csv, .pdf)</label>
-                                            <input type="file" id="aiCourseDoc" class="form-control form-control-sm" accept=".txt,.md,.csv,.html,.json,.pdf">
+                                    <div class="row" style="row-gap: 10px; margin-bottom: 10px;">
+                                        <div class="col-md-6 col-12">
+                                            <label class="ai-field-label" for="aiCourseDoc">Reference Document <span style="font-weight:400;color:#64748b;">(.txt, .md, .csv, .pdf)</span></label>
+                                            <input type="file" id="aiCourseDoc" class="form-control" accept=".txt,.md,.csv,.html,.json,.pdf">
                                         </div>
-                                        <div class="col-md-6">
-                                            <label class="small font-weight-bold mb-1" for="aiCourseRefUrl">Optional Reference URL (Syllabus, Paper, or Web Doc)</label>
-                                            <input type="url" id="aiCourseRefUrl" class="form-control form-control-sm" placeholder="https://... (auto-extracted for OCR / curriculum drafting)">
+                                        <div class="col-md-6 col-12">
+                                            <label class="ai-field-label" for="aiCourseRefUrl">Reference URL <span style="font-weight:400;color:#64748b;">(Syllabus or Web Doc)</span></label>
+                                            <input type="url" id="aiCourseRefUrl" class="form-control" placeholder="https://example.org/syllabus">
                                         </div>
                                     </div>
 
-                                    <div class="row g-2 align-items-end mb-2">
+                                    <div class="row" style="row-gap: 10px; margin-bottom: 10px;">
                                         <div class="col-md-3 col-6">
-                                            <label class="small font-weight-bold mb-1" for="aiCourseDeliveryMode">Delivery Mode</label>
-                                            <select id="aiCourseDeliveryMode" class="form-select form-control form-control-sm">
+                                            <label class="ai-field-label" for="aiCourseDeliveryMode">Delivery Mode</label>
+                                            <select id="aiCourseDeliveryMode" class="form-control">
                                                 <option value="online" selected>Online</option>
                                                 <option value="face_to_face">Face-to-Face</option>
                                                 <option value="hybrid">Hybrid</option>
                                             </select>
                                         </div>
-                                        <div class="col-md-2 col-6">
-                                            <label class="small font-weight-bold mb-1" for="aiCoursePricingModel">Pricing</label>
-                                            <select id="aiCoursePricingModel" class="form-select form-control form-control-sm" onchange="document.getElementById('aiCoursePrice').disabled = (this.value !== 'paid');">
+                                        <div class="col-md-3 col-6">
+                                            <label class="ai-field-label" for="aiCoursePricingModel">Pricing</label>
+                                            <select id="aiCoursePricingModel" class="form-control" onchange="document.getElementById('aiCoursePrice').disabled = (this.value !== 'paid');">
                                                 <option value="free" selected>Free</option>
                                                 <option value="paid">Paid</option>
                                             </select>
                                         </div>
-                                        <div class="col-md-2 col-6">
-                                            <label class="small font-weight-bold mb-1" for="aiCoursePrice">Price ({{ base_currency_code() }})</label>
-                                            <input type="number" id="aiCoursePrice" class="form-control form-control-sm" value="0" min="0" disabled>
+                                        <div class="col-md-3 col-6">
+                                            <label class="ai-field-label" for="aiCoursePrice">Price ({{ base_currency_code() }})</label>
+                                            <input type="number" id="aiCoursePrice" class="form-control" value="0" min="0" disabled>
                                         </div>
-                                        <div class="col-md-2 col-6">
-                                            <label class="small font-weight-bold mb-1" for="aiCourseStatus">Save Status</label>
-                                            <select id="aiCourseStatus" class="form-select form-control form-control-sm">
+                                        <div class="col-md-3 col-6">
+                                            <label class="ai-field-label" for="aiCourseStatus">Save Status</label>
+                                            <select id="aiCourseStatus" class="form-control">
                                                 <option value="draft" selected>Save as Draft</option>
                                                 <option value="published">{{ !empty($isAdminBuilder) ? 'Publish Immediately' : 'Submit for Approval' }}</option>
                                             </select>
                                         </div>
-                                        <div class="col-md-3 col-12 d-flex align-items-center pt-1">
-                                            <div class="form-check mb-0">
-                                                <input class="form-check-input" type="checkbox" id="aiCourseGenerateCover" checked>
-                                                <label class="form-check-label small" for="aiCourseGenerateCover">Auto-generate AI course cover thumbnail (when Wolinet AI key is active)</label>
-                                            </div>
-                                        </div>
                                     </div>
 
-                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
-                                        <div class="d-flex flex-wrap gap-2">
-                                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="runAiCourseBuilder()">
-                                                <i class="fa-solid fa-sparkles me-1"></i>Generate Preview
+                                    <div style="padding: 4px 0 2px;">
+                                        <label for="aiCourseGenerateCover" style="display:inline-flex;align-items:center;gap:8px;margin:0;cursor:pointer;font-size:12.5px;color:#334155;">
+                                            <input type="checkbox" id="aiCourseGenerateCover" checked style="width:15px;height:15px;margin:0;cursor:pointer;">
+                                            <span>Auto-generate AI course cover thumbnail</span>
+                                        </label>
+                                    </div>
+
+                                    <div class="ai-action-bar">
+                                        <div class="ai-action-group">
+                                            <button type="button" class="btn btn-outline-primary" onclick="runAiCourseBuilder()">
+                                                <i class="fa-solid fa-sparkles"></i> Generate Preview
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-secondary" id="applyAiCourseBtn" disabled onclick="applyAiCourseDraft()">
-                                                <i class="fa-solid fa-check me-1"></i>Apply Draft to Builder
+                                            <button type="button" class="btn btn-outline-secondary" id="applyAiCourseBtn" disabled onclick="applyAiCourseDraft()">
+                                                <i class="fa-solid fa-check"></i> Apply Draft to Builder
                                             </button>
                                         </div>
-                                        <button type="button" class="btn btn-sm btn-success" id="createFullAiCourseBtn" onclick="createFullAiCourse()">
-                                            <i class="fa-solid fa-wand-magic-sparkles me-1"></i>Generate Full Course
+                                        <button type="button" class="btn btn-success" id="createFullAiCourseBtn" onclick="createFullAiCourse()">
+                                            <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Full Course
                                         </button>
                                     </div>
                                     <div id="aiCoursePreview" class="mt-2"></div>
@@ -1294,10 +1401,8 @@
                             window._suggestedPromptsMap[idx] = item.prompt || '';
                             const btn = document.createElement('button');
                             btn.type = 'button';
-                            btn.className = 'badge badge-pill bg-white border border-primary text-primary px-2 py-1';
-                            btn.style.cursor = 'pointer';
-                            btn.style.fontSize = '0.75rem';
-                            btn.innerHTML = `<i class="fa-solid fa-bolt me-1"></i>${item.label || 'Suggested Prompt'}`;
+                            btn.className = 'ai-prompt-pill';
+                            btn.innerHTML = `<i class="fa-solid fa-bolt"></i><span>${item.label || 'Suggested Prompt'}</span>`;
                             btn.onclick = function () {
                                 const box = document.getElementById('aiCoursePrompt');
                                 if (box) {
@@ -1764,7 +1869,9 @@
                     let data = {};
                     try { data = rawText ? JSON.parse(rawText) : {}; } catch (err) { throw new Error(`HTTP ${res.status}`); }
                     if (!res.ok || !data.success) {
-                        previewEl.innerHTML = `<div class="text-danger small">${data.message || 'Could not create course.'}</div>`;
+                        const errList = data.errors ? Object.values(data.errors).flat().join(' ') : '';
+                        const msg = data.message || errList || `Could not create course (HTTP ${res.status}).`;
+                        previewEl.innerHTML = `<div class="alert alert-danger py-2 px-3 small mb-0"><i class="fa-solid fa-triangle-exclamation me-1"></i>${msg}</div>`;
                         return;
                     }
 
