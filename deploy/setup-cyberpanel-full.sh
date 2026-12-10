@@ -249,15 +249,76 @@ if [[ "${SKIP_DOCKER}" != "true" ]]; then
   (
     cd "${DOCKER_DIR}"
     docker compose --env-file .env.docker pull out-db out-redis out-rustfs out-moodle out-edge
-    docker compose --env-file .env.docker up -d --no-build --no-deps --remove-orphans out-db out-redis out-rustfs out-moodle out-edge
+    docker compose --env-file .env.docker up -d --no-build --no-deps --remove-orphans out-db out-redis out-rustfs
   )
 
-  log "Waiting for OUT RustFS (:9000) and OUT Moodle (:8089) to become healthy..."
+  log "Waiting for OUT MariaDB (out-db) and OUT RustFS (:9000) to become healthy..."
   for i in $(seq 1 30); do
     if curl -fsS http://127.0.0.1:9000/health/ready >/dev/null 2>&1; then
       break
     fi
     sleep 2
+  done
+
+  # Sync MariaDB user credentials inside out-db so random MOODLE_DBPASS always matches init.sql grants
+  MARIADB_SYNC_VARS="$("${PHP_BIN}" -r '
+    $lines = @file($argv[1], FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+    $map = [];
+    foreach ($lines as $line) {
+      $line = trim($line);
+      if ($line === "" || str_starts_with($line, "#") || !str_contains($line, "=")) continue;
+      [$k, $v] = explode("=", $line, 2);
+      $v = trim($v);
+      if (strlen($v) >= 2 && $v[0] === "\"" && str_ends_with($v, "\"")) {
+        $v = str_replace(["\\\\", "\\\"", "\\\$"], ["\\", "\"", "\$"], substr($v, 1, -1));
+      }
+      $map[trim($k)] = $v;
+    }
+    echo json_encode([
+      "root" => $map["DB_ROOT_PASSWORD"] ?? "OutDbRootSecret2026!",
+      "mdb"  => $map["MOODLE_DBNAME"] ?? "moodle_db",
+      "musr" => $map["MOODLE_DBUSER"] ?? "moodle_user",
+      "mpwd" => $map["MOODLE_DBPASS"] ?? "moodle_secret_change_me",
+      "ldb"  => $map["DB_DATABASE"] ?? "lmsout_db",
+      "lusr" => $map["DB_USERNAME"] ?? "lmsout_user",
+      "lpwd" => $map["DB_PASSWORD"] ?? "lmsout_secret_change_me",
+    ]);
+  ' "${DOCKER_ENV}")"
+
+  ROOT_PW="$("${PHP_BIN}" -r 'echo json_decode($argv[1], true)["root"];' "${MARIADB_SYNC_VARS}")"
+  GRANT_SQL="$("${PHP_BIN}" -r '
+    $d = json_decode($argv[1], true);
+    $esc = fn($s) => str_replace(["\\", "\x27"], ["\\\\", "\\\x27"], $s);
+    echo "CREATE DATABASE IF NOT EXISTS `{$d["mdb"]}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\n";
+    echo "CREATE USER IF NOT EXISTS \x27{$esc($d["musr"])}\x27@\x27%\x27 IDENTIFIED BY \x27{$esc($d["mpwd"])}\x27;\n";
+    echo "ALTER USER \x27{$esc($d["musr"])}\x27@\x27%\x27 IDENTIFIED BY \x27{$esc($d["mpwd"])}\x27;\n";
+    echo "GRANT ALL PRIVILEGES ON `{$d["mdb"]}`.* TO \x27{$esc($d["musr"])}\x27@\x27%\x27;\n";
+    echo "CREATE DATABASE IF NOT EXISTS `{$d["ldb"]}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\n";
+    echo "CREATE USER IF NOT EXISTS \x27{$esc($d["lusr"])}\x27@\x27%\x27 IDENTIFIED BY \x27{$esc($d["lpwd"])}\x27;\n";
+    echo "ALTER USER \x27{$esc($d["lusr"])}\x27@\x27%\x27 IDENTIFIED BY \x27{$esc($d["lpwd"])}\x27;\n";
+    echo "GRANT ALL PRIVILEGES ON `{$d["ldb"]}`.* TO \x27{$esc($d["lusr"])}\x27@\x27%\x27;\n";
+    echo "FLUSH PRIVILEGES;\n";
+  ' "${MARIADB_SYNC_VARS}")"
+
+  (
+    cd "${DOCKER_DIR}"
+    for i in $(seq 1 20); do
+      if docker compose --env-file .env.docker exec -T out-db mariadb -uroot -p"${ROOT_PW}" -e "SELECT 1" >/dev/null 2>&1; then
+        printf '%s' "${GRANT_SQL}" | docker compose --env-file .env.docker exec -T out-db mariadb -uroot -p"${ROOT_PW}" >/dev/null
+        break
+      fi
+      sleep 2
+    done
+    log "Starting OUT Moodle and Nginx Edge (out-edge)..."
+    docker compose --env-file .env.docker up -d --no-build --no-deps --force-recreate out-moodle out-edge
+  )
+
+  log "Waiting for OUT Moodle database auto-install & bridge readiness (up to 180s on first boot)..."
+  for i in $(seq 1 60); do
+    if (cd "${DOCKER_DIR}" && docker compose --env-file .env.docker exec -T out-moodle php /var/www/moodle/admin/cli/cfg.php --name=version >/dev/null 2>&1); then
+      break
+    fi
+    sleep 3
   done
 fi
 
@@ -341,14 +402,22 @@ if [[ "${SKIP_DOCKER}" != "true" ]] && [[ "${SKIP_SEED}" != "true" ]]; then
   "${PHP_BIN}" artisan ecosystem:sync --bootstrap-buckets --no-interaction || true
 
   log "Provisioning OUT Moodle bridge REST token & syncing catalog + Question Banks..."
-  BRIDGE_JSON="$(cd "${DOCKER_DIR}" && docker compose --env-file .env.docker exec -T out-moodle php /var/www/moodle/local/outsso/cli/bootstrap_bridge.php 2>/dev/null | tail -n 1 || true)"
-  MOODLE_TOKEN="$(printf '%s' "${BRIDGE_JSON}" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
+  BRIDGE_JSON=""
+  for i in $(seq 1 10); do
+    BRIDGE_JSON="$(cd "${DOCKER_DIR}" && docker compose --env-file .env.docker exec -T out-moodle php /var/www/moodle/local/outsso/cli/bootstrap_bridge.php 2>&1 || true)"
+    if printf '%s' "${BRIDGE_JSON}" | grep -q '"token":"'; then
+      break
+    fi
+    sleep 3
+  done
+  MOODLE_TOKEN="$(printf '%s' "${BRIDGE_JSON}" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p' | tail -n 1)"
   if [[ -n "${MOODLE_TOKEN}" ]]; then
     TOKEN_JSON="$("${PHP_BIN}" -r 'echo json_encode(["MOODLE_WS_TOKEN" => $argv[1]]);' "${MOODLE_TOKEN}")"
     write_env_vars "${DEPLOY_PATH}/.env" "${TOKEN_JSON}"
     write_env_vars "${DOCKER_ENV}" "${TOKEN_JSON}"
     "${PHP_BIN}" artisan lmsout:sync-academic-engine --token="${MOODLE_TOKEN}" --seed-banks --no-interaction || true
   else
+    echo "WARNING: Moodle bridge token not returned yet. Output: ${BRIDGE_JSON}" >&2
     "${PHP_BIN}" artisan lmsout:sync-academic-engine --seed-banks --no-interaction || true
   fi
 
@@ -378,7 +447,11 @@ fi
 log "Running multi-product verification..."
 if [[ "${SKIP_DOCKER}" != "true" ]]; then
   printf '  OUT RustFS (127.0.0.1:9000/health/ready): HTTP %s\n' "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:9000/health/ready || echo 000)"
-  printf '  OUT Moodle (127.0.0.1:8089/): HTTP %s\n' "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8089/ || echo 000)"
+  MOODLE_HTTP="$(curl -sS -o /dev/null -w '%{http_code}' -H "Host: $(printf '%s' "${MOODLE_WWWROOT}" | sed -E 's|^https?://([^/]+).*|\1|')" -H "X-Forwarded-Proto: https" http://127.0.0.1:8089/ || echo 000)"
+  printf '  OUT Moodle (127.0.0.1:8089/): HTTP %s\n' "${MOODLE_HTTP}"
+  if [[ "${MOODLE_HTTP}" == "000" ]]; then
+    (cd "${DOCKER_DIR}" && docker compose --env-file .env.docker ps && docker compose --env-file .env.docker logs --tail=20 out-edge out-moodle) || true
+  fi
 fi
 "${PHP_BIN}" artisan ecosystem:sync --no-interaction || true
 

@@ -184,16 +184,55 @@ fi
 if [[ "${MODE}" == "pull" ]]; then
   log "Pulling prebuilt GHCR images (tag=${IMAGE_TAG}, zero server-side compilation)..."
   docker compose --env-file .env.docker pull
-  log "Starting prebuilt unified bridge stack..."
-  docker compose --env-file .env.docker up -d --no-build --remove-orphans --wait
+  log "Starting core data & vault services (out-db, out-redis, out-rustfs)..."
+  docker compose --env-file .env.docker up -d --no-build --remove-orphans --wait out-db out-redis out-rustfs
 elif [[ "${MODE}" == "build" ]]; then
   log "Building unified stack images locally..."
   docker compose --env-file .env.docker build
-  docker compose --env-file .env.docker up -d --remove-orphans --wait
+  docker compose --env-file .env.docker up -d --remove-orphans --wait out-db out-redis out-rustfs
 else
-  log "Starting stack using already-present images (--no-build)..."
-  docker compose --env-file .env.docker up -d --no-build --remove-orphans --wait
+  log "Starting core data & vault services (--no-build)..."
+  docker compose --env-file .env.docker up -d --no-build --remove-orphans --wait out-db out-redis out-rustfs
 fi
+
+# Ensure MariaDB users/passwords in out-db always match docker/.env.docker (even with generated secrets)
+ROOT_PW="$(grep -E '^DB_ROOT_PASSWORD=' .env.docker | head -n1 | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/' || true)"
+ROOT_PW="${ROOT_PW:-OutDbRootSecret2026!}"
+MDB_NAME="$(grep -E '^MOODLE_DBNAME=' .env.docker | head -n1 | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/' || true)"
+MDB_NAME="${MDB_NAME:-moodle_db}"
+MDB_USER="$(grep -E '^MOODLE_DBUSER=' .env.docker | head -n1 | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/' || true)"
+MDB_USER="${MDB_USER:-moodle_user}"
+MDB_PASS="$(grep -E '^MOODLE_DBPASS=' .env.docker | head -n1 | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/' || true)"
+MDB_PASS="${MDB_PASS:-moodle_secret_change_me}"
+LDB_NAME="$(grep -E '^DB_DATABASE=' .env.docker | head -n1 | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/' || true)"
+LDB_NAME="${LDB_NAME:-lmsout_db}"
+LDB_USER="$(grep -E '^DB_USERNAME=' .env.docker | head -n1 | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/' || true)"
+LDB_USER="${LDB_USER:-lmsout_user}"
+LDB_PASS="$(grep -E '^DB_PASSWORD=' .env.docker | head -n1 | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/' || true)"
+LDB_PASS="${LDB_PASS:-lmsout_secret_change_me}"
+
+docker compose --env-file .env.docker exec -T out-db mariadb -uroot -p"${ROOT_PW}" -e "
+CREATE DATABASE IF NOT EXISTS \`${MDB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS '${MDB_USER}'@'%' IDENTIFIED BY '${MDB_PASS}';
+ALTER USER '${MDB_USER}'@'%' IDENTIFIED BY '${MDB_PASS}';
+GRANT ALL PRIVILEGES ON \`${MDB_NAME}\`.* TO '${MDB_USER}'@'%';
+CREATE DATABASE IF NOT EXISTS \`${LDB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS '${LDB_USER}'@'%' IDENTIFIED BY '${LDB_PASS}';
+ALTER USER '${LDB_USER}'@'%' IDENTIFIED BY '${LDB_PASS}';
+GRANT ALL PRIVILEGES ON \`${LDB_NAME}\`.* TO '${LDB_USER}'@'%';
+FLUSH PRIVILEGES;
+" >/dev/null 2>&1 || true
+
+log "Starting application, worker, Moodle, and Nginx Edge services..."
+docker compose --env-file .env.docker up -d --no-build --remove-orphans --wait
+
+log "Waiting for OUT Moodle database readiness..."
+for i in $(seq 1 45); do
+  if docker compose --env-file .env.docker exec -T out-moodle php /var/www/moodle/admin/cli/cfg.php --name=version >/dev/null 2>&1; then
+    break
+  fi
+  sleep 3
+done
 
 log "Running Laravel database migrations..."
 docker compose --env-file .env.docker exec -T lmsout-app php artisan migrate --force --no-interaction
@@ -206,8 +245,15 @@ if [[ "${RUN_SEED}" == "true" ]]; then
   docker compose --env-file .env.docker exec -T lmsout-app php artisan ecosystem:sync --bootstrap-buckets --no-interaction || true
 
   log "Provisioning OUT Moodle unified bridge token & syncing academic catalog..."
-  BRIDGE_JSON="$(docker compose --env-file .env.docker exec -T out-moodle php /var/www/moodle/local/outsso/cli/bootstrap_bridge.php 2>/dev/null | tail -n 1 || true)"
-  MOODLE_TOKEN="$(printf '%s' "${BRIDGE_JSON}" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
+  BRIDGE_JSON=""
+  for i in $(seq 1 10); do
+    BRIDGE_JSON="$(docker compose --env-file .env.docker exec -T out-moodle php /var/www/moodle/local/outsso/cli/bootstrap_bridge.php 2>&1 || true)"
+    if printf '%s' "${BRIDGE_JSON}" | grep -q '"token":"'; then
+      break
+    fi
+    sleep 3
+  done
+  MOODLE_TOKEN="$(printf '%s' "${BRIDGE_JSON}" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p' | tail -n 1)"
   if [[ -n "${MOODLE_TOKEN}" ]]; then
     set_docker_env "MOODLE_WS_TOKEN" "${MOODLE_TOKEN}"
     docker compose --env-file .env.docker exec -T lmsout-app php artisan lmsout:sync-academic-engine --token="${MOODLE_TOKEN}" --seed-banks --no-interaction || true
