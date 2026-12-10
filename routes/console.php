@@ -35,11 +35,19 @@ Schedule::call(function () {
     app(CertificateAlertService::class)->processReadyCertificateAlerts(true);
 })->hourly();
 
-// Nightly DB snapshot mirrored privately to OUT RustFS out-backups bucket
+// Nightly DB snapshot mirrored privately to OUT RustFS out-backups bucket and Cloudflare R2 offsite vault
 Schedule::call(function () {
-    if (app(RustFsMediaService::class)->isConfiguredAndEnabled()) {
-        $backups = app(SystemBackupService::class);
+    $backups = app(SystemBackupService::class);
+    $rustfsEnabled = app(RustFsMediaService::class)->isConfiguredAndEnabled();
+    $r2Enabled = (bool) config('out_ecosystem.r2_backup.enabled', false);
+
+    if ($rustfsEnabled || $r2Enabled) {
         $fileName = $backups->createBackup('database');
-        $backups->mirrorToRustFs($fileName);
+        if ($rustfsEnabled) {
+            $backups->mirrorToRustFs($fileName);
+        }
+        if ($r2Enabled) {
+            $backups->mirrorToR2($fileName);
+        }
     }
 })->dailyAt('02:30');

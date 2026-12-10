@@ -62,4 +62,15 @@ return [
             'Wolinet Transcribe' => 'Wolinet Transcribe',
         ],
     ],
+
+    'r2_backup' => [
+        'enabled' => (bool) env('R2_BACKUP_ENABLED', false),
+        'account_id' => env('R2_ACCOUNT_ID', ''),
+        'endpoint' => env('R2_ENDPOINT', ''),
+        'bucket' => env('R2_BUCKET', 'lmsout-backups'),
+        'region' => env('R2_REGION', 'auto'),
+        'key' => env('R2_ACCESS_KEY_ID', ''),
+        'secret' => env('R2_SECRET_ACCESS_KEY', ''),
+        'prefix' => env('R2_BACKUP_PREFIX', 'backups'),
+    ],
 ];
