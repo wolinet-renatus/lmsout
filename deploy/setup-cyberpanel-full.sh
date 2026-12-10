@@ -402,6 +402,12 @@ if [[ "${SKIP_DOCKER}" != "true" ]] && [[ "${SKIP_SEED}" != "true" ]]; then
   "${PHP_BIN}" artisan ecosystem:sync --bootstrap-buckets --no-interaction || true
 
   log "Provisioning OUT Moodle bridge REST token & syncing catalog + Question Banks..."
+  if ! (cd "${DOCKER_DIR}" && docker compose --env-file .env.docker exec -T out-moodle test -f /var/www/moodle/local/outsso/cli/bootstrap_bridge.php); then
+    log "Syncing latest local_outsso bridge plugin into running out-moodle container..."
+    docker cp "${DEPLOY_PATH}/services/out-moodle/local/outsso/." out-moodle:/var/www/moodle/local/outsso/
+    (cd "${DOCKER_DIR}" && docker compose --env-file .env.docker exec -T out-moodle sh -c "chown -R root:www-data /var/www/moodle/local/outsso && chmod -R a+rX,go-w /var/www/moodle/local/outsso && php /var/www/moodle/admin/cli/upgrade.php --non-interactive") || true
+  fi
+
   BRIDGE_JSON=""
   for i in $(seq 1 10); do
     BRIDGE_JSON="$(cd "${DOCKER_DIR}" && docker compose --env-file .env.docker exec -T out-moodle php /var/www/moodle/local/outsso/cli/bootstrap_bridge.php 2>&1 || true)"

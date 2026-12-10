@@ -245,6 +245,11 @@ if [[ "${RUN_SEED}" == "true" ]]; then
   docker compose --env-file .env.docker exec -T lmsout-app php artisan ecosystem:sync --bootstrap-buckets --no-interaction || true
 
   log "Provisioning OUT Moodle unified bridge token & syncing academic catalog..."
+  if ! docker compose --env-file .env.docker exec -T out-moodle test -f /var/www/moodle/local/outsso/cli/bootstrap_bridge.php; then
+    docker cp "${APP_DIR}/services/out-moodle/local/outsso/." out-moodle:/var/www/moodle/local/outsso/
+    docker compose --env-file .env.docker exec -T out-moodle sh -c "chown -R root:www-data /var/www/moodle/local/outsso && chmod -R a+rX,go-w /var/www/moodle/local/outsso && php /var/www/moodle/admin/cli/upgrade.php --non-interactive" || true
+  fi
+
   BRIDGE_JSON=""
   for i in $(seq 1 10); do
     BRIDGE_JSON="$(docker compose --env-file .env.docker exec -T out-moodle php /var/www/moodle/local/outsso/cli/bootstrap_bridge.php 2>&1 || true)"
