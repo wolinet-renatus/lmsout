@@ -55,31 +55,111 @@ fi
 ensure_vhost() {
   local domain="$1"
   local vhost_dir="/usr/local/lsws/conf/vhosts/${domain}"
+  local cp_bin
+  cp_bin="$(command -v cyberpanel || echo /usr/local/CyberPanel/bin/cyberpanel)"
+
   if [[ ! -d "${vhost_dir}" ]]; then
-    if [[ "${CREATE_VHOSTS}" == "true" ]] && command -v cyberpanel >/dev/null 2>&1; then
+    if [[ "${CREATE_VHOSTS}" == "true" ]] && [[ -x "${cp_bin}" ]]; then
       log "Creating CyberPanel child domain/website for ${domain}..."
-      cyberpanel createChildDomain \
+      "${cp_bin}" createChildDomain \
         --masterDomain "${PARENT_DOMAIN}" \
         --childDomain "${domain}" \
         --php "8.3" >/dev/null 2>&1 \
-      || cyberpanel createWebsite \
+      || "${cp_bin}" createWebsite \
         --package Default \
         --owner admin \
         --domainName "${domain}" \
         --email "${ADMIN_EMAIL}" \
-        --php "8.3" || true
+        --php "8.3" >/dev/null 2>&1 || true
     fi
   fi
 
-  if [[ ! -d "${vhost_dir}" ]]; then
+  # Fallback: provision native OpenLiteSpeed virtualhost + listener maps directly when CyberPanel CLI is unavailable
+  if [[ ! -f "${vhost_dir}/vhost.conf" ]] && [[ "${CREATE_VHOSTS}" == "true" ]] && [[ -f /usr/local/lsws/conf/httpd_config.conf ]]; then
+    log "Provisioning native OpenLiteSpeed vHost & SSL for ${domain}..."
+    mkdir -p "${vhost_dir}" "/home/${domain}/public_html"
+
+    local cert_file="/etc/letsencrypt/live/${PARENT_DOMAIN}/fullchain.pem"
+    local key_file="/etc/letsencrypt/live/${PARENT_DOMAIN}/privkey.pem"
+    if [[ ! -f "${cert_file}" ]] || [[ ! -f "${key_file}" ]]; then
+      cert_file="${vhost_dir}/origin.crt"
+      key_file="${vhost_dir}/origin.key"
+      if [[ ! -f "${cert_file}" ]] || [[ ! -f "${key_file}" ]]; then
+        openssl req -x509 -nodes -newkey rsa:2048 -days 3650 \
+          -keyout "${key_file}" -out "${cert_file}" \
+          -subj "/CN=${domain}" \
+          -addext "subjectAltName=DNS:${domain}" >/dev/null 2>&1
+        chmod 600 "${key_file}"
+      fi
+    fi
+
+    cat > "${vhost_dir}/vhost.conf" <<VHOST
+docRoot                   /home/${domain}/public_html
+vhDomain                  \$VH_NAME
+enableGzip                1
+
+index  {
+  useServer               0
+  indexFiles              index.html, index.php
+}
+
+vhssl  {
+  keyFile                 ${key_file}
+  certFile                ${cert_file}
+  certChain               1
+  sslProtocol             24
+  enableECDHE             1
+  renegProtection         1
+  sslSessionCache         1
+  enableSpdy              15
+  enableStapling          1
+}
+VHOST
+
+    local httpd_conf="/usr/local/lsws/conf/httpd_config.conf"
+    cp "${httpd_conf}" "${httpd_conf}.bak.$(date +%Y%m%d%H%M%S)"
+    python3 - "${httpd_conf}" "${domain}" "${vhost_dir}/vhost.conf" <<'PY'
+import sys, re, pathlib
+conf_path = pathlib.Path(sys.argv[1])
+domain = sys.argv[2]
+vhost_conf = sys.argv[3]
+text = conf_path.read_text()
+
+if f"virtualhost {domain}" not in text:
+    text = text.rstrip() + f"""
+
+virtualhost {domain} {{
+  vhRoot                  /home/{domain}/
+  configFile              {vhost_conf}
+  allowSymbolLink         1
+  enableScript            1
+  restrained              1
+}}
+"""
+
+def add_map_to_listener(src, listener_name):
+    pattern = rf"(listener\s+{re.escape(listener_name)}\s*\{{[\s\S]*?)(\n\}})"
+    def repl(m):
+        body = m.group(1)
+        if re.search(rf"^\s*map\s+{re.escape(domain)}\b", body, flags=re.M):
+            return m.group(0)
+        return body + f"\n  map                     {domain} {domain}" + m.group(2)
+    return re.sub(pattern, repl, src, count=1)
+
+text = add_map_to_listener(text, "Default")
+text = add_map_to_listener(text, "SSL")
+conf_path.write_text(text)
+PY
+  fi
+
+  if [[ ! -f "${vhost_dir}/vhost.conf" ]]; then
     echo "WARNING: CyberPanel vHost '${domain}' not found at ${vhost_dir}." >&2
-    echo "         Create '${domain}' as a Child Domain under ${PARENT_DOMAIN} in CyberPanel (or pass --create-vhosts), then re-run." >&2
     return 1
   fi
 
-  if [[ "${ISSUE_SSL}" == "true" ]] && command -v cyberpanel >/dev/null 2>&1; then
+  if [[ "${ISSUE_SSL}" == "true" ]] && [[ -x "${cp_bin}" ]]; then
     log "Issuing/renewing SSL certificate for ${domain}..."
-    cyberpanel issueSSL --domainName "${domain}" >/dev/null 2>&1 || true
+    "${cp_bin}" issueSSL --domainName "${domain}" >/dev/null 2>&1 || true
   fi
   return 0
 }
