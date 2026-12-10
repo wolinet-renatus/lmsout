@@ -7,15 +7,15 @@
     $embedIframeCode = '<iframe src="' . $embedUrl . '" title="' . e($course->title) . '" width="100%" height="460" style="border:0;border-radius:12px;overflow:hidden;" allowfullscreen loading="lazy"></iframe>';
 @endphp
 
-<div class="out-player-shell {{ $isEmbedMode ? 'is-embed' : '' }}" id="outSovereignPlayerShell" aria-label="OUT LMS Video Player">
-    <span class="visually-hidden">OUT LMS</span>
+<div class="out-player-shell {{ $isEmbedMode ? 'is-embed' : '' }}" id="outSovereignPlayerShell" aria-label="OUT SCLMS Video Player">
+    <span class="visually-hidden">OUT SCLMS</span>
 
     @if(!$isEmbedMode)
         {{-- Compact Top Strip (Course Details Page Only — Omitted in Embeds) --}}
         <div class="out-player-topbar">
             <div class="d-flex align-items-center gap-2 min-w-0">
                 <span class="out-player-brand-pill">
-                    <i class="fa-solid fa-shield-halved me-1"></i> OUT LMS
+                    <i class="fa-solid fa-shield-halved me-1"></i> OUT SCLMS
                 </span>
                 <span class="out-player-title text-truncate" id="outPlayerActiveTitle">{{ $initialVideoTitle }}</span>
             </div>
@@ -31,7 +31,7 @@
     <div class="out-player-stage" id="outSovereignPlayerStage">
         {{-- Subtle Watermark Shown During Active Playback Only (Not Over Poster) --}}
         <div class="out-player-watermark {{ empty($autoPlay) ? 'd-none' : '' }}" id="outPlayerWatermark" aria-hidden="true">
-            <i class="fa-solid fa-graduation-cap me-1"></i> OUT LMS
+            <i class="fa-solid fa-graduation-cap me-1"></i> OUT SCLMS
         </div>
 
         {{-- Clean Poster Frame (Entire Frame Clickable for Instant 0ms Playback) --}}

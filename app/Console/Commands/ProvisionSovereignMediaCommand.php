@@ -1,10 +1,10 @@
 <?php
 
 /**
- * OUT LMS — Sovereign Media Vault & Academic Engine Backfill Command.
+ * OUT SCLMS — Sovereign Media Vault & Academic Engine Backfill Command.
  *
  * Replaces any legacy external YouTube/Vimeo embeds on courses/lessons with a
- * native sovereign LMS OUT MP4/HLS asset stored in RustFS / local vault, and
+ * native sovereign OUT SCLMS MP4/HLS asset stored in RustFS / local vault, and
  * optionally syncs course categories and published courses to the headless engine.
  *
  * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
@@ -29,7 +29,7 @@ class ProvisionSovereignMediaCommand extends Command
                             {--sync-engine : Also sync course categories and published courses with the academic engine}
                             {--transcode-hls : Transcode provisioned lesson videos into adaptive HLS renditions}';
 
-    protected $description = 'Replace legacy YouTube/Vimeo URLs with native LMS OUT RustFS/HLS sovereign media and sync academic catalog.';
+    protected $description = 'Replace legacy YouTube/Vimeo URLs with native OUT SCLMS RustFS/HLS sovereign media and sync academic catalog.';
 
     public function handle(RustFsMediaService $rustFs, MoodleBridgeService $bridge): int
     {
@@ -77,7 +77,7 @@ class ProvisionSovereignMediaCommand extends Command
                 $updatedCourses++;
             }
         });
-        $this->info("Updated {$updatedCourses} courses with sovereign LMS OUT intro video.");
+        $this->info("Updated {$updatedCourses} courses with sovereign OUT SCLMS intro video.");
 
         // Backfill lessons that still contain legacy YouTube/Vimeo URLs or empty starter lessons
         $updatedLessons = 0;
@@ -108,7 +108,7 @@ class ProvisionSovereignMediaCommand extends Command
             }
         });
 
-        $this->info("Migrated {$updatedLessons} lessons to sovereign LMS OUT streams ({$transcodedCount} HLS-transcoded).");
+        $this->info("Migrated {$updatedLessons} lessons to sovereign OUT SCLMS streams ({$transcodedCount} HLS-transcoded).");
 
         if ($this->option('sync-engine')) {
             $catsSynced = 0;

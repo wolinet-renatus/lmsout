@@ -41,7 +41,7 @@ class PlatformSettingSeeder extends Seeder
                 'group' => 'platform',
                 'type' => 'array',
                 'value' => [
-                    'site_name' => config('app.name', 'OUT LMS'),
+                    'site_name' => config('app.name', 'OUT SCLMS'),
                     'tagline' => 'Affordable and quality education for all',
                     'timezone' => env('APP_TIMEZONE', 'Africa/Dar_es_Salaam'),
                     'default_language' => config('app.locale', 'en'),

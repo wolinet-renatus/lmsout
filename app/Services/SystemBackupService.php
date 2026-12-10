@@ -1,7 +1,7 @@
 <?php
 
 /**
- * OUT LMS — System & Database Backup Service with OUT RustFS Vault Mirroring.
+ * OUT SCLMS — System & Database Backup Service with OUT RustFS Vault Mirroring.
  *
  * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
  * @author    Renatus Bernardo

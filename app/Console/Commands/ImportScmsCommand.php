@@ -26,9 +26,9 @@ use Spatie\Permission\Models\Role;
  */
 class ImportScmsCommand extends Command
 {
-    protected $signature = 'scms:import {--dry-run : Preview source counts and mappings without modifying OUT LMS database}';
+    protected $signature = 'scms:import {--dry-run : Preview source counts and mappings without modifying OUT SCLMS database}';
 
-    protected $description = 'Idempotently import SCMS branches, venues, users, courses, applicants, enrollments, invoices, schedules, payments, and certificates into OUT LMS';
+    protected $description = 'Idempotently import SCMS branches, venues, users, courses, applicants, enrollments, invoices, schedules, payments, and certificates into OUT SCLMS';
 
     /**
      * Execute the primary handler logic for this component.
@@ -66,7 +66,7 @@ class ImportScmsCommand extends Command
         $this->table(['Entity / Metric', 'SCMS Source Count'], collect($summary)->map(fn ($v, $k) => [$k, is_float($v) ? number_format($v, 2) : $v])->values()->all());
 
         if ($dryRun) {
-            $this->info('Dry-run complete. No rows were written to OUT LMS.');
+            $this->info('Dry-run complete. No rows were written to OUT SCLMS.');
             return self::SUCCESS;
         }
 
@@ -427,7 +427,7 @@ class ImportScmsCommand extends Command
         });
 
         $this->info('SCMS data imported cleanly!');
-        $this->table(['Unified Table', 'OUT LMS Row Count'], [
+        $this->table(['Unified Table', 'OUT SCLMS Row Count'], [
             ['branches', Branch::count()],
             ['venues', Venue::withoutGlobalScope('branch')->count()],
             ['applicants', Applicant::withoutGlobalScope('branch')->count()],

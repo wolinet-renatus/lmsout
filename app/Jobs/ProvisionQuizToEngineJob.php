@@ -1,7 +1,7 @@
 <?php
 
 /**
- * OUT LMS — Silent Quiz Provisioning Job.
+ * OUT SCLMS — Silent Quiz Provisioning Job.
  *
  * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
  * @author    Renatus Bernardo

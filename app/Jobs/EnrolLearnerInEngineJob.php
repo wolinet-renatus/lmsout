@@ -1,7 +1,7 @@
 <?php
 
 /**
- * OUT LMS — Silent Learner Engine Enrolment Job.
+ * OUT SCLMS — Silent Learner Engine Enrolment Job.
  *
  * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
  * @author    Renatus Bernardo

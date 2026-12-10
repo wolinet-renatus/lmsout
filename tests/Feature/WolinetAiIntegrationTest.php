@@ -1,7 +1,7 @@
 <?php
 
 /**
- * OUT LMS — Unified Wolinet AI Integration & Admin Course Builder Feature Tests.
+ * OUT SCLMS — Unified Wolinet AI Integration & Admin Course Builder Feature Tests.
  *
  * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
  * @author    Renatus Bernardo
@@ -419,7 +419,7 @@ class WolinetAiIntegrationTest extends TestCase
         $this->assertStringNotContainsString('[分类]', (string) $chatResult['content']);
         $this->assertStringNotContainsString('DeepSeek', (string) $chatResult['content']);
         $this->assertStringNotContainsString('深度求索', (string) $chatResult['content']);
-        $this->assertStringContainsString('OUT LMS powered by Wolinet AI', (string) $chatResult['content']);
+        $this->assertStringContainsString('OUT SCLMS powered by Wolinet AI', (string) $chatResult['content']);
 
         $streamedChunks = [];
         $streamResult = $service->stream([['role' => 'user', 'content' => 'Habari']], function (string $chunk) use (&$streamedChunks) {
@@ -438,7 +438,7 @@ class WolinetAiIntegrationTest extends TestCase
             $first = $messages[0] ?? [];
 
             return ($first['role'] ?? '') === 'system'
-                && str_contains((string) ($first['content'] ?? ''), 'OUT LMS Academic AI powered by Wolinet AI');
+                && str_contains((string) ($first['content'] ?? ''), 'OUT SCLMS Academic AI powered by Wolinet AI');
         });
     }
 

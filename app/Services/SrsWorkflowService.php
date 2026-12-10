@@ -652,7 +652,7 @@ class SrsWorkflowService
     }
 
     /**
-     * Mark or issue an OUT LMS campus certificate with unique serial number.
+     * Mark or issue an OUT SCLMS campus certificate with unique serial number.
      */
     public function ensureCertificate(Enrollment $enrollment, ?int $issuedBy = null, string $targetStatus = 'issued'): Enrollment
     {

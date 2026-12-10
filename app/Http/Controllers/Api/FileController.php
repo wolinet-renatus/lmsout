@@ -65,7 +65,7 @@ class FileController extends Controller
     }
 
     /**
-     * Serve private course study files & attachments via signed LMSOUT URLs (hiding vault endpoints).
+     * Serve private course study files & attachments via signed OUT SCLMS URLs (hiding vault endpoints).
      */
     public function downloadAttachment(Request $request, LessonAttachment $attachment)
     {

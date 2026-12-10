@@ -326,7 +326,7 @@ class CoursesController extends Controller
     }
 
     /**
-     * Chromeless Native OUT LMS Sovereign Player Embed endpoint (zero YouTube).
+     * Chromeless Native OUT SCLMS Sovereign Player Embed endpoint (zero YouTube).
      */
     public function embed($id)
     {

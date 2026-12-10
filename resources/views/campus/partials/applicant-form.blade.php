@@ -1,5 +1,5 @@
 {{--
-    OUT LMS · Shared Face-to-Face / Hybrid Applicant Form
+    OUT SCLMS · Shared Face-to-Face / Hybrid Applicant Form
     Mirrors the SCMS Applicants Form as-is (Sections 1, 1.1, 2, 3).
     Used by: Admin/Registrar desk (layouts.admin) and public self-application (layouts.app).
 

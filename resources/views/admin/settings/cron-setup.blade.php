@@ -25,7 +25,7 @@
                     <div class="alert alert-info">
                         <i class="fas fa-info-circle mr-1"></i>
                         <strong>Why is this needed?</strong>
-                        OUT LMS uses a scheduled task runner to automate background jobs like sending live class reminders.
+                        OUT SCLMS uses a scheduled task runner to automate background jobs like sending live class reminders.
                         You need to set up a cron job on your server to trigger all scheduled tasks.
                     </div>
 

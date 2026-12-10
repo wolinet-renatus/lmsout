@@ -110,12 +110,12 @@
                         </div>
                     @endif
 
-                    {{-- Only render LMS OUT Native Player if ended + has recording --}}
+                    {{-- Only render OUT SCLMS Native Player if ended + has recording --}}
                     @if ($lc['status'] === 'ended' && $videoData['url'])
                         <div class="lmsout-player-card rounded-4 overflow-hidden shadow-sm border-0 mb-2" style="background:#0f172a;">
                             <div class="d-flex align-items-center justify-content-between px-3 py-2" style="background: linear-gradient(135deg, #013BA6 0%, #0f172a 100%); color:#fff; border-bottom:2px solid #F4ED2D;">
                                 <div class="d-flex align-items-center gap-2">
-                                    <span class="badge" style="background:#F4ED2D;color:#013BA6;font-weight:700;font-size:11px;">LMS OUT PLAYER</span>
+                                    <span class="badge" style="background:#F4ED2D;color:#013BA6;font-weight:700;font-size:11px;">OUT SCLMS PLAYER</span>
                                     <span class="small fw-semibold text-white">{{ $lesson->title }}</span>
                                 </div>
                                 <span class="badge bg-info text-dark" style="font-size:11px;"><i class="fas fa-broadcast-tower me-1"></i> Live Recording</span>
@@ -270,12 +270,12 @@
                         </div>
                     </div>
                 @else
-                    {{-- Native LMS OUT Video Card (Adaptive HLS Vault + Direct Sovereign Stream) --}}
+                    {{-- Native OUT SCLMS Video Card (Adaptive HLS Vault + Direct Sovereign Stream) --}}
                     @if ($videoData && !empty($videoData['url']))
                         <div class="lmsout-player-card rounded-4 overflow-hidden shadow-sm border-0 mb-2" style="background:#0f172a;">
                             <div class="d-flex align-items-center justify-content-between px-3 py-2 flex-wrap gap-2" style="background: linear-gradient(135deg, #013BA6 0%, #0f172a 100%); color:#fff; border-bottom:2px solid #F4ED2D;">
                                 <div class="d-flex align-items-center gap-2">
-                                    <span class="badge" style="background:#F4ED2D;color:#013BA6;font-weight:700;font-size:11px;">LMS OUT PLAYER</span>
+                                    <span class="badge" style="background:#F4ED2D;color:#013BA6;font-weight:700;font-size:11px;">OUT SCLMS PLAYER</span>
                                     <span class="small fw-semibold text-white">{{ $lesson->title }}</span>
                                 </div>
                                 <span class="badge {{ !empty($videoData['is_hls']) ? 'bg-success' : 'bg-primary' }}" style="font-size:11px;">
@@ -294,10 +294,10 @@
                 @endif
 
                 @if ($videoData && empty($videoData['is_moodle']) && !empty($videoData['url']))
-                    <!-- LMS OUT Native Video Player Controls Bar -->
+                    <!-- OUT SCLMS Native Video Player Controls Bar -->
                     <div class="lmsout-video-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 mb-3 px-3 py-2 rounded-3" style="background:#0f172a;color:#f8fafc;font-size:13px;">
                         <div class="d-flex align-items-center gap-2 flex-wrap">
-                            <span class="text-white-50 small fw-semibold"><i class="fas fa-sliders-h me-1"></i> LMS OUT Controls:</span>
+                            <span class="text-white-50 small fw-semibold"><i class="fas fa-sliders-h me-1"></i> OUT SCLMS Controls:</span>
                             <button type="button" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:12px;" onclick="window.lmsoutVideoSeek && window.lmsoutVideoSeek(-10)" title="Rewind 10s">
                                 <i class="fas fa-undo-alt"></i> -10s
                             </button>

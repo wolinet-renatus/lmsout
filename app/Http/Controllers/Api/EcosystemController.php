@@ -1,7 +1,7 @@
 <?php
 
 /**
- * OUT LMS — Unified Ecosystem API Controller (RustFS HLS, Moodle SSO & Health).
+ * OUT SCLMS — Unified Ecosystem API Controller (RustFS HLS, Moodle SSO & Health).
  *
  * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
  * @author    Renatus Bernardo
@@ -403,7 +403,7 @@ class EcosystemController extends Controller
     }
 
     /**
-     * Signed webhook called by OUT Moodle to push H5P/SCORM/Quiz grades back to LMSOUT.
+     * Signed webhook called by OUT Moodle to push H5P/SCORM/Quiz grades back to OUT SCLMS.
      */
     public function moodleCompletionWebhook(Request $request): JsonResponse
     {
@@ -424,7 +424,7 @@ class EcosystemController extends Controller
 
         $user = User::where('email', $data['email'])->first();
         if (! $user) {
-            return response()->json(['success' => false, 'message' => 'Learner email not found in LMSOUT.'], 404);
+            return response()->json(['success' => false, 'message' => 'Learner email not found in OUT SCLMS.'], 404);
         }
 
         $lessons = Lesson::where('video_type', 'moodle')

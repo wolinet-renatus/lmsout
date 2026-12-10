@@ -758,7 +758,7 @@
                                                 @if(!empty($courseDataArray['intro_video']))
                                                     <div style="width:100%;border-radius:10px;overflow:hidden;background:#0f172a;border:2px solid #013BA6;">
                                                         <div style="padding:5px 10px;background:#013BA6;color:#F4ED2D;font-size:11px;font-weight:700;display:flex;justify-content:space-between;align-items:center;">
-                                                            <span>LMS OUT NATIVE OVERVIEW</span>
+                                                            <span>OUT SCLMS NATIVE OVERVIEW</span>
                                                             <span style="color:#fff;font-weight:600;cursor:pointer;text-decoration:underline;">Replace Video</span>
                                                         </div>
                                                         <video src="{{ $courseDataArray['intro_video'] }}" controls preload="metadata" style="width:100%;max-height:200px;display:block;background:#000;" onclick="event.stopPropagation();"></video>
@@ -870,7 +870,7 @@
                                 </div>
                                 <div class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded border bg-light small text-muted">
                                     <i class="fa-solid fa-shield-halved text-primary"></i>
-                                    <span><strong>LMS OUT Sovereign Media &amp; Assessment Engine</strong> — Module &rarr; Sub-Topic structure; uploaded videos auto-transcode to Adaptive HLS.</span>
+                                    <span><strong>OUT SCLMS Sovereign Media &amp; Assessment Engine</strong> — Module &rarr; Sub-Topic structure; uploaded videos auto-transcode to Adaptive HLS.</span>
                                 </div>
                             </div>
                         </div>

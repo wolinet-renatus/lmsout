@@ -250,7 +250,7 @@
                             <thead class="thead-light">
                                 <tr>
                                     <th>Site Administration / Capability Area</th>
-                                    <th>LMSOUT Unified API</th>
+                                    <th>OUT SCLMS Unified API</th>
                                     <th>SuperAdmin Engine Path</th>
                                     <th>Status</th>
                                     <th>Notes</th>

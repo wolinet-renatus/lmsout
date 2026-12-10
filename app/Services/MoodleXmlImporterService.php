@@ -1,7 +1,7 @@
 <?php
 
 /**
- * OUT LMS — Moodle XML & GIFT Question Bank Importer Service.
+ * OUT SCLMS — Moodle XML & GIFT Question Bank Importer Service.
  *
  * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
  * @author    Renatus Bernardo

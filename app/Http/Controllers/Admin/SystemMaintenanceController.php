@@ -31,7 +31,7 @@ class SystemMaintenanceController extends Controller
     public function status(): View
     {
         $status = [
-            'application' => config('app.name', 'OUT LMS'),
+            'application' => config('app.name', 'OUT SCLMS'),
             'environment' => app()->environment(),
             'debug_mode' => config('app.debug') ? 'Enabled' : 'Disabled',
             'laravel_version' => app()->version(),

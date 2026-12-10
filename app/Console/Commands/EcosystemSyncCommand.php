@@ -1,7 +1,7 @@
 <?php
 
 /**
- * OUT LMS — Unified Ecosystem Sync & Scheduler Command (`ecosystem:sync`).
+ * OUT SCLMS — Unified Ecosystem Sync & Scheduler Command (`ecosystem:sync`).
  *
  * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
  * @author    Renatus Bernardo

@@ -135,7 +135,7 @@ class StudentCourseAccessTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee($this->lesson1->title, false);
         $response->assertSee('0/3 (0%)', false);
-        $response->assertSee('LMS OUT PLAYER', false);
+        $response->assertSee('OUT SCLMS PLAYER', false);
         $response->assertSee('lmsoutVideoSeek(-10)', false);
         $response->assertSee('Theater Mode', false);
         $response->assertDontSee('YouTube Player', false);

@@ -30,7 +30,7 @@ TXT;
 
         $cleaned = $service->sanitizeOutput($dirty);
 
-        $this->assertSame('<h2>Biostatistics</h2><p>Presented by OUT LMS powered by Wolinet AI and Wolinet AI.</p>', $cleaned);
+        $this->assertSame('<h2>Biostatistics</h2><p>Presented by OUT SCLMS powered by Wolinet AI and Wolinet AI.</p>', $cleaned);
     }
 
     public function test_stream_buffer_filters_split_safety_and_vendor_markers_while_preserving_spaces(): void
@@ -74,7 +74,7 @@ TXT;
         $this->assertCount(2, $once);
         $this->assertCount(2, $twice);
         $this->assertSame('system', $once[0]['role']);
-        $this->assertStringContainsString('OUT LMS Academic AI powered by Wolinet AI', $once[0]['content']);
+        $this->assertStringContainsString('OUT SCLMS Academic AI powered by Wolinet AI', $once[0]['content']);
     }
 
     public function test_gemini_service_fails_explicitly_without_templates_when_unconfigured_or_gateway_fails(): void

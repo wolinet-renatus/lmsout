@@ -1,7 +1,7 @@
 <?php
 
 /**
- * OUT LMS — Spreadsheet (Excel / CSV) Question Bank Importer.
+ * OUT SCLMS — Spreadsheet (Excel / CSV) Question Bank Importer.
  *
  * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
  * @author    Renatus Bernardo

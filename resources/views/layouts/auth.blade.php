@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="author" content="LMS OUT — The Open University of Tanzania (OUT)">
+    <meta name="author" content="OUT SCLMS — The Open University of Tanzania (OUT)">
     <meta name="application-name" content="{{ site_name() }}">
     <meta name="theme-color" content="#013ba6">
     <meta name="description" content="{{ $metaDescription ?? site_name() . ' - ' . site_tagline() }}">

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * OUT LMS — Certificate Clearance Gate Evaluator Job.
+ * OUT SCLMS — Certificate Clearance Gate Evaluator Job.
  *
  * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
  * @author    Renatus Bernardo

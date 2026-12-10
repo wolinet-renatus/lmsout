@@ -190,7 +190,7 @@ class CourseCategoryController extends Controller
     }
 
     /**
-     * Synchronize all LMSOUT course categories & subcategories with the silent academic engine catalog.
+     * Synchronize all OUT SCLMS course categories & subcategories with the silent academic engine catalog.
      */
     public function syncEngine(Request $request, MoodleBridgeService $bridge): RedirectResponse|JsonResponse
     {

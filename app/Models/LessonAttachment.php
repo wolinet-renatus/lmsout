@@ -1,7 +1,7 @@
 <?php
 
 /**
- * OUT LMS — LessonAttachment Eloquent Model.
+ * OUT SCLMS — LessonAttachment Eloquent Model.
  *
  * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
  * @author    Renatus Bernardo
