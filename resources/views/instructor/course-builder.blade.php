@@ -456,64 +456,57 @@
                                                             $dMode = old('delivery_mode', $course->delivery_mode ?? 'online');
                                                             $isCampusMode = in_array($dMode, ['face_to_face', 'hybrid'], true);
                                                             $cType = old('course_type', $course->course_type ?? 'course');
-                                                            $dripVal = old('drip_enabled', $course->drip_enabled ?? false);
                                                         @endphp
+                                                        <input type="hidden" name="drip_enabled" value="0">
                                                         <div class="row g-2">
                                                             <div class="col-md-5 mb-2">
-                                                                <label class="small font-weight-bold text-dark mb-1">Delivery Mode</label>
+                                                                <label class="small font-weight-bold text-dark mb-1">How Students Attend</label>
                                                                 <select name="delivery_mode" id="delivery_mode" class="form-control form-control-sm">
-                                                                    <option value="online" {{ $dMode === 'online' ? 'selected' : '' }}>Online (Self-Paced / Direct Checkout)</option>
-                                                                    <option value="face_to_face" {{ $dMode === 'face_to_face' ? 'selected' : '' }}>Face-to-Face (Campus / Short Course)</option>
-                                                                    <option value="hybrid" {{ $dMode === 'hybrid' ? 'selected' : '' }}>Hybrid (Campus + Online LMS)</option>
+                                                                    <option value="online" {{ $dMode === 'online' ? 'selected' : '' }}>Online — Learn Anytime</option>
+                                                                    <option value="face_to_face" {{ $dMode === 'face_to_face' ? 'selected' : '' }}>In-Person — On Campus</option>
+                                                                    <option value="hybrid" {{ $dMode === 'hybrid' ? 'selected' : '' }}>Hybrid — Campus + Online</option>
                                                                 </select>
                                                             </div>
                                                             <div class="col-md-4 mb-2">
-                                                                <label class="small font-weight-bold text-dark mb-1">Content Type</label>
+                                                                <label class="small font-weight-bold text-dark mb-1">Course Format</label>
                                                                 <select name="course_type" class="form-control form-control-sm">
-                                                                    <option value="course" {{ $cType === 'course' ? 'selected' : '' }}>Course</option>
-                                                                    <option value="quiz" {{ $cType === 'quiz' ? 'selected' : '' }}>Quiz</option>
-                                                                    <option value="test_series" {{ $cType === 'test_series' ? 'selected' : '' }}>Test Series (Quizzes Only)</option>
+                                                                    <option value="course" {{ $cType === 'course' ? 'selected' : '' }}>Full Course</option>
+                                                                    <option value="quiz" {{ $cType === 'quiz' ? 'selected' : '' }}>Single Quiz</option>
+                                                                    <option value="test_series" {{ $cType === 'test_series' ? 'selected' : '' }}>Practice Exam Series</option>
                                                                 </select>
                                                             </div>
                                                             <div class="col-md-3 mb-2">
-                                                                <label class="small font-weight-bold text-dark mb-1">Drip Content</label>
-                                                                <select name="drip_enabled" class="form-control form-control-sm">
-                                                                    <option value="0" {{ !$dripVal ? 'selected' : '' }}>No</option>
-                                                                    <option value="1" {{ $dripVal ? 'selected' : '' }}>Yes</option>
-                                                                </select>
+                                                                <label class="small font-weight-bold text-dark mb-1">Course Duration</label>
+                                                                <input type="text" name="duration_label" class="form-control form-control-sm" placeholder="e.g. 4 Weeks"
+                                                                    value="{{ old('duration_label', $course->duration_label ?? '') }}">
                                                             </div>
                                                         </div>
 
                                                         <div id="campusDeliveryFields" class="p-3 rounded border mt-2" style="background:#ffffff; display: {{ $isCampusMode ? 'block' : 'none' }};">
-                                                            <h6 class="text-primary font-weight-bold small mb-3"><i class="fa-solid fa-building-columns me-1"></i> Campus / Short-Course Options</h6>
+                                                            <h6 class="text-primary font-weight-bold small mb-3"><i class="fa-solid fa-building-columns me-1"></i> Campus &amp; Classroom Details</h6>
                                                             <div class="row g-2">
-                                                                <div class="col-md-4 mb-2">
-                                                                    <label class="small font-weight-bold mb-1">Default Branch</label>
-                                                                    <select name="default_branch_id" id="default_branch_id" class="form-control form-control-sm lms-searchable-select" data-search-placeholder="Search branch...">
-                                                                        <option value="">-- Any Branch --</option>
+                                                                <div class="col-md-6 mb-2">
+                                                                    <label class="small font-weight-bold mb-1">Campus / Regional Center</label>
+                                                                    <select name="default_branch_id" id="default_branch_id" class="form-control form-control-sm lms-searchable-select" data-search-placeholder="Search campus...">
+                                                                        <option value="">-- Any Campus --</option>
                                                                         @foreach($campusBranches ?? [] as $cb)
                                                                             <option value="{{ $cb->id }}" {{ (string) old('default_branch_id', $course->default_branch_id ?? '') === (string) $cb->id ? 'selected' : '' }}>{{ $cb->name }}</option>
                                                                         @endforeach
                                                                     </select>
                                                                 </div>
-                                                                <div class="col-md-4 mb-2">
-                                                                    <label class="small font-weight-bold mb-1">Default Venue</label>
+                                                                <div class="col-md-6 mb-2">
+                                                                    <label class="small font-weight-bold mb-1">Classroom / Venue</label>
                                                                     <select name="default_venue_id" id="default_venue_id" class="form-control form-control-sm lms-searchable-select" data-search-placeholder="Search venue...">
-                                                                        <option value="">-- Any Venue --</option>
+                                                                        <option value="">-- Any Classroom --</option>
                                                                         @foreach($campusVenues ?? [] as $cv)
                                                                             <option value="{{ $cv->id }}" data-branch-id="{{ $cv->branch_id }}" {{ (string) old('default_venue_id', $course->default_venue_id ?? '') === (string) $cv->id ? 'selected' : '' }}>{{ $cv->name }}</option>
                                                                         @endforeach
                                                                     </select>
                                                                 </div>
-                                                                <div class="col-md-4 mb-2">
-                                                                    <label class="small font-weight-bold mb-1">Duration</label>
-                                                                    <input type="text" name="duration_label" class="form-control form-control-sm" placeholder="e.g. 4 Weeks • Self-Paced"
-                                                                        value="{{ old('duration_label', $course->duration_label ?? '') }}">
-                                                                </div>
                                                             </div>
                                                             <div class="row g-2 align-items-end mt-1">
                                                                 <div class="col-md-4 mb-2">
-                                                                    <label class="small font-weight-bold mb-1">Attendance Threshold</label>
+                                                                    <label class="small font-weight-bold mb-1">Minimum Attendance Required</label>
                                                                     <div class="input-group input-group-sm">
                                                                         <input type="number" name="attendance_threshold" class="form-control" min="0" max="100"
                                                                             value="{{ old('attendance_threshold', $course->attendance_threshold ?? 75) }}">
@@ -521,12 +514,12 @@
                                                                     </div>
                                                                 </div>
                                                                 <div class="col-md-4 mb-2">
-                                                                    <label class="small font-weight-bold d-block mb-1">Eligibility Discount (Staff/OUT)</label>
+                                                                    <label class="small font-weight-bold d-block mb-1">Staff / OUT Member Discount</label>
                                                                     <label class="custom-control custom-control--checkbox mb-0">
                                                                         <input type="checkbox" name="has_discount" value="1"
                                                                             {{ old('has_discount', $course->has_discount ?? false) ? 'checked' : '' }}>
                                                                         <span class="control-indicator"></span>
-                                                                        <span class="control-label small">Allow Course Discount</span>
+                                                                        <span class="control-label small">Enable Discount</span>
                                                                     </label>
                                                                 </div>
                                                                 <div class="col-md-4 mb-2">
@@ -544,7 +537,7 @@
                                                                         <input type="checkbox" name="allow_online_f2f_payment" value="1"
                                                                             {{ old('allow_online_f2f_payment', $course->allow_online_f2f_payment ?? true) ? 'checked' : '' }}>
                                                                         <span class="control-indicator"></span>
-                                                                        <span class="control-label small">Allow Online Payment Alongside Offline Bank Transfer</span>
+                                                                        <span class="control-label small">Accept Online &amp; Bank Payments</span>
                                                                     </label>
                                                                 </div>
                                                                 @if(!empty($isAdminBuilder))
@@ -553,7 +546,7 @@
                                                                             <input type="checkbox" name="f2f_commission_enabled" value="1"
                                                                                 {{ old('f2f_commission_enabled', $course->f2f_commission_enabled ?? false) ? 'checked' : '' }}>
                                                                             <span class="control-indicator"></span>
-                                                                            <span class="control-label small">Enable Instructor Commission Split (otherwise 100% institutional)</span>
+                                                                            <span class="control-label small">Share Revenue with Instructor (off = 100% OUT)</span>
                                                                         </label>
                                                                     </div>
                                                                 @endif
