@@ -126,32 +126,106 @@ class RustFsMediaService
         $ext = strtolower($file->getClientOriginalExtension() ?: ($file->guessExtension() ?: 'mp4'));
         $filename = time() . '_' . Str::random(12) . '.' . $ext;
         $directory = trim($directory, '/');
+        $targetKey = "{$directory}/{$filename}";
 
-        if ($this->isConfiguredAndEnabled()) {
-            try {
-                $this->applyRuntimeDiskConfig();
-                $path = $file->storeAs($directory, $filename, 'rustfs_media');
-
-                if ($path) {
-                    return [
-                        'disk' => 'rustfs_media',
-                        'path' => $path,
-                    ];
-                }
-            } catch (Throwable $e) {
-                Log::warning('RustFS upload failed; falling back to local public storage.', [
-                    'directory' => $directory,
-                    'error' => $e->getMessage(),
-                ]);
-            }
+        // Losslessly move MP4/MOV moov atom to byte 0 (+faststart) for instant <200ms first-frame playback
+        $faststartTemp = null;
+        $sourcePath = $file->getRealPath();
+        if ($sourcePath && is_file($sourcePath) && in_array($ext, ['mp4', 'mov'], true)) {
+            $faststartTemp = $this->applyFaststartAtom($sourcePath, $ext);
         }
 
-        $path = $file->storeAs($directory, $filename, 'public');
+        $uploadSourcePath = $faststartTemp ?: $sourcePath;
 
-        return [
-            'disk' => 'public',
-            'path' => $path,
-        ];
+        try {
+            if ($this->isConfiguredAndEnabled()) {
+                try {
+                    $this->applyRuntimeDiskConfig();
+                    if ($uploadSourcePath && is_file($uploadSourcePath)) {
+                        $stream = fopen($uploadSourcePath, 'rb');
+                        if (is_resource($stream)) {
+                            $ok = Storage::disk('rustfs_media')->put($targetKey, $stream);
+                            fclose($stream);
+                            if ($ok) {
+                                return [
+                                    'disk' => 'rustfs_media',
+                                    'path' => $targetKey,
+                                ];
+                            }
+                        }
+                    } else {
+                        $path = $file->storeAs($directory, $filename, 'rustfs_media');
+                        if ($path) {
+                            return [
+                                'disk' => 'rustfs_media',
+                                'path' => $path,
+                            ];
+                        }
+                    }
+                } catch (Throwable $e) {
+                    Log::warning('RustFS upload failed; falling back to local public storage.', [
+                        'directory' => $directory,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+
+            if ($uploadSourcePath && is_file($uploadSourcePath)) {
+                $stream = fopen($uploadSourcePath, 'rb');
+                if (is_resource($stream)) {
+                    Storage::disk('public')->put($targetKey, $stream);
+                    fclose($stream);
+
+                    return [
+                        'disk' => 'public',
+                        'path' => $targetKey,
+                    ];
+                }
+            }
+
+            $path = $file->storeAs($directory, $filename, 'public');
+
+            return [
+                'disk' => 'public',
+                'path' => $path,
+            ];
+        } finally {
+            if ($faststartTemp && is_file($faststartTemp)) {
+                @unlink($faststartTemp);
+            }
+        }
+    }
+
+    /**
+     * Losslessly relocate MP4/MOV moov metadata atom to the start of the file for instant progressive playback.
+     */
+    private function applyFaststartAtom(string $sourcePath, string $ext): ?string
+    {
+        $cfg = $this->getConfig();
+        $ffmpeg = trim((string) ($cfg['ffmpeg_binary'] ?? '/usr/bin/ffmpeg'));
+        if ($ffmpeg === '' || ! is_executable($ffmpeg) || ! function_exists('exec')) {
+            return null;
+        }
+
+        $tmpFile = sys_get_temp_dir() . '/lmsout_fs_' . Str::random(12) . '.' . $ext;
+        $cmd = sprintf(
+            '%s -y -v error -i %s -c copy -movflags +faststart %s 2>/dev/null',
+            escapeshellcmd($ffmpeg),
+            escapeshellarg($sourcePath),
+            escapeshellarg($tmpFile)
+        );
+        $exitCode = 1;
+        @exec($cmd, $out, $exitCode);
+
+        if ($exitCode === 0 && is_file($tmpFile) && @filesize($tmpFile) > 0) {
+            return $tmpFile;
+        }
+
+        if (is_file($tmpFile)) {
+            @unlink($tmpFile);
+        }
+
+        return null;
     }
 
     /**
@@ -338,6 +412,10 @@ class RustFsMediaService
      */
     public function streamObject(Request $request, string $disk, string $path): Response
     {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            @session_write_close();
+        }
+
         $normalized = preg_replace('#^https?://[^/]+/#i', '', trim($path)) ?? trim($path);
         $cleanPath = ltrim((string) preg_replace('#^storage/#i', '', ltrim($normalized, '/')), '/');
 
@@ -352,13 +430,9 @@ class RustFsMediaService
         if ($tryRustFsFirst && $this->isConfiguredAndEnabled()) {
             try {
                 $this->applyRuntimeDiskConfig();
-                $storage = Storage::disk($rustFsDisk);
-
-                if ($storage->exists($cleanPath)) {
-                    $mime = $storage->mimeType($cleanPath) ?: 'video/mp4';
-                    $size = (int) $storage->size($cleanPath);
-
-                    return $this->streamS3WithRange($request, $rustFsDisk, $cleanPath, $size, $mime);
+                $s3Response = $this->streamS3NativeRange($request, $rustFsDisk, $cleanPath);
+                if ($s3Response !== null) {
+                    return $s3Response;
                 }
             } catch (Throwable $e) {
                 Log::warning('RustFS stream failed; checking local fallback.', [
@@ -719,6 +793,143 @@ class RustFsMediaService
         } catch (Throwable) {
             return [];
         }
+    }
+
+    /**
+     * Ultra-fast native S3 Range streaming: 1 S3 HeadObject + 1 S3 GetObject(Range) with zero byte-skipping.
+     */
+    private function streamS3NativeRange(Request $request, string $disk, string $key): ?StreamedResponse
+    {
+        $adapter = Storage::disk($disk);
+        $client = method_exists($adapter, 'getClient') ? $adapter->getClient() : null;
+        $bucket = (string) config("filesystems.disks.{$disk}.bucket", '');
+
+        if (! $client || $bucket === '') {
+            if (! $adapter->exists($key)) {
+                return null;
+            }
+            $mime = $adapter->mimeType($key) ?: 'video/mp4';
+            $size = (int) $adapter->size($key);
+
+            return $this->streamS3WithRange($request, $disk, $key, $size, $mime);
+        }
+
+        try {
+            $head = $client->headObject([
+                'Bucket' => $bucket,
+                'Key' => $key,
+            ]);
+        } catch (Throwable $e) {
+            $msg = strtolower($e->getMessage());
+            if (str_contains($msg, '404') || str_contains($msg, 'not found') || str_contains($msg, 'nosuchkey')) {
+                return null;
+            }
+            throw $e;
+        }
+
+        $size = (int) ($head['ContentLength'] ?? 0);
+        $mime = (string) ($head['ContentType'] ?? 'video/mp4');
+        if ($mime === '' || $mime === 'application/octet-stream') {
+            $mime = $this->guessVideoMimeFromPath($key);
+        }
+        $etag = (string) ($head['ETag'] ?? '');
+
+        if ($size <= 0) {
+            return null;
+        }
+
+        $start = 0;
+        $end = $size - 1;
+        $status = 200;
+        $maxBurstBytes = 2 * 1024 * 1024; // 2MB instant-start window for open-ended Range requests
+
+        $rangeHeader = $request->header('Range');
+        if ($rangeHeader && preg_match('/bytes=(\d*)-(\d*)/', $rangeHeader, $matches)) {
+            $hasStart = $matches[1] !== '';
+            $hasEnd = $matches[2] !== '';
+
+            if ($hasStart) {
+                $reqStart = (int) $matches[1];
+                $reqEnd = $hasEnd
+                    ? min($size - 1, (int) $matches[2])
+                    : min($size - 1, $reqStart + $maxBurstBytes - 1);
+            } elseif ($hasEnd) {
+                // Suffix range: bytes=-N (e.g. moov atom lookup at end of MP4)
+                $suffix = (int) $matches[2];
+                $reqStart = max(0, $size - $suffix);
+                $reqEnd = $size - 1;
+            } else {
+                $reqStart = 0;
+                $reqEnd = min($size - 1, $maxBurstBytes - 1);
+            }
+
+            if ($reqStart <= $reqEnd && $reqStart < $size) {
+                $start = $reqStart;
+                $end = $reqEnd;
+                $status = 206;
+            }
+        }
+
+        $length = max(0, $end - $start + 1);
+        $isPublicPreview = str_contains($key, '/intro/') || str_contains($key, '/sovereign/');
+        $headers = [
+            'Content-Type' => $mime,
+            'Accept-Ranges' => 'bytes',
+            'Content-Length' => (string) $length,
+            'Cache-Control' => $isPublicPreview ? 'public, max-age=86400' : 'private, max-age=3600',
+            'X-Accel-Buffering' => 'no',
+        ];
+        if ($etag !== '') {
+            $headers['ETag'] = $etag;
+        }
+        if ($status === 206) {
+            $headers['Content-Range'] = "bytes {$start}-{$end}/{$size}";
+        }
+
+        $getParams = [
+            'Bucket' => $bucket,
+            'Key' => $key,
+        ];
+        if ($status === 206 || $length < $size) {
+            $getParams['Range'] = "bytes={$start}-{$end}";
+        }
+
+        return new StreamedResponse(function () use ($client, $getParams): void {
+            $result = $client->getObject($getParams);
+            $body = $result['Body'] ?? null;
+            if (! $body) {
+                return;
+            }
+
+            if (method_exists($body, 'eof') && method_exists($body, 'read')) {
+                while (! $body->eof()) {
+                    echo $body->read(262144); // 256KB fast chunks
+                    if (connection_aborted()) {
+                        break;
+                    }
+                    flush();
+                }
+                if (method_exists($body, 'close')) {
+                    $body->close();
+                }
+            } else {
+                echo (string) $body;
+                flush();
+            }
+        }, $status, $headers);
+    }
+
+    private function guessVideoMimeFromPath(string $path): string
+    {
+        return match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+            'webm' => 'video/webm',
+            'mov' => 'video/quicktime',
+            'avi' => 'video/x-msvideo',
+            'mkv' => 'video/x-matroska',
+            'm3u8' => 'application/vnd.apple.mpegurl',
+            'ts' => 'video/mp2t',
+            default => 'video/mp4',
+        };
     }
 
     private function streamS3WithRange(Request $request, string $disk, string $key, int $size, string $mime): StreamedResponse
