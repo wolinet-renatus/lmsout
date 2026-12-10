@@ -348,16 +348,26 @@ class RustFsMediaService
                     ? storage_path('app/private/' . $cleanPath)
                     : storage_path('app/public/' . $cleanPath));
 
-            if (! is_file($candidate)) {
-                $alt = storage_path('app/' . $cleanPath);
+            if (is_file($candidate)) {
+                return new BinaryFileResponse($candidate);
+            }
+
+            foreach ([
+                storage_path('app/' . $cleanPath),
+                public_path($cleanPath),
+                public_path('assets/media/' . basename($cleanPath)),
+            ] as $alt) {
                 if (is_file($alt)) {
-                    $candidate = $alt;
-                } else {
-                    abort(404, 'Video object not found.');
+                    return new BinaryFileResponse($alt);
                 }
             }
 
-            return new BinaryFileResponse($candidate);
+            // If object was provisioned into OUT RustFS while URL omitted &disk=rustfs_media, stream from RustFS
+            if ($this->isConfiguredAndEnabled()) {
+                $disk = 'rustfs_media';
+            } else {
+                abort(404, 'Video object not found.');
+            }
         }
 
         try {

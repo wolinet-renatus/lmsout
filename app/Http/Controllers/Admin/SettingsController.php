@@ -1210,9 +1210,29 @@ class SettingsController extends Controller
      */
     public function syncAllEngine(\App\Services\MoodleBridgeService $moodle)
     {
-        $result = $moodle->syncAllToEngine();
+        @set_time_limit(300);
+        @ini_set('max_execution_time', '300');
 
-        return response()->json($result);
+        try {
+            $result = $moodle->syncAllToEngine();
+
+            return response()->json($result, ! empty($result['ok']) ? 200 : 422);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Ecosystem full engine sync failed.', [
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'ok' => false,
+                'categories' => 0,
+                'courses' => 0,
+                'structures' => 0,
+                'enrolments' => 0,
+                'question_banks' => 0,
+                'errors' => [$e->getMessage()],
+                'message' => 'Full engine sync failed: ' . $e->getMessage(),
+            ], 502);
+        }
     }
 
     /**

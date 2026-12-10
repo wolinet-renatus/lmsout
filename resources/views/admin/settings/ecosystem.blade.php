@@ -455,7 +455,9 @@
                 renderProbe(
                     'moodleTestResult',
                     !!data.ok,
-                    `<strong>${data.ok ? 'Full Engine Sync Complete' : 'Sync Failed'}:</strong> Categories: ${data.categories || 0}, Courses: ${data.courses || 0}, Curriculum: ${data.structures || 0}, Enrolments: ${data.enrolments || 0}, Question Banks: ${data.question_banks || 0}`
+                    data.ok
+                        ? `<strong>Full Engine Sync Complete:</strong> Categories: ${data.categories || 0}, Courses: ${data.courses || 0}, Curriculum: ${data.structures || 0}, Enrolments: ${data.enrolments || 0}, Question Banks: ${data.question_banks || 0}`
+                        : `<strong>Sync Failed:</strong> ${data.message || (Array.isArray(data.errors) ? data.errors.join('; ') : 'Check OUT Moodle connectivity.')}`
                 );
             } catch (e) {
                 renderProbe('moodleTestResult', false, 'Sync error: ' + e.message);

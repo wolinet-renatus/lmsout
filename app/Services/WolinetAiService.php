@@ -91,8 +91,13 @@ class WolinetAiService
     public function isConfigured(): bool
     {
         $cfg = $this->getConfig();
+        $key = trim((string) ($cfg['api_key'] ?? ''));
 
-        return $cfg['base_url'] !== '' && $cfg['api_key'] !== '';
+        if ($cfg['base_url'] === '' || $key === '') {
+            return false;
+        }
+
+        return ! preg_match('/^(YOUR_|CHANGE_ME|REPLACE_ME|sk-placeholder)/i', $key);
     }
 
     /**

@@ -39,6 +39,8 @@
 11. [Operations, Backups & Automated Test Verification](#11-operations-backups--automated-test-verification)
 12. [Unified Monorepo Project Structure & Folder Tree](#12-unified-monorepo-project-structure--folder-tree)
 13. [Unified Docker Bridge Stack, Service Customizations & CI/CD](#13-unified-docker-bridge-stack-service-customizations--cicd)
+14. [Authorship & Licensing (`Wolinet Licence`)](#14-authorship--licensing-wolinet-licence)
+15. [Stakeholder Demonstration & Live Credentials Guide](#15-stakeholder-demonstration--live-credentials-guide)
 
 ---
 
@@ -454,3 +456,69 @@ lmsout/
 - **Lead Author:** Renatus Bernardo (`* @author Renatus Bernardo`)
 - **Institutional Beneficiary:** The Open University of Tanzania (OUT) — IEMT
 - **License Terms:** Governed by the **Wolinet Licence** ([LICENSE](LICENSE)), preserving upstream **MIT**, **Apache-2.0** ([services/out-rustfs/LICENSE](services/out-rustfs/LICENSE)), and **GNU GPL-3.0** ([services/out-moodle/COPYING.txt](services/out-moodle/COPYING.txt)) attributions where derived.
+
+---
+
+## 15. Stakeholder Demonstration & Live Credentials Guide
+
+### 15.1 Production Service Endpoints (Cloudflare CDN + Origin Stack)
+
+| Product / Portal | Live HTTPS URL | Purpose |
+| :--- | :--- | :--- |
+| **LMSOUT Main Portal** | `https://lmsout.wolinet.com` | Public storefront, Course Catalog, Student/Instructor/Admin/SCMS portals, REST API |
+| **OUT Moodle (OER & LTI)** | `https://moodle-lmsout.wolinet.com` | Interactive H5P/SCORM/LTI engine, Question Banks, and course workspace |
+| **OUT RustFS Object Vault** | `https://vault-lmsout.wolinet.com/out/console/auth/login/` | Private S3 media (`out-media-raw`, `out-media-hls`), Moodle objects (`out-moodle-objects`), backups (`out-backups`) |
+| **Ecosystem Health JSON** | `https://lmsout.wolinet.com/api/ecosystem/health` | Live status of RustFS, Moodle Bridge, Wolinet AI Gateway, and schedulers |
+
+---
+
+### 15.2 Stakeholder Demo Accounts (`LMSOUT`)
+
+Quick role switcher is available at `/demo-login` (or standard `/login`).  
+*(Security reminder: rotate all seeded passwords immediately after stakeholder sign-off.)*
+
+| Role | Email | Default Seeded Password | Portal Path |
+| :--- | :--- | :--- | :--- |
+| **Super Administrator** | `superadmin@lsmout.ac.tz` | `password` | `/admin/dashboard` |
+| **Administrator** | `admin@lsmout.ac.tz` | `password` | `/admin/dashboard` |
+| **Director** | `director@lsmout.ac.tz` | `password` | `/admin/dashboard` |
+| **Deputy Director** | `deputy.director@lsmout.ac.tz` | `password` | `/admin/dashboard` |
+| **Branch Registrar** | `branch.manager@lsmout.ac.tz` | `password` | `/admin/dashboard` |
+| **Training Coordinator** | `coordinator@lsmout.ac.tz` | `password` | `/admin/dashboard` |
+| **Accountant** | `accountant@lsmout.ac.tz` | `password` | `/admin/dashboard` |
+| **Center Staff** | `staff@lsmout.ac.tz` | `password` | `/admin/dashboard` |
+| **Instructor / Tutor** | `instructor@lsmout.ac.tz` | `password` | `/instructor/dashboard` |
+| **Student / Learner** | `student@lsmout.ac.tz` | `password` | `/student/dashboard` |
+
+---
+
+### 15.3 OUT Moodle & OUT RustFS Console Credentials
+
+Because [`deploy/setup-cyberpanel-full.sh`](deploy/setup-cyberpanel-full.sh) generates unique cryptographic passwords on first server provisioning inside `docker/.env.docker` (`chmod 600`), retrieve your live production passwords directly on the server via SSH:
+
+```bash
+grep -E '^(MOODLE_ADMIN_USER|MOODLE_ADMIN_PASS|RUSTFS_ACCESS_KEY|RUSTFS_SECRET_KEY)=' \
+  /home/lmsout.wolinet.com/public_html/docker/.env.docker
+```
+
+| Service | Login URL | Username | Password Source |
+| :--- | :--- | :--- | :--- |
+| **OUT Moodle Admin** | `https://moodle-lmsout.wolinet.com/login/index.php` | `outadmin` (`MOODLE_ADMIN_USER`) | `MOODLE_ADMIN_PASS` in `docker/.env.docker` (local dev default: `OutMoodleAdmin2026!`) |
+| **OUT RustFS Console** | `https://vault-lmsout.wolinet.com/out/console/auth/login/` | `outvaultadmin` (`RUSTFS_ACCESS_KEY`) | `RUSTFS_SECRET_KEY` in `docker/.env.docker` (local dev default: `OutVaultSovereign2026!`) |
+
+---
+
+### 15.4 Recommended 10-Minute Stakeholder Walkthrough
+
+1. **Storefront & Bilingual Experience (`https://lmsout.wolinet.com`):**
+   - Switch **EN / SW** language toggle in the header, browse the 16 Face-to-Face/Hybrid OUT Short Courses (`TZS`) + Online courses, and open any course card for instant 0ms video playback (`playsinline` mobile-ready).
+2. **Campus Short-Course Application & Billing (`/courses/{id}/apply`):**
+   - Submit an applicant for a regional OUT branch (`Kinondoni`, `Arusha`, `Mwanza`, etc.), choose `Full`, `Half`, or `Quarter` installment plan, and review generated invoice & payment status as **Accountant** (`accountant@lsmout.ac.tz`).
+3. **AI Course Builder & Multilingual Content (`instructor@lsmout.ac.tz`):**
+   - Open `/instructor/courses/create`, enter an English or Kiswahili course title, click **Generate Description** and **AI Course Builder** (powered by **OUT LMS Academic AI / Wolinet AI**), and preview generated modules, quizzes, and rubrics.
+4. **OUT Moodle Interactive Engine & Question Banks (`admin@lsmout.ac.tz`):**
+   - Visit `/admin/settings/ecosystem` to inspect live **OUT RustFS**, **OUT Moodle**, and **Sovereign Media** health, or open `https://moodle-lmsout.wolinet.com` to view the 25 synced categories, 22 courses, and 3 institutional Question Banks.
+5. **Sovereign Object Vault & Offsite Cloudflare R2 Backups:**
+   - Sign in at `https://vault-lmsout.wolinet.com/out/console/auth/login/` to view the 4 private buckets (`out-media-raw`, `out-media-hls`, `out-moodle-objects`, `out-backups`), and run `php artisan ecosystem:sync --backup-vault` on the server to demonstrate dual-vault backup to **OUT RustFS + Cloudflare R2 (`lmsout-backups`)**.
+6. **QR-Verified Certificates (`/verify-certificate`):**
+   - Issue a completion certificate from the Clearance Queue and scan/open the public verification link.
