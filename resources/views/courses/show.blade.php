@@ -1236,13 +1236,16 @@
 
 @section('content')
     @php
-        $displayRating = $averageRating > 0 ? $averageRating : 5.0;
+        $displayRating = $totalReviews > 0 ? (float) $averageRating : 0.0;
         $roundedRating = (int) round($displayRating);
         $studentsCount = (int) ($course->students_count ?? 0);
 
         $hours = intdiv((int) $totalDuration, 60);
         $minutes = ((int) $totalDuration) % 60;
-        $formattedDuration = ($hours > 0 ? $hours . 'h ' : '') . ($minutes > 0 ? $minutes . 'm' : ($hours === 0 ? '45m' : '0m'));
+        $computedDuration = ((int) $totalDuration) > 0
+            ? trim(($hours > 0 ? $hours . 'h ' : '') . ($minutes > 0 ? $minutes . 'm' : ''))
+            : 'Self-paced';
+        $formattedDuration = filled($course->duration_label) ? (string) $course->duration_label : $computedDuration;
 
         $instructorName = $course->instructor->name ?? __('frontend.unknown_instructor');
         $instructorInitials = collect(explode(' ', trim($instructorName)))
@@ -1258,26 +1261,15 @@
         if (!empty($course->objectives)) {
             $objectivesList = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', strip_tags($course->objectives)))));
         }
-        if (empty($objectivesList)) {
-            $objectivesList = [
-                'Build real-world production projects from scratch',
-                'Understand core architecture & industry best practices',
-                'Master practical workflows and hands-on techniques',
-            ];
-        }
 
         $requirementsList = [];
         if (!empty($course->requirements)) {
             $requirementsList = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', strip_tags($course->requirements)))));
         }
-        if (empty($requirementsList)) {
-            $requirementsList = [
-                'Basic computer skills',
-                'Internet connection and a modern web browser',
-            ];
-        }
 
         $allQuizzes = $course->topics->flatMap(fn($topic) => $topic->quizzes ?? collect());
+        $allAssignments = $course->topics->flatMap(fn($topic) => $topic->assignments ?? collect());
+        $courseFaqs = $course->relationLoaded('faqs') ? $course->faqs : collect();
         $firstPreviewLesson = $course->topics->flatMap(fn($topic) => $topic->lessons ?? collect())->first(fn($l) => $l->is_preview && ($l->video_url || $l->video_path));
         $avatarPalette = ['#013ba6', '#0d9488', '#7c3aed', '#0284c7', '#db2777', '#ea580c'];
     @endphp
@@ -1405,30 +1397,55 @@
                                 <!-- Tab 1: Overview (Learn + Requirements + Description in one compact panel) -->
                                 <div class="tab-pane fade show active" id="cdPaneOverview" role="tabpanel" aria-labelledby="cdTabOverviewBtn">
                                     <div class="row g-3">
-                                        <div class="col-md-6">
-                                            <h2 class="lmsout-cd-compact-heading">{{ __('frontend.what_learn') }}</h2>
-                                            <ul class="lmsout-cd-learn-grid" style="grid-template-columns: 1fr; gap: 6px;">
-                                                @foreach($objectivesList as $objective)
-                                                    <li style="font-size: 12.5px;">
-                                                        <i class="fa-solid fa-circle-check"></i>
-                                                        <span>{{ $objective }}</span>
-                                                    </li>
-                                                @endforeach
-                                            </ul>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <h2 class="lmsout-cd-compact-heading">{{ __('frontend.requirements') }}</h2>
-                                            <ul class="lmsout-cd-req-list mb-3" style="font-size: 12.5px;">
-                                                @foreach($requirementsList as $req)
-                                                    <li>{{ $req }}</li>
-                                                @endforeach
-                                            </ul>
+                                        @if(!empty($objectivesList))
+                                            <div class="col-md-6">
+                                                <h2 class="lmsout-cd-compact-heading">{{ __('frontend.what_learn') }}</h2>
+                                                <ul class="lmsout-cd-learn-grid" style="grid-template-columns: 1fr; gap: 6px;">
+                                                    @foreach($objectivesList as $objective)
+                                                        <li style="font-size: 12.5px;">
+                                                            <i class="fa-solid fa-circle-check"></i>
+                                                            <span>{{ $objective }}</span>
+                                                        </li>
+                                                    @endforeach
+                                                </ul>
+                                            </div>
+                                        @endif
+                                        <div class="{{ !empty($objectivesList) ? 'col-md-6' : 'col-12' }}">
+                                            @if(!empty($requirementsList))
+                                                <h2 class="lmsout-cd-compact-heading">{{ __('frontend.requirements') }}</h2>
+                                                <ul class="lmsout-cd-req-list mb-3" style="font-size: 12.5px;">
+                                                    @foreach($requirementsList as $req)
+                                                        <li>{{ $req }}</li>
+                                                    @endforeach
+                                                </ul>
+                                            @endif
                                             <h2 class="lmsout-cd-compact-heading">{{ __('frontend.description') }}</h2>
                                             <div class="lmsout-cd-desc" style="font-size: 12.5px;">
                                                 {!! $course->description ?? '<p>' . __('frontend.no_description') . '</p>' !!}
                                             </div>
                                         </div>
                                     </div>
+                                    @if($courseFaqs->count() > 0)
+                                        <div class="mt-4 pt-3 border-top">
+                                            <h2 class="lmsout-cd-compact-heading mb-2">Frequently Asked Questions</h2>
+                                            <div class="accordion accordion-flush" id="cdCourseFaqs">
+                                                @foreach($courseFaqs as $faqIdx => $faq)
+                                                    <div class="accordion-item border rounded mb-2">
+                                                        <h3 class="accordion-header">
+                                                            <button class="accordion-button collapsed py-2 px-3 small fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#cdFaqCollapse{{ $faqIdx }}">
+                                                                {{ $faq->question }}
+                                                            </button>
+                                                        </h3>
+                                                        <div id="cdFaqCollapse{{ $faqIdx }}" class="accordion-collapse collapse" data-bs-parent="#cdCourseFaqs">
+                                                            <div class="accordion-body py-2 px-3 small text-muted">
+                                                                {{ $faq->answer }}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    @endif
                                 </div>
 
                                 <!-- Tab 2: Course Content / Curriculum -->
@@ -1466,11 +1483,11 @@
                                                                             ? (app(\App\Services\RustFsMediaService::class)->getLessonPlaybackDescriptor($lesson)['url'] ?? '')
                                                                             : ($lesson->video_type === 'url' ? (string) $lesson->getRawOriginal('video_url') : '');
                                                                         $canPlayPreview = $lesson->is_preview && $previewMediaUrl !== '' && !preg_match('/(youtube\.com|youtu\.be|vimeo\.com)/i', $previewMediaUrl);
-                                                                        $lessonMins = (int) ($lesson->duration ?: 15);
+                                                                        $lessonMins = max(0, (int) ($lesson->duration ?? 0));
                                                                     @endphp
                                                                     <li class="lmsout-cd-lesson-item">
                                                                         <div class="lmsout-cd-lesson-item__left">
-                                                                            @if($lesson->is_preview || $lessonIdx === 0)
+                                                                            @if($lesson->is_preview)
                                                                                 <i class="fa-regular fa-circle-play lmsout-cd-lesson-item__icon-play"></i>
                                                                             @else
                                                                                 <i class="fa-solid fa-lock lmsout-cd-lesson-item__icon-lock"></i>
@@ -1488,12 +1505,14 @@
                                                                                 <span class="lmsout-cd-lesson-item__name">{{ $lesson->title }}</span>
                                                                             @endif
 
-                                                                            @if($lesson->is_preview || $lessonIdx === 0)
+                                                                            @if($lesson->is_preview)
                                                                                 <span class="lmsout-cd-lesson-item__preview-badge">{{ __('frontend.preview') }}</span>
                                                                             @endif
                                                                         </div>
 
-                                                                        <span class="lmsout-cd-lesson-item__duration">{{ $lessonMins }}m</span>
+                                                                        @if($lessonMins > 0)
+                                                                            <span class="lmsout-cd-lesson-item__duration">{{ $lessonMins }}m</span>
+                                                                        @endif
                                                                     </li>
                                                                 @endforeach
                                                             </ul>
@@ -1513,7 +1532,30 @@
                                                                     <span>{{ $course->title }} — {{ $quiz->title }}</span>
                                                                 </div>
                                                                 <div class="lmsout-cd-quiz-item__sub">
-                                                                    Passing score: {{ $quiz->passing_score ?? 70 }}% &bull; {{ $quiz->questions ? $quiz->questions->count() : 5 }} questions
+                                                                    @php $qCount = ($quiz->questions && $quiz->questions->count() > 0) ? $quiz->questions->count() : (int) ($quiz->random_questions_count ?? 0); @endphp
+                                                                    Passing score: {{ $quiz->passing_score ?? 70 }}%{{ $qCount > 0 ? ' • ' . $qCount . ' questions' : '' }}
+                                                                </div>
+                                                            </div>
+                                                            <span class="lmsout-cd-quiz-item__lock">
+                                                                <i class="fa-solid fa-lock"></i> Enroll to unlock
+                                                            </span>
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+                                            @endif
+
+                                            @if($allAssignments->count() > 0)
+                                                <div class="lmsout-cd-quiz-box mt-2">
+                                                    <div class="lmsout-cd-quiz-box__heading">Assignments ({{ $allAssignments->count() }})</div>
+                                                    @foreach($allAssignments as $assignment)
+                                                        <div class="lmsout-cd-quiz-item">
+                                                            <div>
+                                                                <div class="lmsout-cd-quiz-item__title">
+                                                                    <i class="fa-regular fa-file-lines"></i>
+                                                                    <span>{{ $assignment->title }}</span>
+                                                                </div>
+                                                                <div class="lmsout-cd-quiz-item__sub">
+                                                                    Max score: {{ $assignment->max_score ?? 100 }} pts
                                                                 </div>
                                                             </div>
                                                             <span class="lmsout-cd-quiz-item__lock">

@@ -34,6 +34,7 @@ use Illuminate\Support\Facades\Mail;
 use App\Mail\CourseUpdatedMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\JsonResponse;
@@ -228,8 +229,11 @@ class CourseBuilderController extends Controller
                                     $storageDisk = $uploaded['disk'];
                                     $hlsStatus = 'pending';
                                 } elseif (!empty($lessonData['video_path'])) {
-                                    $lessonVideoPath = str_replace(asset('storage/'), '', $lessonData['video_path']);
-                                    $storageDisk = $lessonData['storage_disk'] ?? 'public';
+                                    $rawPath = trim((string) $lessonData['video_path']);
+                                    $rawPath = preg_replace('#^https?://[^/]+/#i', '', $rawPath) ?? $rawPath;
+                                    $lessonVideoPath = ltrim((string) preg_replace('#^storage/#i', '', ltrim($rawPath, '/')), '/');
+                                    $storageDisk = $lessonData['storage_disk'] ?? (app(RustFsMediaService::class)->isConfiguredAndEnabled() ? 'rustfs_media' : 'public');
+                                    $hlsStatus = 'pending';
                                 }
                             } elseif (!$isLiveLesson) {
                                 $lessonVideoUrl = $lessonData['video_url'] ?? ($lessonData['moodle_launch_url'] ?? null);
@@ -260,7 +264,11 @@ class CourseBuilderController extends Controller
                             ]);
 
                             if ($hlsStatus === 'pending' && $lessonVideoPath) {
-                                TranscodeLessonVideoToHlsJob::dispatch($createdLesson->id);
+                                try {
+                                    TranscodeLessonVideoToHlsJob::dispatch($createdLesson->id);
+                                } catch (\Throwable $e) {
+                                    Log::warning('HLS transcode dispatch failed on course store', ['lesson_id' => $createdLesson->id, 'error' => $e->getMessage()]);
+                                }
                             }
 
                             $this->syncLessonAttachments($request, $createdLesson, $topicIndex, $lessonIndex, $lessonData);
@@ -286,15 +294,13 @@ class CourseBuilderController extends Controller
 
                             if (isset($quizData['questions']) && is_array($quizData['questions'])) {
                                 foreach ($quizData['questions'] as $questionIndex => $questionData) {
-                                    $options = $questionData['options'] ?? [];
-                                    if (is_string($options)) {
-                                        $options = json_decode($options, true) ?? [];
-                                    }
+                                    $questionType = (string) ($questionData['type'] ?? 'multiple-choice');
+                                    $options = $this->normalizeQuestionOptions($questionData['options'] ?? [], $questionType);
 
                                     QuizQuestion::create([
                                         'quiz_id' => $quiz->id,
                                         'question' => $questionData['question'] ?? '',
-                                        'type' => $questionData['type'] ?? 'multiple-choice',
+                                        'type' => $questionType,
                                         'options' => $options,
                                         'correct_answer' => max(0, (int) ($questionData['correct_answer'] ?? 0)),
                                         'correct_answer_text' => $questionData['correct_answer_text'] ?? null,
@@ -393,17 +399,27 @@ class CourseBuilderController extends Controller
 
             DB::commit();
 
-            SyncCourseToEngineJob::dispatch($course->id);
-            foreach ($course->topics()->with('quizzes')->get() as $syncedTopic) {
-                foreach ($syncedTopic->quizzes as $syncedQuiz) {
-                    ProvisionQuizToEngineJob::dispatch($syncedQuiz->id);
+            try {
+                SyncCourseToEngineJob::dispatch($course->id);
+                foreach ($course->topics()->with('quizzes')->get() as $syncedTopic) {
+                    foreach ($syncedTopic->quizzes as $syncedQuiz) {
+                        ProvisionQuizToEngineJob::dispatch($syncedQuiz->id);
+                    }
                 }
+            } catch (\Throwable $syncEx) {
+                Log::warning('Post-commit Sovereign Engine sync dispatch failed on store', [
+                    'course_id' => $course->id,
+                    'error' => $syncEx->getMessage(),
+                ]);
             }
 
-            $publish = filter_var($request->input('status', 'draft'), FILTER_VALIDATE_BOOLEAN) || $request->input('status') === 'published';
-            $successMessage = $publish
-                ? 'Course submitted successfully! It is pending admin approval.'
-                : 'Course saved as draft successfully!';
+            if ($course->status === 'published') {
+                $successMessage = 'Course published successfully!';
+            } elseif ($course->status === 'pending') {
+                $successMessage = 'Course submitted successfully! It is pending admin approval.';
+            } else {
+                $successMessage = 'Course saved as draft successfully!';
+            }
 
             $redirectUrl = $isAdmin ? route('admin.courses.index') : route('instructor.courses');
 
@@ -569,7 +585,7 @@ class CourseBuilderController extends Controller
                             'type'             => 'lesson',
                             'videoType'        => $lesson->video_type,
                             'videoUrl'         => $lesson->getRawOriginal('video_url') ?: $lesson->video_url,
-                            'videoPath'        => $lesson->video_path ? asset('storage/' . $lesson->video_path) : null,
+                            'videoPath'        => $lesson->video_path ? ltrim((string) $lesson->video_path, '/') : null,
                             'storageDisk'      => $lesson->storage_disk ?? 'public',
                             'hlsStatus'        => $lesson->hls_status,
                             'moodleCourseId'   => $lesson->moodle_course_id,
@@ -756,9 +772,8 @@ class CourseBuilderController extends Controller
                 'seo_tags' => $request->input('seo_tags', $course->seo_tags),
                 'marketing_copy' => is_array($request->input('marketing_copy')) ? $request->input('marketing_copy') : $course->marketing_copy,
                 'status'         => $newStatus,
+                'engine_sync_status' => 'queued',
                 'is_live_course' => filter_var($request->input('is_live_course', false), FILTER_VALIDATE_BOOLEAN),
-                'has_discount'   => filter_var($request->input('has_discount', false), FILTER_VALIDATE_BOOLEAN),
-                'discount_amount' => (float) ($request->input('discount_amount', 0) ?: 0),
                 'attendance_threshold' => max(0, min(100, (int) ($request->input('attendance_threshold', 75) ?? 75))),
                 'allow_online_f2f_payment' => filter_var($request->input('allow_online_f2f_payment', false), FILTER_VALIDATE_BOOLEAN),
             ];
@@ -775,6 +790,8 @@ class CourseBuilderController extends Controller
                 );
                 $updatePayload['regular_price'] = $request->pricing_model === 'paid' ? $request->regular_price : null;
                 $updatePayload['sale_price'] = $request->pricing_model === 'paid' ? $request->sale_price : null;
+                $updatePayload['has_discount'] = filter_var($request->input('has_discount', false), FILTER_VALIDATE_BOOLEAN);
+                $updatePayload['discount_amount'] = (float) ($request->input('discount_amount', 0) ?: 0);
                 if ($isAdmin && $request->filled('instructor_id')) {
                     $updatePayload['instructor_id'] = (int) $request->input('instructor_id');
                 }
@@ -884,7 +901,9 @@ class CourseBuilderController extends Controller
                                     $hlsManifestPath = null;
                                     $shouldTranscode = true;
                                 } elseif (!empty($lessonData['video_path'])) {
-                                    $incomingPath = ltrim(str_replace(asset('storage/'), '', (string) $lessonData['video_path']), '/');
+                                    $rawPath = trim((string) $lessonData['video_path']);
+                                    $rawPath = preg_replace('#^https?://[^/]+/#i', '', $rawPath) ?? $rawPath;
+                                    $incomingPath = ltrim((string) preg_replace('#^storage/#i', '', ltrim($rawPath, '/')), '/');
                                     $incomingDisk = (string) ($lessonData['storage_disk'] ?? $storageDisk);
                                     if ($existingLesson && $existingLesson->video_path !== $incomingPath) {
                                         $hlsStatus = 'pending';
@@ -1337,23 +1356,31 @@ class CourseBuilderController extends Controller
 
             DB::commit();
 
-            SyncCourseToEngineJob::dispatch($course->id);
-            foreach ($course->topics()->with('quizzes')->get() as $syncedTopic) {
-                foreach ($syncedTopic->quizzes as $syncedQuiz) {
-                    ProvisionQuizToEngineJob::dispatch($syncedQuiz->id);
+            try {
+                SyncCourseToEngineJob::dispatch($course->id);
+                foreach ($course->topics()->with('quizzes')->get() as $syncedTopic) {
+                    foreach ($syncedTopic->quizzes as $syncedQuiz) {
+                        ProvisionQuizToEngineJob::dispatch($syncedQuiz->id);
+                    }
                 }
+            } catch (\Throwable $syncEx) {
+                Log::warning('Post-commit Sovereign Engine sync dispatch failed on update', [
+                    'course_id' => $course->id,
+                    'error' => $syncEx->getMessage(),
+                ]);
             }
-
-            $publish = filter_var($request->input('status', 'draft'), FILTER_VALIDATE_BOOLEAN) || $request->input('status') === 'published';
-            $wasPublishedOrPending = ($originalStatus === 'published' || $originalStatus === 'pending');
 
             if ($newStatus !== 'draft') {
                 $this->notifyCourseUpdate($course, $user);
             }
 
-            $successMessage = $wasPublishedOrPending && $newStatus !== 'draft'
-                ? 'Course updated successfully! Changes are pending admin approval.'
-                : 'Course draft updated successfully!';
+            if ($course->status === 'published') {
+                $successMessage = 'Course updated and published successfully!';
+            } elseif ($course->status === 'pending') {
+                $successMessage = 'Course updated successfully! Changes are pending admin approval.';
+            } else {
+                $successMessage = 'Course draft updated successfully!';
+            }
 
             $redirectUrl = $isAdmin ? route('admin.courses.index') : route('instructor.courses');
 
@@ -1810,10 +1837,10 @@ class CourseBuilderController extends Controller
             if ($lessonId > 0) {
                 $lesson = Lesson::with('topic.course')->find($lessonId);
                 $user = Auth::user();
+                $course = $lesson?->topic?->course;
                 $canManage = $lesson && $user && (
-                    $user->role === 'admin'
-                    || $user->role === 'super-admin'
-                    || (int) ($lesson->topic?->course?->instructor_id ?? 0) === (int) $user->id
+                    in_array($user->role, ['admin', 'super-admin'], true)
+                    || ($course && $course->canUserManageCurriculum($user))
                 );
 
                 if ($canManage) {
@@ -1826,9 +1853,18 @@ class CourseBuilderController extends Controller
                         'storage_disk' => $stored['disk'],
                         'hls_status' => 'pending',
                         'hls_manifest_path' => null,
+                        'hls_renditions' => null,
+                        'hls_transcoded_at' => null,
                         'hls_error' => null,
                     ]);
-                    \App\Jobs\TranscodeLessonVideoToHlsJob::dispatch($lesson->id);
+                    try {
+                        \App\Jobs\TranscodeLessonVideoToHlsJob::dispatch($lesson->id);
+                    } catch (\Throwable $e) {
+                        Log::warning('HLS transcode dispatch failed on direct lesson upload', [
+                            'lesson_id' => $lesson->id,
+                            'error' => $e->getMessage(),
+                        ]);
+                    }
                 }
             }
 
@@ -2284,12 +2320,13 @@ class CourseBuilderController extends Controller
                     continue;
                 }
                 $questionId = $questionData['id'] ?? null;
-                $options = $this->decodeJsonField($questionData['options'] ?? []) ?? [];
+                $questionType = (string) ($questionData['type'] ?? 'multiple-choice');
+                $options = $this->normalizeQuestionOptions($questionData['options'] ?? [], $questionType);
                 $payload = [
                     'quiz_id' => $quiz->id,
                     'question' => $questionData['question'] ?? '',
-                    'type' => $questionData['type'] ?? 'multiple-choice',
-                    'options' => array_values($options),
+                    'type' => $questionType,
+                    'options' => $options,
                     'correct_answer' => (int) ($questionData['correct_answer'] ?? 0),
                     'correct_answer_text' => $questionData['correct_answer_text'] ?? null,
                     'explanation' => $questionData['explanation'] ?? null,
@@ -2314,6 +2351,36 @@ class CourseBuilderController extends Controller
                 QuizQuestion::whereIn('id', $toDelete)->delete();
             }
         }
+    }
+
+    /**
+     * Normalize quiz question options across multiple-choice, true-false, and matching pairs.
+     */
+    private function normalizeQuestionOptions(mixed $rawOptions, string $type): array
+    {
+        $options = $this->decodeJsonField($rawOptions) ?? (is_array($rawOptions) ? $rawOptions : []);
+
+        if ($type !== 'matching') {
+            return array_values($options);
+        }
+
+        $normalized = [];
+        foreach ($options as $entry) {
+            if (is_string($entry)) {
+                $decoded = json_decode($entry, true);
+                if (is_array($decoded)) {
+                    $entry = $decoded;
+                }
+            }
+            if (is_array($entry)) {
+                $normalized[] = [
+                    'prompt' => (string) ($entry['prompt'] ?? ''),
+                    'match' => (string) ($entry['match'] ?? ''),
+                ];
+            }
+        }
+
+        return $normalized;
     }
 
     /**

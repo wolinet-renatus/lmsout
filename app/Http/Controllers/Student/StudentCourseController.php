@@ -62,7 +62,9 @@ class StudentCourseController extends Controller
 
         $course = Course::with([
             'topics.lessons.liveClass',
+            'topics.lessons.attachments',
             'topics.quizzes.questions',
+            'topics.quizzes.questionBank.items',
             'topics.assignments.files',
             'instructor'
         ])->findOrFail($courseId);
@@ -211,15 +213,38 @@ class StudentCourseController extends Controller
         $initialLessonVideoData = null;
         $initialQuizPassed = false;
         $initialQuizResultsData = null;
+        $initialQuizActiveAttempt = null;
+        $initialQuizSavedAnswers = collect();
+        $initialAssignmentSubmissionData = null;
 
         if ($currentItemType === 'lesson' && $currentItem instanceof Lesson) {
             $currentItemDurationFormatted = $currentItem->formatted_duration;
             $initialLessonVideoData = $this->prepareLessonVideoData($currentItem);
         } elseif ($currentItemType === 'quiz' && $currentItem instanceof Quiz) {
+            $this->materializeQuestionBankIfNeeded($currentItem);
             $quizAttempt = $userQuizAttempts[$currentItem->id] ?? null;
             if ($quizAttempt && $quizAttempt->passed) {
                 $initialQuizPassed = true;
                 $initialQuizResultsData = $this->prepareQuizResultsData($quizAttempt->load('answers.question'), $currentItem);
+            } else {
+                $initialQuizActiveAttempt = QuizAttempt::with('answers')
+                    ->where('user_id', $user->id)
+                    ->where('quiz_id', $currentItem->id)
+                    ->where('enrollment_id', $enrollment->id)
+                    ->where('status', 'in_progress')
+                    ->latest('id')
+                    ->first();
+                $initialQuizSavedAnswers = $initialQuizActiveAttempt
+                    ? $initialQuizActiveAttempt->answers->keyBy('question_id')
+                    : collect();
+                if ($currentItem->shuffle_questions) {
+                    $currentItem->setRelation('questions', $currentItem->questions->shuffle()->values());
+                }
+            }
+        } elseif ($currentItemType === 'assignment' && $currentItem instanceof Assignment) {
+            $initialSubmission = $userAssignmentSubmissions[$currentItem->id] ?? null;
+            if ($initialSubmission) {
+                $initialAssignmentSubmissionData = $this->formatAssignmentSubmissionData($initialSubmission);
             }
         }
 
@@ -243,6 +268,9 @@ class StudentCourseController extends Controller
             'initialLessonVideoData',
             'initialQuizPassed',
             'initialQuizResultsData',
+            'initialQuizActiveAttempt',
+            'initialQuizSavedAnswers',
+            'initialAssignmentSubmissionData',
             'isCompleted',
             'progressSummary',
             'gradebook',
@@ -350,35 +378,13 @@ class StudentCourseController extends Controller
         }
 
         // Materialize randomized Question Bank items on first load if linked and quiz has no static questions yet
-        if ($quiz->questions->isEmpty() && $quiz->questionBank && $quiz->questionBank->items->isNotEmpty()) {
-            $pullCount = max(1, (int) ($quiz->random_questions_count ?: 10));
-            $drawn = $quiz->questionBank->items()->inRandomOrder()->limit($pullCount)->get();
-            foreach ($drawn as $idx => $item) {
-                $options = is_array($item->options) ? array_values($item->options) : [];
-                $correctIdx = is_numeric($item->correct_answer) ? (int) $item->correct_answer : 0;
-                $correctText = null;
-                if (! is_numeric($item->correct_answer)) {
-                    $matchedIdx = array_search(strtolower(trim((string) $item->correct_answer)), array_map(fn ($o) => strtolower(trim((string) $o)), $options), true);
-                    if ($matchedIdx !== false) {
-                        $correctIdx = (int) $matchedIdx;
-                    } else {
-                        $correctText = (string) $item->correct_answer;
-                    }
-                }
-                QuizQuestion::create([
-                    'quiz_id' => $quiz->id,
-                    'question' => $item->question,
-                    'type' => str_replace('_', '-', (string) ($item->type ?: 'multiple-choice')),
-                    'options' => $options,
-                    'correct_answer' => $correctIdx,
-                    'correct_answer_text' => $correctText,
-                    'explanation' => $item->explanation,
-                    'marks' => (int) ($item->marks ?? 1),
-                    'order' => $idx,
-                ]);
-            }
-            $quiz->load('questions');
-        }
+        $this->materializeQuestionBankIfNeeded($quiz);
+
+        $completedAttemptsCount = QuizAttempt::where('user_id', $user->id)
+            ->where('quiz_id', $quizId)
+            ->where('enrollment_id', $enrollment->id)
+            ->where('status', 'completed')
+            ->count();
 
         $previousAttempt = QuizAttempt::where('user_id', $user->id)
             ->where('quiz_id', $quizId)
@@ -387,7 +393,10 @@ class StudentCourseController extends Controller
             ->latest()
             ->first();
 
-        if ($previousAttempt && $previousAttempt->passed && !$forceRetake) {
+        $maxAttempts = (int) ($quiz->max_attempts ?? 0);
+        $maxAttemptsReached = $maxAttempts > 0 && $completedAttemptsCount >= $maxAttempts;
+
+        if ($previousAttempt && (($previousAttempt->passed && !$forceRetake) || $maxAttemptsReached)) {
             $resultsData = $this->prepareQuizResultsData($previousAttempt, $quiz);
             $html = view('student.course-access.partials.quiz-results', $resultsData)->render();
 
@@ -397,10 +406,15 @@ class StudentCourseController extends Controller
                 'quiz_id' => $quiz->id,
                 'type' => 'quiz',
                 'title' => $quiz->title,
-                'is_completed' => true,
+                'is_completed' => (bool) $previousAttempt->passed,
+                'max_attempts_reached' => $maxAttemptsReached,
                 'attempt_id' => $previousAttempt->id,
                 'navigation' => $this->buildNavigationState($user, $enrollment, $courseId, null, 'quiz', $quiz->id),
             ]);
+        }
+
+        if ($quiz->shuffle_questions) {
+            $quiz->setRelation('questions', $quiz->questions->shuffle()->values());
         }
 
         $activeAttempt = QuizAttempt::with('answers')
@@ -684,6 +698,21 @@ class StudentCourseController extends Controller
             ->firstOrFail();
 
         $quiz = Quiz::with('questions')->findOrFail($quizId);
+
+        $maxAttempts = (int) ($quiz->max_attempts ?? 0);
+        if ($maxAttempts > 0) {
+            $completedAttempts = QuizAttempt::where('user_id', $user->id)
+                ->where('quiz_id', $quizId)
+                ->where('enrollment_id', $enrollment->id)
+                ->where('status', 'completed')
+                ->count();
+            if ($completedAttempts >= $maxAttempts) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Maximum attempts ({$maxAttempts}) reached for this quiz.",
+                ], 422);
+            }
+        }
 
         DB::beginTransaction();
         try {
@@ -1095,6 +1124,9 @@ class StudentCourseController extends Controller
             $questionsData[] = [
                 'question' => $question,
                 'answer' => $answer,
+                'answer_text' => $answer?->answer_text,
+                'expected_text' => $question->correct_answer_text,
+                'explanation' => $question->explanation,
                 'is_correct' => $isCorrect,
                 'index' => $index,
                 'options' => $optionsData,
@@ -1106,6 +1138,74 @@ class StudentCourseController extends Controller
             'quiz' => $quiz,
             'questionsData' => $questionsData,
             'correctAnswersCount' => $attempt->answers->where('is_correct', true)->count(),
+        ];
+    }
+
+    /**
+     * Materialize randomized Question Bank items on first load if linked and quiz has no static questions yet.
+     */
+    private function materializeQuestionBankIfNeeded(Quiz $quiz): void
+    {
+        if (! $quiz->questions->isEmpty()) {
+            return;
+        }
+        $quiz->loadMissing('questionBank.items');
+        if (! $quiz->questionBank || $quiz->questionBank->items->isEmpty()) {
+            return;
+        }
+
+        $pullCount = max(1, (int) ($quiz->random_questions_count ?: 10));
+        $drawn = $quiz->questionBank->items()->inRandomOrder()->limit($pullCount)->get();
+        foreach ($drawn as $idx => $item) {
+            $options = is_array($item->options) ? array_values($item->options) : [];
+            $correctIdx = is_numeric($item->correct_answer) ? (int) $item->correct_answer : 0;
+            $correctText = null;
+            if (! is_numeric($item->correct_answer)) {
+                $matchedIdx = array_search(strtolower(trim((string) $item->correct_answer)), array_map(fn ($o) => strtolower(trim((string) $o)), $options), true);
+                if ($matchedIdx !== false) {
+                    $correctIdx = (int) $matchedIdx;
+                } else {
+                    $correctText = (string) $item->correct_answer;
+                }
+            }
+            QuizQuestion::create([
+                'quiz_id' => $quiz->id,
+                'question' => $item->question,
+                'type' => str_replace('_', '-', (string) ($item->type ?: 'multiple-choice')),
+                'options' => $options,
+                'correct_answer' => $correctIdx,
+                'correct_answer_text' => $correctText,
+                'explanation' => $item->explanation,
+                'marks' => (int) ($item->marks ?? 1),
+                'order' => $idx,
+            ]);
+        }
+        $quiz->load('questions');
+    }
+
+    /**
+     * Format assignment submission status metadata consistently across initial & AJAX loads.
+     */
+    private function formatAssignmentSubmissionData(AssignmentSubmission $submission): array
+    {
+        $statusLabels = [
+            AssignmentSubmission::STATUS_PENDING => 'Pending',
+            AssignmentSubmission::STATUS_GRADED => 'Graded',
+            AssignmentSubmission::STATUS_RETURNED => 'Returned',
+        ];
+
+        $statusClasses = [
+            AssignmentSubmission::STATUS_PENDING => 'pending',
+            AssignmentSubmission::STATUS_GRADED => 'graded',
+            AssignmentSubmission::STATUS_RETURNED => 'returned',
+        ];
+
+        return [
+            'status_label' => $statusLabels[$submission->status] ?? ucfirst($submission->status),
+            'status_class' => $statusClasses[$submission->status] ?? 'pending',
+            'is_graded' => $submission->status === AssignmentSubmission::STATUS_GRADED,
+            'can_resubmit' => $submission->status === AssignmentSubmission::STATUS_RETURNED,
+            'submitted_at' => $submission->submitted_at ? $submission->submitted_at->format('M d, Y H:i') : null,
         ];
     }
 
@@ -1499,7 +1599,9 @@ class StudentCourseController extends Controller
 
         $course = Course::with([
             'topics.lessons.liveClass',
+            'topics.lessons.attachments',
             'topics.quizzes.questions',
+            'topics.quizzes.questionBank.items',
             'topics.assignments.files',
             'instructor'
         ])->findOrFail($courseId);

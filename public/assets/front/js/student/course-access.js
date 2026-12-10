@@ -458,7 +458,7 @@ $(document).ready(function() {
         if (remaining <= 0) {
             clearInterval(quizTimer);
             $('.floating-timer-text').text('00:00');
-            $('#time-taken').val(Math.floor((Date.now() - quizStartTime) / 60));
+            $('#time-taken').val(Math.floor((Date.now() - quizStartTime) / 60000));
             
             $('#quiz-form button[type="submit"]').prop('disabled', true).html('<i class="fas fa-clock"></i> Time Expired');
             
@@ -499,25 +499,64 @@ $(document).ready(function() {
         const quizId = $form.data('quiz-id');
         const targetCourseId = $form.data('course-id');
 
-        const answers = [];
-        $('.quiz-radio-input:checked').each(function() {
-            const name = $(this).attr('name');
+        const answersMap = {};
+
+        // 1. Multiple-choice & True/False radio inputs
+        $form.find('.quiz-radio-input:checked').each(function() {
+            const name = $(this).attr('name') || '';
             const match = name.match(/answers\[(\d+)\]/);
             if (match) {
                 const questionId = parseInt(match[1], 10);
-                const selectedAnswer = parseInt($(this).val(), 10);
-                answers.push({
+                answersMap[questionId] = {
                     question_id: questionId,
-                    selected_answer: selectedAnswer
-                });
+                    selected_answer: parseInt($(this).val(), 10)
+                };
             }
         });
 
+        // 2. Short-answer & Essay text inputs
+        $form.find('.quiz-autosave-field').each(function() {
+            const questionId = parseInt($(this).data('question-id'), 10);
+            const val = String($(this).val() || '').trim();
+            if (questionId && val !== '') {
+                answersMap[questionId] = {
+                    question_id: questionId,
+                    answer_text: val
+                };
+            }
+        });
+
+        // 3. Matching pair selects (sync into hidden JSON + collect)
+        $form.find('input[id^="matching-json-"]').each(function() {
+            const questionId = parseInt(String($(this).attr('id')).replace('matching-json-', ''), 10);
+            if (!questionId) return;
+            const pairMap = {};
+            let hasAny = false;
+            $form.find(`.quiz-matching-select[data-question-id="${questionId}"]`).each(function() {
+                const pIdx = $(this).data('pair-index');
+                const val = String($(this).val() || '').trim();
+                if (val !== '') {
+                    pairMap[pIdx] = val;
+                    hasAny = true;
+                }
+            });
+            if (hasAny) {
+                const jsonStr = JSON.stringify(pairMap);
+                $(this).val(jsonStr);
+                answersMap[questionId] = {
+                    question_id: questionId,
+                    answer_text: jsonStr
+                };
+            }
+        });
+
+        const answers = Object.values(answersMap);
+
         if (!allowExpired && answers.length === 0) {
             if (window.toastMagic) {
-                window.toastMagic.warning('Answer Required', 'Please select at least one answer before submitting the quiz.');
+                window.toastMagic.warning('Answer Required', 'Please answer at least one question before submitting the quiz.');
             } else {
-                alert('Please select at least one answer before submitting the quiz.');
+                alert('Please answer at least one question before submitting the quiz.');
             }
             return;
         }
@@ -949,11 +988,12 @@ $(document).ready(function() {
                                     $item.attr('data-accessible', '1');
                                     const $icon = $item.find('.curriculum-item-icon');
                                     if ($icon.length) {
-                                        if (type === 'lesson') {
+                                        const isLiveLesson = $icon.find('.live-pulse-dot, .fa-broadcast-tower, .fa-satellite-dish').length > 0 || $item.hasClass('live-lesson-item');
+                                        if (type === 'lesson' && !isLiveLesson) {
                                             $icon.html('<i class="fas fa-play"></i>');
                                         } else if (type === 'quiz') {
                                             $icon.html('<i class="fas fa-comments"></i>');
-                                        } else {
+                                        } else if (type !== 'lesson') {
                                             $icon.html('<i class="fas fa-file-alt"></i>');
                                         }
                                     }
@@ -978,6 +1018,7 @@ $(document).ready(function() {
             }
         });
     }
+    window.refreshCourseSidebar = refreshSidebarAccessibility;
 
     let searchTimeout;
     $(document).on('input', '#search-input', function() {

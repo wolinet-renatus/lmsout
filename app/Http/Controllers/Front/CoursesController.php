@@ -27,7 +27,7 @@ class CoursesController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Course::with(['instructor', 'topics.lessons'])
+        $query = Course::with(['instructor', 'defaultBranch', 'topics.lessons'])
             ->withCount([
                 'enrollments as students_count' => function ($enrollmentQuery) {
                     $enrollmentQuery->whereIn('status', [Enrollment::STATUS_APPROVED, Enrollment::STATUS_COMPLETED]);
@@ -132,7 +132,7 @@ class CoursesController extends Controller
         $courses->load(['reviews']);
         $courses->getCollection()->transform(function (Course $course) {
             $reviews = $course->reviews ?? collect();
-            $averageRating = $reviews->count() ? round($reviews->avg('rating'), 1) : 5.0;
+            $averageRating = $reviews->count() ? round($reviews->avg('rating'), 1) : 0.0;
             $course->setAttribute('average_rating', $averageRating);
             $course->setAttribute('rating_count', $reviews->count());
 
@@ -141,12 +141,9 @@ class CoursesController extends Controller
             });
             $totalMinutes = $course->topics->sum(function ($topic) {
                 return $topic->lessons->sum(function ($lesson) {
-                    return (int) ($lesson->duration ?? 25);
+                    return max(0, (int) ($lesson->duration ?? 0));
                 });
             });
-            if ($totalMinutes <= 0 && $lessonCount > 0) {
-                $totalMinutes = $lessonCount * 25;
-            }
             $course->setAttribute('computed_lessons_count', $lessonCount);
             $course->setAttribute('computed_duration_minutes', $totalMinutes);
 
@@ -156,12 +153,14 @@ class CoursesController extends Controller
         $meta = frontend_meta('courses', null, []);
 
         $categories = Course::where('status', 'published')
+            ->where('visibility', 'public')
             ->whereNotNull('category')
             ->selectRaw('category, COUNT(*) as count')
             ->groupBy('category')
             ->get();
 
         $languages = Course::where('status', 'published')
+            ->where('visibility', 'public')
             ->whereNotNull('language')
             ->selectRaw('language, COUNT(*) as count')
             ->groupBy('language')
@@ -170,7 +169,7 @@ class CoursesController extends Controller
         $instructors = User::where('role', 'instructor')
             ->where('is_approved', true)
             ->whereHas('courses', function ($q) {
-                $q->where('status', 'published');
+                $q->where('status', 'published')->where('visibility', 'public');
             })
             ->select('id', 'name')
             ->get();
@@ -222,6 +221,10 @@ class CoursesController extends Controller
     {
         $course = Course::with([
             'instructor',
+            'assistantInstructor',
+            'coInstructors.user',
+            'faqs',
+            'defaultBranch',
             'categoryRelation:id,name,slug',
             'subcategoryRelation:id,name,slug',
             'topics.lessons',
@@ -240,12 +243,9 @@ class CoursesController extends Controller
 
         $totalDuration = $course->topics->sum(function ($topic) {
             return $topic->lessons->sum(function ($lesson) {
-                return (int) ($lesson->duration ?? 20);
+                return max(0, (int) ($lesson->duration ?? 0));
             });
         });
-        if ($totalDuration <= 0 && $lessonCount > 0) {
-            $totalDuration = $lessonCount * 20;
-        }
 
         $courseStartDate = null;
         if ($course->schedule_enabled && $course->schedule_date && $course->schedule_date->isFuture()) {
@@ -272,7 +272,7 @@ class CoursesController extends Controller
 
         $reviews = $course->reviews;
         $totalReviews = $reviews->count();
-        $averageRating = $totalReviews > 0 ? round($reviews->avg('rating'), 1) : 5.0;
+        $averageRating = $totalReviews > 0 ? round($reviews->avg('rating'), 1) : 0.0;
 
         $ratingDistribution = [
             5 => $reviews->where('rating', 5)->count(),
@@ -282,7 +282,7 @@ class CoursesController extends Controller
             1 => $reviews->where('rating', 1)->count(),
         ];
 
-        $relatedCourses = Course::with(['instructor', 'topics.lessons', 'reviews'])
+        $relatedCourses = Course::with(['instructor', 'defaultBranch', 'topics.lessons', 'reviews'])
             ->where('status', 'published')
             ->where('visibility', 'public')
             ->where('id', '!=', $course->id)
@@ -292,22 +292,24 @@ class CoursesController extends Controller
             ->get()
             ->map(function (Course $relCourse) {
                 $relReviews = $relCourse->reviews ?? collect();
-                $relCourse->setAttribute('average_rating', $relReviews->count() ? round($relReviews->avg('rating'), 1) : 5.0);
+                $relCourse->setAttribute('average_rating', $relReviews->count() ? round($relReviews->avg('rating'), 1) : 0.0);
                 $relCourse->setAttribute('rating_count', $relReviews->count());
                 $relLessons = $relCourse->topics->sum(fn ($t) => $t->lessons->count());
-                $relMins = $relCourse->topics->sum(fn ($t) => $t->lessons->sum(fn ($l) => (int) ($l->duration ?? 25)));
+                $relMins = $relCourse->topics->sum(fn ($t) => $t->lessons->sum(fn ($l) => max(0, (int) ($l->duration ?? 0))));
                 $relCourse->setAttribute('computed_lessons_count', $relLessons);
-                $relCourse->setAttribute('computed_duration_minutes', $relMins > 0 ? $relMins : ($relLessons * 25));
+                $relCourse->setAttribute('computed_duration_minutes', $relMins);
 
                 return $relCourse;
             });
 
-        $metaDescription = $course->meta_description
-            ?? Str::limit(strip_tags((string) ($course->description ?? $course->summary ?? '')), 160);
+        $metaDescription = filled($course->seo_description)
+            ? (string) $course->seo_description
+            : Str::limit(strip_tags((string) ($course->description ?? '')), 160);
 
         return view('courses.show', [
-            'pageTitle' => $course->title,
+            'pageTitle' => filled($course->seo_title) ? (string) $course->seo_title : $course->title,
             'metaDescription' => $metaDescription,
+            'metaKeywords' => $course->seo_tags ?? $course->tags,
             'course' => $course,
             'lessonCount' => $lessonCount,
             'totalDuration' => $totalDuration,

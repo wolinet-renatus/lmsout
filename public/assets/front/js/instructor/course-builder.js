@@ -426,7 +426,10 @@ function submitForm(publish = false) {
     $(form).find('input[type="text"], input[type="number"], input[type="email"], input[type="url"], input[type="datetime-local"], input[type="hidden"], select, textarea, input[type="radio"]:checked').each(function () {
         const name = $(this).attr('name');
         const value = $(this).val();
-        if (!name || name === '_token' || name === '_method' || name === 'public_course' || name === 'schedule_enabled' || name === 'is_live_course') {
+        if (!name || name === '_token' || name === '_method' || name === 'public_course' || name === 'schedule_enabled' || name === 'is_live_course' || (quillEditor && name === 'description')) {
+            return;
+        }
+        if ($(this).prop('disabled')) {
             return;
         }
         // Skip hidden fallback if a checkbox with the same name exists in the form
@@ -482,8 +485,11 @@ function submitForm(publish = false) {
         formData.append('description', content);
     }
 
-    const topicsData = JSON.stringify(topics);
-    formData.append('topics_json', topicsData);
+    const isPersistedId = (val) => {
+        if (val === null || val === undefined || val === '') return false;
+        const n = Number(val);
+        return Number.isInteger(n) && n > 0 && n < 100000000000;
+    };
 
     topics.forEach((topic, topicIndex) => {
         formData.append(`topics[${topicIndex}][title]`, topic.title || '');
@@ -495,7 +501,7 @@ function submitForm(publish = false) {
         }
         formData.append(`topics[${topicIndex}][order]`, topicIndex);
 
-        if (topic.id) {
+        if (isPersistedId(topic.id)) {
             formData.append(`topics[${topicIndex}][id]`, topic.id);
         }
 
@@ -520,7 +526,7 @@ function submitForm(publish = false) {
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][is_preview]`, isPreview ? '1' : '0');
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][order]`, lessonIndex);
 
-                if (lesson.id) {
+                if (isPersistedId(lesson.id)) {
                     formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][id]`, lesson.id);
                 }
                 if (lesson.videoPath) {
@@ -554,7 +560,7 @@ function submitForm(publish = false) {
                         if (att && att.file instanceof File) {
                             formData.append(`lesson_attachment_${topicIndex}_${lessonIndex}_${attachUploadIdx}`, att.file);
                             attachUploadIdx++;
-                        } else if (att && att.id) {
+                        } else if (att && isPersistedId(att.id)) {
                             formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][existing_attachments][${existingAttachIdx}][id]`, att.id);
                             existingAttachIdx++;
                         }
@@ -582,7 +588,7 @@ function submitForm(publish = false) {
                 }
                 formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][order]`, quizIndex);
 
-                if (quiz.id) {
+                if (isPersistedId(quiz.id)) {
                     formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][id]`, quiz.id);
                 }
 
@@ -596,7 +602,7 @@ function submitForm(publish = false) {
                         formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][questions][${qIndex}][marks]`, question.marks || 1);
                         formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][questions][${qIndex}][order]`, qIndex);
 
-                        if (question.id) {
+                        if (isPersistedId(question.id)) {
                             formData.append(`topics[${topicIndex}][quizzes][${quizIndex}][questions][${qIndex}][id]`, question.id);
                         }
 
@@ -625,26 +631,28 @@ function submitForm(publish = false) {
                 }
                 formData.append(`topics[${topicIndex}][assignments][${assignmentIndex}][order]`, assignmentIndex);
 
-                if (assignment.id) {
+                if (isPersistedId(assignment.id)) {
                     formData.append(`topics[${topicIndex}][assignments][${assignmentIndex}][id]`, assignment.id);
                 }
 
                 if (assignment.attachments && assignment.attachments.length > 0) {
+                    let existingAssignFileIdx = 0;
                     assignment.attachments.forEach((fileObj, fileIndex) => {
-                        if (fileObj.id) {
-                            formData.append(`topics[${topicIndex}][assignments][${assignmentIndex}][existing_files][${fileIndex}][id]`, fileObj.id);
-                        }
-                        if (fileObj.url) {
-                            formData.append(`topics[${topicIndex}][assignments][${assignmentIndex}][existing_files][${fileIndex}][url]`, fileObj.url);
-                        }
-                        if (fileObj.name) {
-                            formData.append(`topics[${topicIndex}][assignments][${assignmentIndex}][existing_files][${fileIndex}][name]`, fileObj.name);
-                        }
-
                         if (fileObj.file && fileObj.file instanceof File) {
                             const file = fileObj.file;
                             formData.append(`assignment_file_${topicIndex}_${assignmentIndex}_${fileIndex}`, file);
                             formData.append(`topics[${topicIndex}][assignments][${assignmentIndex}][files][]`, file);
+                            return;
+                        }
+                        if (isPersistedId(fileObj.id)) {
+                            formData.append(`topics[${topicIndex}][assignments][${assignmentIndex}][existing_files][${existingAssignFileIdx}][id]`, fileObj.id);
+                            if (fileObj.url) {
+                                formData.append(`topics[${topicIndex}][assignments][${assignmentIndex}][existing_files][${existingAssignFileIdx}][url]`, fileObj.url);
+                            }
+                            if (fileObj.name) {
+                                formData.append(`topics[${topicIndex}][assignments][${assignmentIndex}][existing_files][${existingAssignFileIdx}][name]`, fileObj.name);
+                            }
+                            existingAssignFileIdx++;
                         }
                     });
                 }
@@ -679,22 +687,31 @@ function submitForm(publish = false) {
             'Accept': 'application/json'
         },
         success: function (response) {
-            const successText = isPublishing ? '<i class="fa-solid fa-clock"></i> Submitted for Review!' : '<i class="fa-solid fa-check"></i> Course Saved!';
+            const savedStatus = response && response.course ? response.course.status : (isPublishing ? 'published' : 'draft');
+            const isPublishedNow = savedStatus === 'published';
+            const isPendingReview = savedStatus === 'pending';
+            const successText = isPublishedNow
+                ? '<i class="fa-solid fa-check-circle"></i> Published!'
+                : (isPendingReview ? '<i class="fa-solid fa-clock"></i> Submitted for Review!' : '<i class="fa-solid fa-check"></i> Course Saved!');
+            const badgeColor = isPendingReview ? '#3b82f6' : '#10b981';
+
             submitBtn.prop('disabled', false).html(successText);
             publishBtn.prop('disabled', false).html(isPublishing ? successText : originalPublishText);
-            submitBtn.css('background', isPublishing ? '#3b82f6' : '#10b981');
-            if (isPublishing) publishBtn.css('background', '#3b82f6');
+            submitBtn.css('background', badgeColor);
+            if (isPublishing) publishBtn.css('background', badgeColor);
 
             $('#publishBtn').hide();
 
             $('.course-builder-form .alert-danger').remove();
 
-            const successMessage = isPublishing
-                ? 'Course submitted successfully! It is now pending admin approval and will be published once approved.'
-                : (response.message || 'Course saved as draft successfully!');
+            const successMessage = (response && response.message)
+                ? response.message
+                : (isPublishedNow
+                    ? 'Course published successfully!'
+                    : (isPendingReview ? 'Course submitted successfully! It is pending admin approval.' : 'Course saved as draft successfully!'));
 
             const successHtml = `
-                <div class="alert alert-success" style="background: ${isPublishing ? '#3b82f6' : '#10b981'}; color: white; border: none; border-radius: 8px; padding: 15px 20px; margin-bottom: 20px;">
+                <div class="alert alert-success" style="background: ${badgeColor}; color: white; border: none; border-radius: 8px; padding: 15px 20px; margin-bottom: 20px;">
                     <i class="fa-solid fa-${isPublishing ? 'rocket' : 'check-circle'} me-2"></i>
                     <strong>Success!</strong> ${successMessage}
                 </div>
@@ -901,9 +918,10 @@ function copyTopic(topicId) {
             assignment: {}
         };
 
+        let copySeq = 1;
         const cloneCollection = (collection, typeKey) => {
             return (collection || []).map(item => {
-                const newId = Date.now() + Math.random();
+                const newId = Date.now() + (copySeq++);
                 idMap[typeKey][item.id] = newId;
                 return {
                     ...item,
@@ -1209,7 +1227,7 @@ function renderTopicContent(topicId) {
                         ${isLive ? `
                             <div style="padding:12px 16px;background:rgba(229,62,62,0.08);border:1px dashed #e53e3e;border-radius:8px;">
                                 <p style="margin:0;color:#e53e3e;font-size:13px;font-weight:600;"><i class="fa-solid fa-circle" style="font-size:0.55rem;margin-right:6px;"></i> Live Classroom Session</p>
-                                <p style="margin:4px 0 0;color:#555;font-size:12px;">Schedule a live classroom from <a href="${appBaseUrl}/instructor/live-classes" target="_blank">Live Classes</a> or launch via the branded classroom theater.</p>
+                                <p style="margin:4px 0 0;color:#555;font-size:12px;">Schedule a live classroom from <a href="${(window.courseBuilderRoutes && window.courseBuilderRoutes.liveClasses) || (appBaseUrl + (window.isAdminBuilder ? '/admin/live-classes' : '/instructor/live-classes'))}" target="_blank">Live Classes</a> or launch via the branded classroom theater.</p>
                             </div>
                         ` : isInteractive ? `
                             <div style="padding:12px 16px;background:rgba(1,59,166,0.06);border:1px solid rgba(1,59,166,0.22);border-radius:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -1279,7 +1297,7 @@ function renderTopicContent(topicId) {
                                         </div>
                                     ` : item.videoPath ? `
                                         <div style="margin-top: 10px; color: #15803d; font-weight: 600; font-size: 13px;">
-                                            <i class="fa-solid fa-circle-check me-1"></i> ${item.uploadedFileName ? `${item.uploadedFileName} — Uploaded` : 'Media Stored'} (${item.storageDisk || 'rustfs_media'}) · HLS: <span id="builder-hls-status-${item.id}">${item.hlsStatus || 'pending'}</span>${item.id ? ` <button type="button" onclick="event.stopPropagation(); retranscodeBuilderLesson(${item.id})" class="btn btn-xs btn-outline-secondary" style="margin-left:8px;padding:2px 8px;font-size:11px;">Re-transcode HLS</button>` : ''}
+                                            <i class="fa-solid fa-circle-check me-1"></i> ${item.uploadedFileName ? `${item.uploadedFileName} — Uploaded` : 'Media Stored'} (${item.storageDisk || 'rustfs_media'}) · HLS: <span id="builder-hls-status-${item.id}">${item.hlsStatus || 'pending'}</span>${(Number.isInteger(Number(item.id)) && Number(item.id) > 0 && Number(item.id) < 100000000000) ? ` <button type="button" onclick="event.stopPropagation(); retranscodeBuilderLesson(${item.id})" class="btn btn-xs btn-outline-secondary" style="margin-left:8px;padding:2px 8px;font-size:11px;">Re-transcode HLS</button>` : ''}
                                         </div>
                                     ` : (item.videoFile ? `<div style="margin-top: 10px; color: var(--theme); font-weight: 600;">${item.videoFile.name} (Queued)</div>` : '')}
                                 </div>
@@ -1450,6 +1468,7 @@ function renderTopicContent(topicId) {
         const itemHtml = `
             <div class="content-item" data-item-id="${item.id}" data-item-type="${item.type}">
                 <div class="content-item-header">
+                    <i class="fa-solid fa-grip-vertical content-drag-handle" style="cursor: grab; color: #94a3b8; margin-right: 4px;" title="Drag to reorder"></i>
                     <i class="fa-solid ${icon} content-type-icon"></i>
                     <input type="text" class="content-item-title" value="${item.title}" placeholder="${item.type} title" onchange="updateContentItem(${topicId}, ${item.id}, '${item.type}', 'title', this.value)">
                     <div class="content-item-actions">
@@ -1619,12 +1638,19 @@ function renderQuestion(question, index, topicId, quizId) {
             ` : qType === 'matching' ? `
                 <div class="form-group">
                     <label>Matching Pairs (Prompt → Correct Match)</label>
-                    ${matchingPairs.map((pair, pIdx) => `
+                    ${matchingPairs.map((rawPair, pIdx) => {
+                        let pair = rawPair;
+                        if (typeof rawPair === 'string') {
+                            try { pair = JSON.parse(rawPair); } catch (_) { pair = { prompt: rawPair, match: '' }; }
+                        }
+                        pair = pair || {};
+                        return `
                         <div class="row g-2 mb-1">
-                            <div class="col-6"><input type="text" class="form-control form-control-sm" placeholder="Prompt ${pIdx + 1}" value="${(pair.prompt || pair.left || '').replace(/"/g, '&quot;')}" onchange="updateMatchingPair(${topicId}, ${quizId}, ${question.id}, ${pIdx}, 'prompt', this.value)"></div>
-                            <div class="col-6"><input type="text" class="form-control form-control-sm" placeholder="Match ${pIdx + 1}" value="${(pair.match || pair.right || '').replace(/"/g, '&quot;')}" onchange="updateMatchingPair(${topicId}, ${quizId}, ${question.id}, ${pIdx}, 'match', this.value)"></div>
+                            <div class="col-6"><input type="text" class="form-control form-control-sm" placeholder="Prompt ${pIdx + 1}" value="${String(pair.prompt || pair.left || '').replace(/"/g, '&quot;')}" onchange="updateMatchingPair(${topicId}, ${quizId}, ${question.id}, ${pIdx}, 'prompt', this.value)"></div>
+                            <div class="col-6"><input type="text" class="form-control form-control-sm" placeholder="Match ${pIdx + 1}" value="${String(pair.match || pair.right || '').replace(/"/g, '&quot;')}" onchange="updateMatchingPair(${topicId}, ${quizId}, ${question.id}, ${pIdx}, 'match', this.value)"></div>
                         </div>
-                    `).join('')}
+                    `;
+                    }).join('')}
                 </div>
             ` : qType === 'short-answer' ? `
                 <div class="form-group">
@@ -1843,7 +1869,7 @@ function handleAssignmentFiles(topicId, itemId, files) {
         }
 
         assignment.attachments.push({
-            id: Date.now() + Math.random(),
+            id: Math.floor(Date.now() * 10 + Math.random() * 10),
             name: file.name,
             size: file.size,
             file: file
@@ -2407,14 +2433,27 @@ function openRulesModal(scope, topicId, itemId = null, itemType = null) {
                 : topic.lessons?.find(l => l.id === itemId);
         if (!item) return;
         const curr = item.completionRule || (itemType === 'quiz' ? 'pass_grade' : itemType === 'assignment' ? 'submit' : 'manual');
-        compSelect.innerHTML = `
-            <option value="manual" ${curr === 'manual' ? 'selected' : ''}>Student manual checkbox</option>
-            <option value="view" ${curr === 'view' ? 'selected' : ''}>Automatic on view / watch</option>
-            <option value="pass_grade" ${curr === 'pass_grade' ? 'selected' : ''}>Minimum quiz pass score required</option>
-            <option value="min_score" ${curr === 'min_score' ? 'selected' : ''}>Minimum activity score required</option>
-            <option value="submit" ${curr === 'submit' ? 'selected' : ''}>Submission required</option>
-        `;
-        xpInput.value = item.xpPoints ?? 10;
+        if (itemType === 'quiz') {
+            compSelect.innerHTML = `
+                <option value="pass_grade" ${curr === 'pass_grade' ? 'selected' : ''}>Minimum quiz pass score required</option>
+                <option value="attempt" ${curr === 'attempt' ? 'selected' : ''}>Any completed attempt</option>
+                <option value="manual" ${curr === 'manual' ? 'selected' : ''}>Manual instructor sign-off</option>
+            `;
+        } else if (itemType === 'assignment') {
+            compSelect.innerHTML = `
+                <option value="submit" ${curr === 'submit' ? 'selected' : ''}>Submission required</option>
+                <option value="graded" ${curr === 'graded' ? 'selected' : ''}>Instructor graded required</option>
+                <option value="manual" ${curr === 'manual' ? 'selected' : ''}>Manual instructor sign-off</option>
+            `;
+        } else {
+            compSelect.innerHTML = `
+                <option value="manual" ${curr === 'manual' ? 'selected' : ''}>Student manual checkbox</option>
+                <option value="view" ${curr === 'view' ? 'selected' : ''}>Automatic on view / watch</option>
+                <option value="min_score" ${curr === 'min_score' ? 'selected' : ''}>Minimum activity score required</option>
+                <option value="submit" ${curr === 'submit' ? 'selected' : ''}>Submission required</option>
+            `;
+        }
+        xpInput.value = item.xpPoints ?? (itemType === 'quiz' ? 25 : itemType === 'assignment' ? 30 : 10);
     }
     openBuilderModal('rulesCompletionModal');
 }

@@ -118,9 +118,9 @@ class EcosystemController extends Controller
     {
         $user = $request->user();
         $lesson->loadMissing('topic.course');
-        $courseInstructorId = (int) ($lesson->topic?->course?->instructor_id ?? 0);
+        $course = $lesson->topic?->course;
 
-        if (! $user || (! $user->isAdmin() && (int) $user->id !== $courseInstructorId)) {
+        if (! $user || (! $user->isAdmin() && ! ($course && $course->canUserManageCurriculum($user)))) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
@@ -143,9 +143,9 @@ class EcosystemController extends Controller
     {
         $user = $request->user();
         $lesson->loadMissing('topic.course');
-        $courseInstructorId = (int) ($lesson->topic?->course?->instructor_id ?? 0);
+        $course = $lesson->topic?->course;
 
-        if (! $user || (! $user->isAdmin() && (int) $user->id !== $courseInstructorId)) {
+        if (! $user || (! $user->isAdmin() && ! ($course && $course->canUserManageCurriculum($user)))) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
@@ -155,10 +155,20 @@ class EcosystemController extends Controller
 
         $lesson->update([
             'hls_status' => 'pending',
+            'hls_manifest_path' => null,
+            'hls_renditions' => null,
+            'hls_transcoded_at' => null,
             'hls_error' => null,
         ]);
 
-        TranscodeLessonVideoToHlsJob::dispatch($lesson->id);
+        try {
+            TranscodeLessonVideoToHlsJob::dispatch($lesson->id);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('HLS retranscode dispatch failed', [
+                'lesson_id' => $lesson->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         return response()->json([
             'success' => true,
@@ -350,10 +360,43 @@ class EcosystemController extends Controller
             (bool) ($data['completed'] ?? true)
         );
 
+        // Refresh enrollment progress & trigger certificate clearance if the course is now complete
+        $courseCompleted = false;
+        try {
+            $enrollment = Enrollment::where('user_id', $user->id)
+                ->where('course_id', $courseId)
+                ->whereIn('status', ['approved', 'completed'])
+                ->first();
+            if ($enrollment && $progress->is_completed) {
+                $totalLessons = Lesson::whereHas('topic', fn ($q) => $q->where('course_id', $courseId))->count();
+                $completedLessons = \App\Models\LessonProgress::where('user_id', $user->id)
+                    ->where('is_completed', true)
+                    ->whereHas('lesson.topic', fn ($q) => $q->where('course_id', $courseId))
+                    ->count();
+                if ($totalLessons > 0 && $completedLessons >= $totalLessons) {
+                    $courseCompleted = true;
+                    if ($enrollment->status !== 'completed') {
+                        $enrollment->update([
+                            'status' => 'completed',
+                            'completed_at' => $enrollment->completed_at ?? now(),
+                        ]);
+                    }
+                    \App\Jobs\EvaluateCertificateClearanceJob::dispatch($enrollment->id);
+                }
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Moodle completion enrollment sync skipped', [
+                'course_id' => $courseId,
+                'lesson_id' => $lessonId,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
         return response()->json([
             'success' => true,
             'lesson_id' => $lesson->id,
             'is_completed' => $progress->is_completed,
+            'course_completed' => $courseCompleted,
             'moodle_score' => $progress->moodle_score,
             'moodle_completed_at' => optional($progress->moodle_completed_at)->toIso8601String(),
         ]);

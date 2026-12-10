@@ -85,6 +85,7 @@ class Course extends Model
         'is_live_course'   => 'boolean',
         'attendance_threshold' => 'integer',
         'moodle_course_id'     => 'integer',
+        'engine_synced_at'     => 'datetime',
         'allow_online_f2f_payment' => 'boolean',
         'f2f_commission_enabled'   => 'boolean',
         'marketing_copy'   => 'array',
@@ -356,8 +357,14 @@ class Course extends Model
      */
     public function getRatingAttribute()
     {
-        // Calculate average rating from reviews if not cached
-        return $this->reviews()->avg('rating') ?? 0.0;
+        if (array_key_exists('reviews_avg_rating', $this->attributes)) {
+            return round((float) ($this->attributes['reviews_avg_rating'] ?? 0.0), 1);
+        }
+        if ($this->relationLoaded('reviews')) {
+            return $this->reviews->count() ? round((float) $this->reviews->avg('rating'), 1) : 0.0;
+        }
+
+        return round((float) ($this->reviews()->avg('rating') ?? 0.0), 1);
     }
 
     /**
@@ -366,8 +373,12 @@ class Course extends Model
     public function getReviewsCountAttribute()
     {
         if (array_key_exists('reviews_count', $this->attributes)) {
-            return $this->attributes['reviews_count'];
+            return (int) $this->attributes['reviews_count'];
         }
+        if ($this->relationLoaded('reviews')) {
+            return $this->reviews->count();
+        }
+
         return $this->reviews()->count();
     }
 
@@ -377,8 +388,15 @@ class Course extends Model
     public function getLessonsCountAttribute()
     {
         if (array_key_exists('lessons_count', $this->attributes)) {
-            return $this->attributes['lessons_count'];
+            return (int) $this->attributes['lessons_count'];
         }
+        if ($this->relationLoaded('topics')) {
+            $allLoaded = $this->topics->every(fn ($t) => $t->relationLoaded('lessons'));
+            if ($allLoaded) {
+                return $this->topics->sum(fn ($t) => $t->lessons->count());
+            }
+        }
+
         return $this->lessons()->count();
     }
 

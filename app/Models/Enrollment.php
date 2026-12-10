@@ -53,14 +53,22 @@ class Enrollment extends Model
     {
         static::created(function ($enrollment) {
             if ($enrollment->status === self::STATUS_APPROVED && $enrollment->user_id && $enrollment->course_id) {
-                \App\Jobs\EnrolLearnerInEngineJob::dispatch((int) $enrollment->user_id, (int) $enrollment->course_id);
+                try {
+                    \App\Jobs\EnrolLearnerInEngineJob::dispatch((int) $enrollment->user_id, (int) $enrollment->course_id);
+                } catch (\Throwable) {
+                    // Do not fail enrollment creation if queue driver is unavailable
+                }
             }
         });
 
         static::updated(function ($enrollment) {
             if ($enrollment->wasChanged('status') && $enrollment->status === self::STATUS_APPROVED) {
                 if ($enrollment->user_id && $enrollment->course_id) {
-                    \App\Jobs\EnrolLearnerInEngineJob::dispatch((int) $enrollment->user_id, (int) $enrollment->course_id);
+                    try {
+                        \App\Jobs\EnrolLearnerInEngineJob::dispatch((int) $enrollment->user_id, (int) $enrollment->course_id);
+                    } catch (\Throwable) {
+                        // Best-effort engine enrollment dispatch
+                    }
                 }
                 // Pre-load payment to ensure we have bundle_id
                 $enrollment->loadMissing('payment');
@@ -75,19 +83,24 @@ class Enrollment extends Model
                         ->where('bundle_id', $bundleId)
                         ->pluck('course_id');
 
+                    $siblingCourseIds = [];
+
                     // Wrap in withoutEvents to prevent infinite recursion
-                    static::withoutEvents(function () use ($userId, $courseIds, $paymentId, $enrollment, $bundleId) {
-                        // Activate ALL pending enrollments for this user and bundle
-                        // Crucially, we also link them to the same payment_id
-                        self::where('user_id', $userId)
+                    static::withoutEvents(function () use ($userId, $courseIds, $paymentId, $enrollment, $bundleId, &$siblingCourseIds) {
+                        $siblingQuery = self::where('user_id', $userId)
                             ->whereIn('course_id', $courseIds)
                             ->where('status', self::STATUS_PENDING)
-                            ->where('id', '!=', $enrollment->id)
-                            ->update([
-                                'status' => self::STATUS_APPROVED,
-                                'enrolled_at' => now(),
-                                'payment_id' => $paymentId,
-                            ]);
+                            ->where('id', '!=', $enrollment->id);
+
+                        $siblingCourseIds = (clone $siblingQuery)->pluck('course_id')->all();
+
+                        // Activate ALL pending enrollments for this user and bundle
+                        // Crucially, we also link them to the same payment_id
+                        $siblingQuery->update([
+                            'status' => self::STATUS_APPROVED,
+                            'enrolled_at' => now(),
+                            'payment_id' => $paymentId,
+                        ]);
 
                         // Complete the BundleEnrollment record if it exists
                         \App\Models\BundleEnrollment::updateOrCreate(
@@ -99,6 +112,15 @@ class Enrollment extends Model
                             ]
                         );
                     });
+
+                    // Sync all activated sibling bundle courses to Sovereign Engine (Moodle)
+                    foreach ($siblingCourseIds as $sibCourseId) {
+                        try {
+                            \App\Jobs\EnrolLearnerInEngineJob::dispatch((int) $userId, (int) $sibCourseId);
+                        } catch (\Throwable) {
+                            // Best-effort sibling sync
+                        }
+                    }
                 }
             }
         });

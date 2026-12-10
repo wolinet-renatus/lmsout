@@ -1078,60 +1078,76 @@ class MoodleBridgeService
         }
 
         $result = [];
-        if ($sectionsPayload !== []) {
-            $result = $this->callWebService('local_outsso_provision_course_structure', [
-                'courseid' => (int) $course->moodle_course_id,
-                'sections' => $sectionsPayload,
+        try {
+            if ($sectionsPayload !== []) {
+                $result = $this->callWebService('local_outsso_provision_course_structure', [
+                    'courseid' => (int) $course->moodle_course_id,
+                    'sections' => $sectionsPayload,
+                ]);
+
+                foreach ($result['modules'] ?? [] as $mod) {
+                    $idnum = (string) ($mod['idnumber'] ?? '');
+                    $cmid = (int) ($mod['cmid'] ?? 0);
+                    $instanceId = (int) ($mod['instanceid'] ?? $cmid);
+                    if ($cmid <= 0) {
+                        continue;
+                    }
+                    if (preg_match('/^LMSOUT-L(\d+)$/', $idnum, $m)) {
+                        Lesson::where('id', (int) $m[1])->update([
+                            'moodle_course_id' => (int) $course->moodle_course_id,
+                            'moodle_cmid' => $cmid,
+                        ]);
+                    } elseif (preg_match('/^LMSOUT-Q(\d+)$/', $idnum, $m)) {
+                        Quiz::where('id', (int) $m[1])->update([
+                            'moodle_quiz_id' => $instanceId > 0 ? $instanceId : $cmid,
+                            'moodle_cmid' => $cmid,
+                            'engine_sync_status' => 'synced',
+                        ]);
+                    } elseif (preg_match('/^LMSOUT-A(\d+)$/', $idnum, $m)) {
+                        \App\Models\Assignment::where('id', (int) $m[1])->update([
+                            'moodle_cmid' => $cmid,
+                            'engine_sync_status' => 'synced',
+                        ]);
+                    }
+                }
+            }
+
+            // Import course quiz questions into the Moodle course Question Bank
+            $totalImported = 0;
+            foreach ($course->topics as $topic) {
+                foreach ($topic->quizzes as $quiz) {
+                    $xml = $this->exportQuizToMoodleXml($quiz);
+                    if (str_contains($xml, '<question ')) {
+                        $qRes = $this->callWebService('local_outsso_import_questions', [
+                            'courseid' => (int) $course->moodle_course_id,
+                            'xml' => $xml,
+                        ]);
+                        $totalImported = max($totalImported, (int) ($qRes['total_questions'] ?? 0));
+                    }
+                }
+            }
+
+            return [
+                'ok' => true,
+                'moodle_course_id' => (int) $course->moodle_course_id,
+                'created' => (int) ($result['created'] ?? 0),
+                'updated' => (int) ($result['updated'] ?? 0),
+                'questions_in_course_bank' => $totalImported,
+            ];
+        } catch (\Throwable $e) {
+            $course->update(['engine_sync_status' => 'error']);
+            Log::warning('Moodle course structure sync failed', [
+                'course_id' => $course->id,
+                'moodle_course_id' => $course->moodle_course_id,
+                'error' => $e->getMessage(),
             ]);
 
-            foreach ($result['modules'] ?? [] as $mod) {
-                $idnum = (string) ($mod['idnumber'] ?? '');
-                $cmid = (int) ($mod['cmid'] ?? 0);
-                if ($cmid <= 0) {
-                    continue;
-                }
-                if (preg_match('/^LMSOUT-L(\d+)$/', $idnum, $m)) {
-                    Lesson::where('id', (int) $m[1])->update([
-                        'moodle_course_id' => (int) $course->moodle_course_id,
-                        'moodle_cmid' => $cmid,
-                    ]);
-                } elseif (preg_match('/^LMSOUT-Q(\d+)$/', $idnum, $m)) {
-                    Quiz::where('id', (int) $m[1])->update([
-                        'moodle_quiz_id' => $cmid,
-                        'moodle_cmid' => $cmid,
-                        'engine_sync_status' => 'synced',
-                    ]);
-                } elseif (preg_match('/^LMSOUT-A(\d+)$/', $idnum, $m)) {
-                    \App\Models\Assignment::where('id', (int) $m[1])->update([
-                        'moodle_cmid' => $cmid,
-                        'engine_sync_status' => 'synced',
-                    ]);
-                }
-            }
+            return [
+                'ok' => false,
+                'moodle_course_id' => (int) $course->moodle_course_id,
+                'message' => $e->getMessage(),
+            ];
         }
-
-        // Import course quiz questions into the Moodle course Question Bank
-        $totalImported = 0;
-        foreach ($course->topics as $topic) {
-            foreach ($topic->quizzes as $quiz) {
-                $xml = $this->exportQuizToMoodleXml($quiz);
-                if (str_contains($xml, '<question ')) {
-                    $qRes = $this->callWebService('local_outsso_import_questions', [
-                        'courseid' => (int) $course->moodle_course_id,
-                        'xml' => $xml,
-                    ]);
-                    $totalImported = max($totalImported, (int) ($qRes['total_questions'] ?? 0));
-                }
-            }
-        }
-
-        return [
-            'ok' => true,
-            'moodle_course_id' => (int) $course->moodle_course_id,
-            'created' => (int) ($result['created'] ?? 0),
-            'updated' => (int) ($result['updated'] ?? 0),
-            'questions_in_course_bank' => $totalImported,
-        ];
     }
 
     /**

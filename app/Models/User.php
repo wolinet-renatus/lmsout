@@ -485,4 +485,31 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(AttendanceRecord::class);
     }
 
+    /**
+     * Alias accessor so views checking `$user->avatar` read the real `profile_photo` column.
+     */
+    public function getAvatarAttribute(): ?string
+    {
+        return $this->attributes['profile_photo'] ?? null;
+    }
+
+    /**
+     * Resolve a displayable URL for the user's `profile_photo` when set.
+     */
+    public function getProfilePhotoUrlAttribute(): ?string
+    {
+        $photo = trim((string) ($this->attributes['profile_photo'] ?? ''));
+        if ($photo === '') {
+            return null;
+        }
+        if (str_starts_with($photo, 'http://') || str_starts_with($photo, 'https://')) {
+            return $photo;
+        }
+        if (str_starts_with($photo, '/')) {
+            return url($photo);
+        }
+
+        return asset('storage/' . ltrim(str_replace('storage/', '', $photo), '/'));
+    }
+
 }

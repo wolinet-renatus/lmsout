@@ -37,7 +37,18 @@ class SyncCourseToEngineJob implements ShouldQueue
 
         $res = $engine->syncCourseToEngine($course);
         if (! empty($res['ok'])) {
-            $engine->syncCourseStructureToEngine($course->fresh());
+            try {
+                $structRes = $engine->syncCourseStructureToEngine($course->fresh());
+                if (isset($structRes['ok']) && $structRes['ok'] === false) {
+                    $course->update(['engine_sync_status' => 'error']);
+                }
+            } catch (\Throwable $e) {
+                $course->update(['engine_sync_status' => 'error']);
+                \Illuminate\Support\Facades\Log::warning('SyncCourseToEngineJob structure sync failed', [
+                    'course_id' => $course->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
         }
     }
 }

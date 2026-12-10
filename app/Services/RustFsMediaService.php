@@ -334,84 +334,97 @@ class RustFsMediaService
     }
 
     /**
-     * Stream a sovereign raw video object (local or RustFS S3) with Byte-Range or Nginx X-Accel-Redirect.
+     * Stream a sovereign raw video object (OUT RustFS S3 primary, with safe local fallback) with Byte-Range support.
      */
     public function streamObject(Request $request, string $disk, string $path): Response
     {
-        $cleanPath = ltrim(str_replace('storage/', '', $path), '/');
+        $normalized = preg_replace('#^https?://[^/]+/#i', '', trim($path)) ?? trim($path);
+        $cleanPath = ltrim((string) preg_replace('#^storage/#i', '', ltrim($normalized, '/')), '/');
 
-        if ($disk === 'public' || $disk === 'local') {
-            $diskPath = Storage::disk($disk)->path($cleanPath);
-            $candidate = is_file($diskPath)
-                ? $diskPath
-                : ($disk === 'local'
-                    ? storage_path('app/private/' . $cleanPath)
-                    : storage_path('app/public/' . $cleanPath));
+        if ($cleanPath === '' || str_contains($cleanPath, '..')) {
+            abort(400, 'Invalid video object path.');
+        }
 
-            if (is_file($candidate)) {
-                return new BinaryFileResponse($candidate);
+        // 1. Primary sovereign vault: OUT RustFS S3 (checked first when requested or configured)
+        $tryRustFsFirst = str_starts_with($disk, 'rustfs') || $this->isConfiguredAndEnabled();
+        $rustFsDisk = str_starts_with($disk, 'rustfs') ? $disk : 'rustfs_media';
+
+        if ($tryRustFsFirst && $this->isConfiguredAndEnabled()) {
+            try {
+                $this->applyRuntimeDiskConfig();
+                $storage = Storage::disk($rustFsDisk);
+
+                if ($storage->exists($cleanPath)) {
+                    $mime = $storage->mimeType($cleanPath) ?: 'video/mp4';
+                    $size = (int) $storage->size($cleanPath);
+
+                    return $this->streamS3WithRange($request, $rustFsDisk, $cleanPath, $size, $mime);
+                }
+            } catch (Throwable $e) {
+                Log::warning('RustFS stream failed; checking local fallback.', [
+                    'disk' => $rustFsDisk,
+                    'path' => $cleanPath,
+                    'error' => $e->getMessage(),
+                ]);
             }
+        }
 
-            foreach ([
-                storage_path('app/' . $cleanPath),
-                public_path($cleanPath),
-                public_path('assets/media/' . basename($cleanPath)),
-            ] as $alt) {
-                if (is_file($alt)) {
-                    return new BinaryFileResponse($alt);
+        // 2. Local fallback (public/private storage and bundled sovereign media assets)
+        $localCandidate = $this->resolveLocalFallbackFile($disk, $cleanPath);
+
+        if ($localCandidate !== null) {
+            // Self-heal: mirror small/seeded local fallback assets into OUT RustFS so future requests serve from vault
+            if ($this->isConfiguredAndEnabled() && @filesize($localCandidate) <= 25 * 1024 * 1024) {
+                try {
+                    $this->applyRuntimeDiskConfig();
+                    $stream = @fopen($localCandidate, 'rb');
+                    if (is_resource($stream)) {
+                        Storage::disk($rustFsDisk)->put($cleanPath, $stream);
+                        fclose($stream);
+                    }
+                } catch (Throwable) {
+                    // Best-effort vault hydration; do not block playback
                 }
             }
 
-            // If object was provisioned into OUT RustFS while URL omitted &disk=rustfs_media, stream from RustFS
-            if ($this->isConfiguredAndEnabled()) {
-                $disk = 'rustfs_media';
-            } else {
-                abort(404, 'Video object not found.');
-            }
+            return new BinaryFileResponse($localCandidate);
         }
 
-        try {
-            $this->applyRuntimeDiskConfig();
-            $storage = Storage::disk($disk);
+        abort(404, 'Sovereign video object not found.');
+    }
 
-            if ($storage->exists($cleanPath)) {
-                $mime = $storage->mimeType($cleanPath) ?: 'video/mp4';
-                $size = (int) $storage->size($cleanPath);
+    /**
+     * Locate a local fallback media file on public/private storage or bundled assets.
+     */
+    private function resolveLocalFallbackFile(string $disk, string $cleanPath): ?string
+    {
+        $disksToCheck = ($disk === 'local') ? ['local', 'public'] : ['public', 'local'];
 
-                return $this->streamS3WithRange($request, $disk, $cleanPath, $size, $mime);
-            }
-        } catch (Throwable $e) {
-            Log::warning('RustFS stream failed; checking local public/private fallback.', [
-                'disk' => $disk,
-                'path' => $cleanPath,
-                'error' => $e->getMessage(),
-            ]);
-        }
-
-        // Safe fallback to local public/private disks if seeded or mirrored locally
-        foreach (['public', 'local'] as $fallbackDisk) {
+        foreach ($disksToCheck as $fallbackDisk) {
             try {
-                if (Storage::disk($fallbackDisk)->exists($cleanPath)) {
-                    $candidate = Storage::disk($fallbackDisk)->path($cleanPath);
-                    if (is_file($candidate)) {
-                        return new BinaryFileResponse($candidate);
-                    }
+                $candidate = Storage::disk($fallbackDisk)->path($cleanPath);
+                if (is_file($candidate)) {
+                    return $candidate;
                 }
             } catch (Throwable) {
                 // Continue checking filesystem fallback paths
             }
         }
+
         foreach ([
             storage_path('app/public/' . $cleanPath),
             storage_path('app/private/' . $cleanPath),
             storage_path('app/' . $cleanPath),
+            public_path('storage/' . $cleanPath),
+            public_path($cleanPath),
+            public_path('assets/media/' . basename($cleanPath)),
         ] as $fallbackFile) {
             if (is_file($fallbackFile)) {
-                return new BinaryFileResponse($fallbackFile);
+                return $fallbackFile;
             }
         }
 
-        abort(404, 'Sovereign S3 video object not found.');
+        return null;
     }
 
     /**

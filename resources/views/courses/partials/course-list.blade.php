@@ -1,20 +1,17 @@
 @if($courses->count() > 0)
     @foreach($courses as $course)
         @php
-            $avgRating = (float) ($course->average_rating ?? $course->rating ?? 5.0);
-            if ($avgRating <= 0) {
-                $avgRating = 5.0;
-            }
+            $ratingCount = (int) ($course->rating_count ?? ($course->relationLoaded('reviews') ? $course->reviews->count() : 0));
+            $avgRating = $ratingCount > 0 ? (float) ($course->average_rating ?? $course->rating ?? 0.0) : 0.0;
             $roundedStars = (int) round($avgRating);
             $studentsCount = (int) ($course->students_count ?? 0);
-            $lessonCount = (int) ($course->computed_lessons_count ?? $course->lessons_count ?? $course->topics->sum(fn($t) => $t->lessons->count()));
-            if ($lessonCount <= 0) {
-                $lessonCount = 12;
-            }
-            $durationMins = (int) ($course->computed_duration_minutes ?? ($lessonCount * 25));
+            $lessonCount = (int) ($course->computed_lessons_count ?? $course->topics->sum(fn($t) => $t->lessons->count()));
+            $durationMins = (int) ($course->computed_duration_minutes ?? 0);
             $hours = intdiv($durationMins, 60);
             $mins = $durationMins % 60;
-            $durationText = ($hours > 0 ? $hours . 'h ' : '') . ($mins > 0 ? $mins . 'm' : ($hours === 0 ? '45m' : '0m'));
+            $durationText = $durationMins > 0
+                ? trim(($hours > 0 ? $hours . 'h ' : '') . ($mins > 0 ? $mins . 'm' : ''))
+                : 'Self-paced';
 
             $isFree = $course->pricing_model === 'free' || ((float) ($course->regular_price ?? 0) <= 0 && (float) ($course->sale_price ?? 0) <= 0);
             $hasDiscount = !$isFree && $course->sale_price !== null && (float) $course->sale_price > 0 && (float) $course->regular_price > (float) $course->sale_price;

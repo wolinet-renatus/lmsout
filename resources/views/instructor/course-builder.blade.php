@@ -45,10 +45,26 @@
                         </div>
                         <div class="builder-actions d-flex flex-wrap gap-2 align-items-center">
                             @isset($course)
-                                @php $syncState = $course->engine_sync_status ?? ($course->moodle_course_id ? 'synced' : 'queued'); @endphp
-                                <span id="sovereignSyncBadge" class="badge {{ $syncState === 'synced' ? 'badge-success bg-success' : 'badge-info bg-info text-dark' }} px-2 py-1" style="font-size: 0.72rem;" title="Silent background synchronization status">
-                                    <i class="fa-solid {{ $syncState === 'synced' ? 'fa-circle-check' : 'fa-rotate' }} me-1"></i>
-                                    {{ $syncState === 'synced' ? 'Synced with Sovereign Engine ✓' : 'Sovereign Engine Ready' }}
+                                @php
+                                    $syncState = $course->engine_sync_status ?? ($course->moodle_course_id ? 'synced' : 'queued');
+                                    $syncBadgeClass = $syncState === 'synced'
+                                        ? 'badge-success bg-success text-white'
+                                        : (in_array($syncState, ['error', 'failed'], true)
+                                            ? 'badge-danger bg-danger text-white'
+                                            : 'badge-info bg-info text-dark');
+                                    $syncIcon = $syncState === 'synced'
+                                        ? 'fa-circle-check'
+                                        : (in_array($syncState, ['error', 'failed'], true) ? 'fa-triangle-exclamation' : 'fa-rotate');
+                                    $syncLabel = $syncState === 'synced'
+                                        ? 'Synced with Sovereign Engine ✓'
+                                        : (in_array($syncState, ['error', 'failed'], true) ? 'Sovereign Engine Sync Needs Attention' : 'Sovereign Engine Queued');
+                                    $syncTitle = $course->engine_synced_at
+                                        ? ('Last synced ' . $course->engine_synced_at->diffForHumans())
+                                        : 'Silent background synchronization status';
+                                @endphp
+                                <span id="sovereignSyncBadge" class="badge {{ $syncBadgeClass }} px-2 py-1" style="font-size: 0.72rem;" title="{{ $syncTitle }}">
+                                    <i class="fa-solid {{ $syncIcon }} me-1"></i>
+                                    {{ $syncLabel }}
                                 </span>
                             @endisset
                             <button type="button" class="btn btn-sm btn-outline-primary" onclick="focusUnifiedAiBuilder()">
@@ -986,21 +1002,13 @@
                                 <div class="form-group">
                                     <label>Course Requirements</label>
                                     <textarea name="requirements" class="form-control" rows="4"
-                                        placeholder="List any prerequisites or requirements...">
-                            @isset($course)
-                            {{ old('requirements', $course->requirements) }}@else{{ old('requirements') }}
-                            @endisset
-                            </textarea>
+                                        placeholder="List any prerequisites or requirements...">{{ isset($course) ? trim((string) old('requirements', $course->requirements)) : trim((string) old('requirements')) }}</textarea>
                                 </div>
 
                                 <div class="form-group">
                                     <label>Learning Objectives</label>
                                     <textarea name="objectives" class="form-control" rows="4"
-                                        placeholder="What will students learn?">
-                            @isset($course)
-                            {{ old('objectives', $course->objectives) }}@else{{ old('objectives') }}
-                            @endisset
-                            </textarea>
+                                        placeholder="What will students learn?">{{ isset($course) ? trim((string) old('objectives', $course->objectives)) : trim((string) old('objectives')) }}</textarea>
                                     <small class="form-hint">Separate objectives with new lines</small>
                                 </div>
                             </div>
@@ -1331,8 +1339,10 @@
                 }
             });
 
+            window.isAdminBuilder = {{ !empty($isAdminBuilder) ? 'true' : 'false' }};
             window.courseBuilderRoutes = {
                 coursesIndex: "{{ !empty($isAdminBuilder) ? route('admin.courses.index') : route('instructor.courses') }}",
+                liveClasses: "{{ !empty($isAdminBuilder) ? route('admin.courses.index') : route('instructor.live-classes.index') }}",
                 generateDescription: "{{ !empty($isAdminBuilder) ? route('admin.courses.generate-description') : route('instructor.courses.generate-description') }}",
                 aiSuggestPrompts: "{{ !empty($isAdminBuilder) ? route('admin.api.ai.suggest-prompts') : route('instructor.api.ai.suggest-prompts') }}",
                 uploadEditorMedia: "{{ !empty($isAdminBuilder) ? route('admin.courses.upload-editor-media') : route('instructor.courses.upload-editor-media') }}",
@@ -1918,13 +1928,15 @@
                     });
                 }
                 if (Array.isArray(d.topics) && typeof topics !== 'undefined') {
+                    let aiClientSeq = Date.now() * 10;
+                    const nextAiClientId = () => ++aiClientSeq;
                     d.topics.forEach((t, tIdx) => {
                         const topicObj = {
-                            id: Date.now() + tIdx + Math.random(),
+                            id: nextAiClientId(),
                             title: t.title || 'Module',
                             description: t.description || '',
-                            lessons: (t.lessons || []).map((l, lIdx) => ({
-                                id: Date.now() + tIdx * 100 + lIdx + Math.random(),
+                            lessons: (t.lessons || []).map((l) => ({
+                                id: nextAiClientId(),
                                 type: 'lesson',
                                 lessonType: l.lesson_type || 'rich_page',
                                 title: l.title || 'Lesson',
@@ -1935,7 +1947,7 @@
                                 videoUrl: '',
                                 videoFile: null,
                                 videoPath: null,
-                                storageDisk: 'public',
+                                storageDisk: 'rustfs_media',
                                 hlsStatus: null,
                                 completionRule: l.lesson_type === 'interactive' ? 'min_score' : 'view',
                                 xpPoints: 15,
@@ -1945,8 +1957,8 @@
                             completionRule: 'all_items',
                             unlockRule: tIdx > 0 && t.unlock_after_previous ? { type: 'previous_topic', min_score: parseInt(t.unlock_min_score || 0, 10) || 0 } : null,
                             xpPoints: parseInt(t.xp_points || 20, 10) || 20,
-                            quizzes: (t.quizzes || []).map((q, qIdx) => ({
-                                id: Date.now() + tIdx * 1000 + qIdx + Math.random(),
+                            quizzes: (t.quizzes || []).map((q) => ({
+                                id: nextAiClientId(),
                                 type: 'quiz',
                                 title: q.title || 'Module Quiz',
                                 description: q.description || '',
@@ -1956,8 +1968,8 @@
                                 maxAttempts: 3,
                                 completionRule: 'pass_grade',
                                 xpPoints: 25,
-                                questions: (q.questions || []).map((qq, qqIdx) => ({
-                                    id: Date.now() + tIdx * 10000 + qqIdx + Math.random(),
+                                questions: (q.questions || []).map((qq) => ({
+                                    id: nextAiClientId(),
                                     question: qq.question || '',
                                     type: qq.type || 'multiple-choice',
                                     options: Array.isArray(qq.options) ? qq.options : [],
@@ -1967,8 +1979,8 @@
                                     marks: qq.marks || 1
                                 }))
                             })),
-                            assignments: (t.assignments || []).map((a, aIdx) => ({
-                                id: Date.now() + tIdx * 20000 + aIdx + Math.random(),
+                            assignments: (t.assignments || []).map((a) => ({
+                                id: nextAiClientId(),
                                 type: 'assignment',
                                 title: a.title || 'Module Assignment',
                                 description: a.description || '',

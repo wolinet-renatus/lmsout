@@ -57,32 +57,52 @@
                             </div>
                             <p class="mb-3 question-review-text">{{ $questionData['question']->question }}</p>
 
-                            <div class="options">
-                                @foreach ($questionData['options'] as $option)
-                                    <div
-                                        class="review-option-item {{ $option['is_correct'] ? 'correct-answer' : ($option['is_wrong'] ? 'wrong-answer' : 'default') }}">
-                                        <div class="review-option-content">
-                                            @if ($option['is_selected'])
-                                                <i class="fas fa-check-circle"
-                                                    style="color: {{ $questionData['is_correct'] ? '#28a745' : '#dc3545' }};"></i>
-                                            @endif
-                                            @if ($option['is_correct'])
-                                                <i class="fas fa-star" style="color: #28a745;"></i>
-                                            @endif
-                                            <span
-                                                class="review-option-text {{ $option['is_correct'] ? 'correct' : ($option['is_wrong'] ? 'wrong' : 'default') }}">
-                                                {{ $option['text'] }}
-                                            </span>
-                                            @if ($option['is_correct'])
-                                                <small class="review-option-label correct">{{ __('student.correct_answer_label') }}</small>
-                                            @endif
-                                            @if ($option['is_wrong'])
-                                                <small class="review-option-label wrong">{{ __('student.your_answer_label') }}</small>
-                                            @endif
+                            @if (!empty($questionData['options']))
+                                <div class="options">
+                                    @foreach ($questionData['options'] as $option)
+                                        <div
+                                            class="review-option-item {{ $option['is_correct'] ? 'correct-answer' : ($option['is_wrong'] ? 'wrong-answer' : 'default') }}">
+                                            <div class="review-option-content">
+                                                @if ($option['is_selected'])
+                                                    <i class="fas fa-check-circle"
+                                                        style="color: {{ $questionData['is_correct'] ? '#28a745' : '#dc3545' }};"></i>
+                                                @endif
+                                                @if ($option['is_correct'])
+                                                    <i class="fas fa-star" style="color: #28a745;"></i>
+                                                @endif
+                                                <span
+                                                    class="review-option-text {{ $option['is_correct'] ? 'correct' : ($option['is_wrong'] ? 'wrong' : 'default') }}">
+                                                    {{ $option['text'] }}
+                                                </span>
+                                                @if ($option['is_correct'])
+                                                    <small class="review-option-label correct">{{ __('student.correct_answer_label') }}</small>
+                                                @endif
+                                                @if ($option['is_wrong'])
+                                                    <small class="review-option-label wrong">{{ __('student.your_answer_label') }}</small>
+                                                @endif
+                                            </div>
                                         </div>
+                                    @endforeach
+                                </div>
+                            @else
+                                <div class="p-3 rounded border bg-light small">
+                                    <div class="mb-1">
+                                        <strong>Your Answer:</strong>
+                                        <span>{{ ($questionData['answer_text'] ?? '') !== '' ? $questionData['answer_text'] : 'No response submitted' }}</span>
                                     </div>
-                                @endforeach
-                            </div>
+                                    @if (!empty($questionData['expected_text']))
+                                        <div class="text-success">
+                                            <strong>Expected Answer:</strong>
+                                            <span>{{ $questionData['expected_text'] }}</span>
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
+                            @if (!empty($questionData['explanation']))
+                                <div class="mt-2 small text-muted">
+                                    <i class="fas fa-info-circle me-1"></i> {{ $questionData['explanation'] }}
+                                </div>
+                            @endif
                         </div>
                     @endforeach
                 </div>

@@ -53,6 +53,13 @@ class Assignment extends Model
      */
     public function getFilesCountAttribute()
     {
+        if (array_key_exists('files_count', $this->attributes)) {
+            return (int) $this->attributes['files_count'];
+        }
+        if ($this->relationLoaded('files')) {
+            return $this->files->count();
+        }
+
         return $this->files()->count();
     }
 

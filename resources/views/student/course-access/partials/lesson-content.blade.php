@@ -240,7 +240,7 @@
                                 @endif
                                 <button type="button" id="btnSyncMoodleCompletion"
                                     data-sync-url="{{ route('student.courses.lesson.moodle_sync', ['courseId' => ($course->id ?? $lesson->topic->course_id), 'lessonId' => $lesson->id]) }}"
-                                    onclick="(async function(btn){btn.disabled=true;try{const r=await fetch(btn.dataset.syncUrl,{method:'POST',headers:{'X-CSRF-TOKEN':'{{ csrf_token() }}','Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({completed:true})});const d=await r.json();if(d.success){btn.innerHTML='<i class=\'fas fa-check me-1\'></i> Completed';}else{btn.disabled=false;}}catch(e){btn.disabled=false;}})(this)"
+                                    onclick="(async function(btn){btn.disabled=true;try{const r=await fetch(btn.dataset.syncUrl,{method:'POST',headers:{'X-CSRF-TOKEN':'{{ csrf_token() }}','Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({completed:true})});const d=await r.json();if(d.success){btn.innerHTML='<i class=\'fas fa-check me-1\'></i> Completed';if(typeof window.refreshCourseSidebar==='function'){window.refreshCourseSidebar();}}else{btn.disabled=false;}}catch(e){btn.disabled=false;}})(this)"
                                     class="btn btn-sm fw-bold" style="background:#F4ED2D;color:#013BA6;">
                                     <i class="fas fa-check-double me-1"></i> Save Progress
                                 </button>
@@ -255,6 +255,18 @@
                             @else
                                 <div class="p-4 text-muted small">Interactive activity content will appear here once published.</div>
                             @endif
+                        </div>
+                    </div>
+                @elseif ($lesson->is_live || ($lesson->video_type ?? '') === 'live')
+                    <div class="card border-0 shadow-sm mb-4 p-4" style="border-radius:16px;background:rgba(229,62,62,0.06);border:1px dashed #e53e3e !important;">
+                        <div class="d-flex align-items-center gap-3">
+                            <div style="width:44px;height:44px;border-radius:12px;background:#e53e3e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.1rem;">
+                                <i class="fas fa-broadcast-tower"></i>
+                            </div>
+                            <div>
+                                <h5 class="mb-1 fw-bold text-dark">Live Classroom Session</h5>
+                                <p class="mb-0 text-muted small">The live session schedule for this lesson has not been linked yet. Check <a href="{{ route('student.live-classes.index') }}" class="fw-semibold">Live Classes</a> or wait for your instructor to start the broadcast.</p>
+                            </div>
                         </div>
                     </div>
                 @else

@@ -201,7 +201,13 @@
                             </div>
                         @endif
 
-                        @if ($currentItemType === 'lesson')
+                        @if (!$currentItem)
+                            <div class="card border-0 shadow-sm p-5 text-center" style="border-radius: 16px;">
+                                <div class="mb-3 text-muted" style="font-size: 2.5rem;"><i class="fas fa-book-open"></i></div>
+                                <h4 class="fw-bold mb-2">Course Curriculum Coming Soon</h4>
+                                <p class="text-muted mb-0">No lessons, quizzes, or assignments have been published in this course yet. Please check back shortly.</p>
+                            </div>
+                        @elseif ($currentItemType === 'lesson')
                             @include('student.course-access.partials.lesson-content', [
                                 'lesson' => $currentItem,
                                 'progress' => $userProgress[$currentItem->id] ?? null,
@@ -217,12 +223,15 @@
                                 @include('student.course-access.partials.quiz-content', [
                                     'quiz' => $currentItem,
                                     'previousAttempt' => $userQuizAttempts[$currentItem->id] ?? null,
+                                    'activeAttempt' => $initialQuizActiveAttempt ?? null,
+                                    'savedAnswers' => $initialQuizSavedAnswers ?? collect(),
                                 ])
                             @endif
                         @else
                             @include('student.course-access.partials.assignment-content', [
                                 'assignment' => $currentItem,
                                 'submission' => $userAssignmentSubmissions[$currentItem->id] ?? null,
+                                'submissionData' => $initialAssignmentSubmissionData ?? null,
                             ])
                         @endif
                     </div>

@@ -28,11 +28,28 @@ class SubmitAssignmentRequest extends FormRequest
      */
     public function rules(): array
     {
+        $assignment = $this->filled('assignment_id')
+            ? \App\Models\Assignment::find((int) $this->input('assignment_id'))
+            : null;
+        $maxFileKb = max(1, (int) ($assignment?->max_file_size_mb ?: 10)) * 1024;
+        $fileRules = ['file', 'max:' . $maxFileKb];
+
+        $accepted = $assignment?->accepted_submission_types;
+        if (is_array($accepted) && ! empty($accepted)) {
+            $cleanExts = array_values(array_filter(array_map(
+                fn ($ext) => ltrim(strtolower(trim((string) $ext)), '.'),
+                $accepted
+            )));
+            if (! empty($cleanExts)) {
+                $fileRules[] = 'mimes:' . implode(',', $cleanExts);
+            }
+        }
+
         return [
             'assignment_id' => ['required', 'integer', 'exists:assignments,id'],
             'submission_text' => ['nullable', 'string'],
             'files' => ['nullable', 'array', 'max:10'],
-            'files.*' => ['file', 'max:10240'], 
+            'files.*' => $fileRules,
         ];
     }
 
