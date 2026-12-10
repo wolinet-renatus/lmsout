@@ -45,6 +45,8 @@ SYNC_ENV="false"
 NO_GIT="false"
 SKIP_BUILD="true"
 SKIP_HEALTH="false"
+CF_API_TOKEN="${CF_API_TOKEN:-}"
+CF_PURGE="false"
 SQL_DUMP=""
 APP_URL_DEFAULT="${APP_URL:-https://lmsout.wolinet.com}"
 
@@ -56,6 +58,8 @@ for arg in "$@"; do
     --composer=*) COMPOSER_BIN="${arg#*=}" ;;
     --npm=*) NPM_BIN="${arg#*=}" ;;
     --with-sql=*) SQL_DUMP="${arg#*=}" ;;
+    --cf-token=*) CF_API_TOKEN="${arg#*=}" ;;
+    --cf-purge) CF_PURGE="true" ;;
     --seed) RUN_SEED="true" ;;
     --sync-env) SYNC_ENV="true" ;;
     --fresh-seed) FRESH_SEED="true" ;;
@@ -369,6 +373,12 @@ if [[ "${SKIP_HEALTH}" != "true" ]] && command -v curl >/dev/null 2>&1; then
   API_HEALTH_URL="${APP_URL%/}/api/ecosystem/health"
   API_HEALTH_CODE="$(curl -k -s -o /dev/null -w '%{http_code}' --max-time 15 "${API_HEALTH_URL}" 2>/dev/null || true)"
   echo "HTTP Status from ${API_HEALTH_URL}: ${API_HEALTH_CODE:-000}"
+fi
+
+# 11. Optional Cloudflare CDN cache purge on deploy
+if [[ "${CF_PURGE}" == "true" ]] && [[ -n "${CF_API_TOKEN}" ]] && [[ -x "${SCRIPT_DIR}/cloudflare-dns-and-cdn.sh" ]]; then
+  CF_ROOT_ZONE="$(printf '%s' "${APP_URL}" | sed -E 's|^https?://([^/:]+).*|\1|' | awk -F. '{if (NF>=2) print $(NF-1)"."$NF; else print $0}')"
+  bash "${SCRIPT_DIR}/cloudflare-dns-and-cdn.sh" --purge-only --cf-token="${CF_API_TOKEN}" --zone="${CF_ROOT_ZONE}" || true
 fi
 }
 

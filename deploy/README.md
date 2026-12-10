@@ -119,3 +119,26 @@ bash deploy/deploy.sh --seed
    - `out-edge` routes `lmsout` web/API, Moodle (`moodle.lmsout.wolinet.com` and `:8089`), RustFS (`vault.lmsout.wolinet.com` and `:9001`), and internal `X-Accel-Redirect` streams (`/_rustfs-internal/`).
    - `out-rustfs` + `ecosystem:sync --bootstrap-buckets` automatically enforces 4 private S3 buckets (`out-media-raw`, `out-media-hls`, `out-moodle-objects`, `out-backups`).
    - `out-moodle` + `lmsout:sync-academic-engine --seed-banks` initializes Moodle DB, enables ObjectFS & Web Services, provisions `lmsout_unified_bridge` REST token, and syncs courses/users/banks cleanly.
+
+---
+
+## 6. Cloudflare DNS Zone Checks, Subdomains & CDN Performance
+
+Check live DNS records, Cloudflare proxy (`CF-Ray`), CDN `CF-Cache-Status`, HTTP/3, Brotli compression, and TTFB:
+```bash
+bash deploy/cloudflare-dns-and-cdn.sh --check
+```
+
+Automate Cloudflare proxied `A` records (`lmsout.wolinet.com`, `moodle.lmsout.wolinet.com`, `vault.lmsout.wolinet.com`), TLS 1.3 + HTTP/3 + 0-RTT + Brotli + Early Hints, and static-cache / dynamic-bypass CDN Cache Rules:
+```bash
+bash deploy/cloudflare-dns-and-cdn.sh --apply \
+  --cf-token="YOUR_CLOUDFLARE_API_TOKEN" \
+  --zone="wolinet.com" \
+  --server-ip="37.60.224.71" \
+  --purge
+```
+
+Configure CyberPanel OpenLiteSpeed reverse proxies for `moodle.lmsout.wolinet.com` (`127.0.0.1:8089`) and `vault.lmsout.wolinet.com` (`127.0.0.1:9001`):
+```bash
+bash deploy/cyberpanel-subdomains.sh --create-vhosts --issue-ssl
+```
