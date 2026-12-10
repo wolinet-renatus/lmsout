@@ -1469,13 +1469,32 @@
                                                                 aria-expanded="{{ $topicIndex === 0 ? 'true' : 'false' }}"
                                                                 aria-controls="cdTopicCollapse{{ $topic->id }}">
                                                             <span class="lmsout-cd-section__title">{{ $topic->title }}</span>
-                                                            <span class="lmsout-cd-section__meta">
+                                                            <span class="lmsout-cd-section__meta d-flex align-items-center gap-2">
+                                                                @if(!$topic->is_free && (float) $topic->price > 0)
+                                                                    <span class="badge bg-primary-subtle text-primary" style="font-size: 11px;">{{ currency_format((float) $topic->price) }}</span>
+                                                                @elseif(!$isFree && $topic->is_free)
+                                                                    <span class="badge bg-success-subtle text-success" style="font-size: 11px;">Free Module</span>
+                                                                @endif
                                                                 <span>{{ $topic->lessons->count() }} {{ $topic->lessons->count() === 1 ? 'lesson' : 'lessons' }}</span>
                                                                 <i class="fa-solid fa-chevron-down lmsout-cd-section__chevron"></i>
                                                             </span>
                                                         </button>
 
                                                         <div id="cdTopicCollapse{{ $topic->id }}" class="collapse {{ $topicIndex === 0 ? 'show' : '' }}">
+                                                            @if(!$isEnrolled && ((!$topic->is_free && (float) $topic->price > 0) || (!$isFree && $topic->is_free)))
+                                                                <div class="px-3 py-2 bg-light border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2 small">
+                                                                    <span class="text-muted">
+                                                                        @if(!$topic->is_free && (float) $topic->price > 0)
+                                                                            Unlock this module individually for <strong>{{ currency_format((float) $topic->price) }}</strong>
+                                                                        @else
+                                                                            This module is available as a <strong>Free Module</strong>
+                                                                        @endif
+                                                                    </span>
+                                                                    <a href="{{ route('courses.checkout', ['id' => $course->id, 'topic_id' => $topic->id]) }}" class="btn btn-xs btn-outline-primary py-1 px-2" style="font-size: 11.5px;">
+                                                                        {{ (!$topic->is_free && (float) $topic->price > 0) ? 'Buy Module' : 'Enroll Free Module' }}
+                                                                    </a>
+                                                                </div>
+                                                            @endif
                                                             <ul class="lmsout-cd-lessons">
                                                                 @foreach($topic->lessons as $lessonIdx => $lesson)
                                                                     @php

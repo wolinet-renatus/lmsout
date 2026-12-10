@@ -58,6 +58,7 @@ class StudentCourseController extends Controller
         $enrollment = Enrollment::where('user_id', $user->id)
             ->where('course_id', $courseId)
             ->whereIn('status', ['approved', 'completed'])
+            ->orderByRaw('CASE WHEN course_topic_id IS NULL THEN 0 ELSE 1 END')
             ->firstOrFail();
 
         $course = Course::with([
@@ -290,12 +291,61 @@ class StudentCourseController extends Controller
         $enrollment = Enrollment::where('user_id', $user->id)
             ->where('course_id', $courseId)
             ->whereIn('status', ['approved', 'completed'])
+            ->orderByRaw('CASE WHEN course_topic_id IS NULL THEN 0 ELSE 1 END')
             ->firstOrFail();
 
         $lesson = Lesson::with(['topic.course', 'liveClass', 'attachments'])->findOrFail($lessonId);
 
         if ($lesson->topic->course_id != $courseId) {
             return response()->json(['error' => 'Lesson does not belong to this course'], 403);
+        }
+
+        $courseModel = $lesson->topic->course;
+        $navigation = $this->buildNavigationState($user, $enrollment, $courseId, null, 'lesson', $lesson->id);
+
+        // R6.3 & R6.4: Pay-per-topic access gate renders interactive locked-content checkout card smoothly
+        if (! $lesson->is_free && ! $lesson->is_preview && ! $this->userHasTopicAccess($user, $courseModel, $lesson->topic, $enrollment)) {
+            $html = view('student.course-access.partials.locked-content', [
+                'course' => $courseModel,
+                'topic' => $lesson->topic,
+                'lesson' => $lesson,
+                'lockReason' => 'paid_topic',
+                'unlockAt' => null,
+            ])->render();
+
+            return response()->json([
+                'success' => true,
+                'locked' => true,
+                'lock_reason' => 'paid_topic',
+                'html' => $html,
+                'lesson_id' => $lesson->id,
+                'type' => 'lesson',
+                'title' => $lesson->title,
+                'navigation' => $navigation,
+            ]);
+        }
+
+        // R6.5: Drip schedule gate (drip_days / drip_date)
+        $dripLock = $this->checkDripGate($lesson->topic, $lesson, $enrollment);
+        if ($dripLock !== null) {
+            $html = view('student.course-access.partials.locked-content', [
+                'course' => $courseModel,
+                'topic' => $lesson->topic,
+                'lesson' => $lesson,
+                'lockReason' => 'drip',
+                'unlockAt' => $dripLock['unlock_at'],
+            ])->render();
+
+            return response()->json([
+                'success' => true,
+                'locked' => true,
+                'lock_reason' => 'drip',
+                'html' => $html,
+                'lesson_id' => $lesson->id,
+                'type' => 'lesson',
+                'title' => $lesson->title,
+                'navigation' => $navigation,
+            ]);
         }
 
         if (!$this->isItemAccessible($user, $enrollment, $courseId, 'lesson', $lessonId)) {
@@ -322,7 +372,6 @@ class StudentCourseController extends Controller
         $progress->update(['last_accessed_at' => now()]);
 
         $videoData = $this->prepareLessonVideoData($lesson);
-        $navigation = $this->buildNavigationState($user, $enrollment, $courseId, null, 'lesson', $lesson->id);
 
         $html = view('student.course-access.partials.lesson-content', [
             'course' => $lesson->topic->course,
@@ -353,6 +402,7 @@ class StudentCourseController extends Controller
         $enrollment = Enrollment::where('user_id', $user->id)
             ->where('course_id', $courseId)
             ->whereIn('status', ['approved', 'completed'])
+            ->orderByRaw('CASE WHEN course_topic_id IS NULL THEN 0 ELSE 1 END')
             ->firstOrFail();
 
         $quiz = Quiz::with(['questions', 'questionBank.items', 'topic.course'])
@@ -456,6 +506,7 @@ class StudentCourseController extends Controller
         $enrollment = Enrollment::where('user_id', $user->id)
             ->where('course_id', $courseId)
             ->whereIn('status', ['approved', 'completed'])
+            ->orderByRaw('CASE WHEN course_topic_id IS NULL THEN 0 ELSE 1 END')
             ->firstOrFail();
 
         $quiz = Quiz::whereHas('topic', fn ($q) => $q->where('course_id', $courseId))->findOrFail($quizId);
@@ -506,6 +557,7 @@ class StudentCourseController extends Controller
         $enrollment = Enrollment::where('user_id', $user->id)
             ->where('course_id', $courseId)
             ->whereIn('status', ['approved', 'completed'])
+            ->orderByRaw('CASE WHEN course_topic_id IS NULL THEN 0 ELSE 1 END')
             ->firstOrFail();
 
         $assignment = Assignment::with(['files', 'topic.course'])
@@ -588,6 +640,7 @@ class StudentCourseController extends Controller
         $enrollment = Enrollment::where('user_id', $user->id)
             ->where('course_id', $courseId)
             ->whereIn('status', ['approved', 'completed'])
+            ->orderByRaw('CASE WHEN course_topic_id IS NULL THEN 0 ELSE 1 END')
             ->firstOrFail();
 
         $lesson = Lesson::with('topic')->findOrFail($lessonId);
@@ -655,6 +708,7 @@ class StudentCourseController extends Controller
         $enrollment = Enrollment::where('user_id', $user->id)
             ->where('course_id', $courseId)
             ->whereIn('status', ['approved', 'completed'])
+            ->orderByRaw('CASE WHEN course_topic_id IS NULL THEN 0 ELSE 1 END')
             ->firstOrFail();
 
         $progress = LessonProgress::firstOrCreate(
@@ -989,6 +1043,7 @@ class StudentCourseController extends Controller
         $enrollment = Enrollment::where('user_id', $user->id)
             ->where('course_id', $courseId)
             ->whereIn('status', ['approved', 'completed'])
+            ->orderByRaw('CASE WHEN course_topic_id IS NULL THEN 0 ELSE 1 END')
             ->firstOrFail();
 
         $course = Course::with(['topics.lessons', 'topics.quizzes', 'topics.assignments'])->findOrFail($courseId);
@@ -1017,7 +1072,8 @@ class StudentCourseController extends Controller
 
         $nextItem = $allItems[$currentIndex + 1];
 
-        if (!$this->isItemAccessible($user, $enrollment, $courseId, $nextItem['type'], $nextItem['id'])) {
+        // R6.4: Allow smooth Next navigation into locked paid modules so loadLesson() renders the unlock/checkout card
+        if ($nextItem['type'] !== 'lesson' && !$this->isItemAccessible($user, $enrollment, $courseId, $nextItem['type'], $nextItem['id'])) {
             return response()->json([
                 'success' => false,
                 'reason' => 'locked',
@@ -1043,6 +1099,7 @@ class StudentCourseController extends Controller
         $enrollment = Enrollment::where('user_id', $user->id)
             ->where('course_id', $courseId)
             ->whereIn('status', ['approved', 'completed'])
+            ->orderByRaw('CASE WHEN course_topic_id IS NULL THEN 0 ELSE 1 END')
             ->firstOrFail();
 
         $course = Course::with(['topics.lessons', 'topics.quizzes', 'topics.assignments'])->findOrFail($courseId);
@@ -1079,6 +1136,7 @@ class StudentCourseController extends Controller
         $enrollment = Enrollment::where('user_id', $user->id)
             ->where('course_id', $courseId)
             ->whereIn('status', ['approved', 'completed'])
+            ->orderByRaw('CASE WHEN course_topic_id IS NULL THEN 0 ELSE 1 END')
             ->firstOrFail();
         
         $attempt = QuizAttempt::with(['quiz.questions', 'answers.question'])
@@ -1334,6 +1392,7 @@ class StudentCourseController extends Controller
         $enrollment = Enrollment::where('user_id', $user->id)
             ->where('course_id', $courseId)
             ->whereIn('status', ['approved', 'completed'])
+            ->orderByRaw('CASE WHEN course_topic_id IS NULL THEN 0 ELSE 1 END')
             ->firstOrFail();
 
         $submission = AssignmentSubmission::with('files')
@@ -1362,6 +1421,7 @@ class StudentCourseController extends Controller
         $enrollment = Enrollment::where('user_id', $user->id)
             ->where('course_id', $courseId)
             ->whereIn('status', ['approved', 'completed'])
+            ->orderByRaw('CASE WHEN course_topic_id IS NULL THEN 0 ELSE 1 END')
             ->firstOrFail();
 
         $course = Course::with(['topics.lessons', 'topics.quizzes', 'topics.assignments'])->findOrFail($courseId);
@@ -1513,6 +1573,19 @@ class StudentCourseController extends Controller
             }
         }
 
+        // 2c. Enforce pay-per-topic & drip schedule gates
+        if ($targetTopic) {
+            $targetLesson = $type === 'lesson' ? $targetTopic->lessons->firstWhere('id', $itemId) : null;
+            $isFreeSample = $targetLesson && ($targetLesson->is_free || $targetLesson->is_preview);
+
+            if (! $isFreeSample && ! $this->userHasTopicAccess($user, $course, $targetTopic, $enrollment)) {
+                return false;
+            }
+            if ($this->checkDripGate($targetTopic, $targetLesson, $enrollment) !== null) {
+                return false;
+            }
+        }
+
         // 3. When the entire course fee has been paid in full, unlock all non-gated modules and items freely
         if ($paidInFull ?? $this->isCoursePaidInFull($user, $enrollment, $course)) {
             return true;
@@ -1539,6 +1612,60 @@ class StudentCourseController extends Controller
         }
 
         return true;
+    }
+
+    /**
+     * Check whether the learner has access to a CourseTopic (free topic, full-course enrollment, or topic-specific enrollment).
+     */
+    private function userHasTopicAccess(User $user, Course $course, ?\App\Models\CourseTopic $topic, Enrollment $primaryEnrollment): bool
+    {
+        if (! $topic || $topic->is_free || (float) $topic->price <= 0) {
+            return true;
+        }
+
+        if ($primaryEnrollment->course_topic_id === null && in_array($primaryEnrollment->status, [Enrollment::STATUS_APPROVED, Enrollment::STATUS_COMPLETED], true)) {
+            return true;
+        }
+
+        return Enrollment::where('user_id', $user->id)
+            ->where('course_id', $course->id)
+            ->whereIn('status', [Enrollment::STATUS_APPROVED, Enrollment::STATUS_COMPLETED])
+            ->where(function ($q) use ($topic) {
+                $q->whereNull('course_topic_id')
+                    ->orWhere('course_topic_id', $topic->id);
+            })
+            ->exists();
+    }
+
+    /**
+     * Check whether a topic or lesson is currently gated by drip_date or drip_days.
+     *
+     * @return array{unlock_at:\Illuminate\Support\Carbon}|null
+     */
+    private function checkDripGate(?\App\Models\CourseTopic $topic, ?Lesson $lesson, Enrollment $enrollment): ?array
+    {
+        $now = now();
+        $baseDate = $enrollment->enrolled_at ?? $enrollment->created_at ?? $now;
+
+        foreach ([$lesson, $topic] as $entity) {
+            if (! $entity) {
+                continue;
+            }
+            if (! empty($entity->drip_date)) {
+                $unlockAt = \Illuminate\Support\Carbon::parse($entity->drip_date);
+                if ($unlockAt->isFuture()) {
+                    return ['unlock_at' => $unlockAt];
+                }
+            }
+            if (! empty($entity->drip_days) && (int) $entity->drip_days > 0) {
+                $unlockAt = $baseDate->copy()->addDays((int) $entity->drip_days);
+                if ($unlockAt->isFuture()) {
+                    return ['unlock_at' => $unlockAt];
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -1595,6 +1722,7 @@ class StudentCourseController extends Controller
         $enrollment = Enrollment::where('user_id', $user->id)
             ->where('course_id', $courseId)
             ->whereIn('status', ['approved', 'completed'])
+            ->orderByRaw('CASE WHEN course_topic_id IS NULL THEN 0 ELSE 1 END')
             ->firstOrFail();
 
         $course = Course::with([

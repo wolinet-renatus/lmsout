@@ -102,6 +102,10 @@ $(document).ready(function () {
                 id: topic.id || Date.now() + Math.random(),
                 title: topic.title || '',
                 description: topic.description || '',
+                isFree: topic.isFree !== false,
+                price: topic.price ?? 0,
+                dripDays: topic.dripDays ?? '',
+                dripDate: topic.dripDate || '',
                 completionRule: topic.completionRule || 'all_items',
                 unlockRule: topic.unlockRule || null,
                 xpPoints: topic.xpPoints ?? 20,
@@ -128,6 +132,9 @@ $(document).ready(function () {
                         minQuizPassScore: lesson.minQuizPassScore ?? '',
                         xpPoints: lesson.xpPoints ?? 10,
                         isPreview: lesson.isPreview || false,
+                        isFree: lesson.isFree || false,
+                        dripDays: lesson.dripDays ?? '',
+                        dripDate: lesson.dripDate || '',
                         attachments: (lesson.attachments || []).map(a => ({ id: a.id || null, name: a.name || a.title || 'Attachment', title: a.title || '' }))
                     };
                 }),
@@ -574,6 +581,15 @@ function submitForm(publish = false) {
     topics.forEach((topic, topicIndex) => {
         formData.append(`topics[${topicIndex}][title]`, topic.title || '');
         formData.append(`topics[${topicIndex}][description]`, topic.description || '');
+        const topicIsFree = topic.isFree !== false && !(parseFloat(topic.price || 0) > 0 && topic.isFree === false);
+        formData.append(`topics[${topicIndex}][is_free]`, topicIsFree ? '1' : '0');
+        formData.append(`topics[${topicIndex}][price]`, topicIsFree ? '0' : (topic.price || '0'));
+        if (topic.dripDays !== undefined && topic.dripDays !== '' && topic.dripDays !== null) {
+            formData.append(`topics[${topicIndex}][drip_days]`, topic.dripDays);
+        }
+        if (topic.dripDate) {
+            formData.append(`topics[${topicIndex}][drip_date]`, topic.dripDate);
+        }
         formData.append(`topics[${topicIndex}][completion_rule]`, topic.completionRule || 'all_items');
         formData.append(`topics[${topicIndex}][xp_points]`, topic.xpPoints ?? 20);
         if (topic.unlockRule) {
@@ -604,6 +620,14 @@ function submitForm(publish = false) {
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][xp_points]`, lesson.xpPoints ?? 10);
                 const isPreview = lesson.isPreview === true || lesson.isPreview === 'true' || lesson.isPreview === 1 || lesson.isPreview === '1';
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][is_preview]`, isPreview ? '1' : '0');
+                const isLessonFree = lesson.isFree === true || lesson.isFree === 'true' || lesson.isFree === 1 || lesson.isFree === '1';
+                formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][is_free]`, isLessonFree ? '1' : '0');
+                if (lesson.dripDays !== undefined && lesson.dripDays !== '' && lesson.dripDays !== null) {
+                    formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][drip_days]`, lesson.dripDays);
+                }
+                if (lesson.dripDate) {
+                    formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][drip_date]`, lesson.dripDate);
+                }
                 formData.append(`topics[${topicIndex}][lessons][${lessonIndex}][order]`, lessonIndex);
 
                 if (isPersistedId(lesson.id)) {
@@ -903,6 +927,10 @@ function renderTopics() {
             ? `<span style="background:#fef3c7;color:#92400e;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;margin-right:6px;"><i class="fa-solid fa-lock me-1"></i>Conditional Unlock</span>`
             : '';
         const xpPill = `<span style="background:#eef2ff;color:#1e40af;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;margin-right:6px;">${topic.xpPoints ?? 20} XP</span>`;
+        const isTopicPaid = topic.isFree === false && parseFloat(topic.price || 0) > 0;
+        const pricePill = isTopicPaid
+            ? `<span style="background:#dcfce7;color:#166534;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:6px;">Paid Module (${parseFloat(topic.price).toLocaleString()})</span>`
+            : `<span style="background:#f1f5f9;color:#475569;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;margin-right:6px;">Free Module</span>`;
 
         const topicHtml = `
             <div class="topic-card" data-topic-id="${topic.id}">
@@ -912,7 +940,7 @@ function renderTopics() {
                     </div>
                     <input type="text" class="topic-title-input" value="${topic.title}" placeholder="Topic Title" onchange="updateTopic(${topic.id}, 'title', this.value)">
                     <div class="topic-actions d-flex align-items-center">
-                        ${lockPill}${xpPill}
+                        ${pricePill}${lockPill}${xpPill}
                         <button type="button" class="topic-action-btn topic-action-rules" onclick="openRulesModal('topic', ${topic.id})" title="Rules, Completion &amp; Conditional Path">
                             <i class="fa-solid fa-sliders"></i>
                         </button>
@@ -930,6 +958,27 @@ function renderTopics() {
                 <div class="topic-body" data-topic-body="${topic.id}" style="display: ${expandedStates[topic.id] === false ? 'none' : 'block'};">
                     <div class="topic-description">
                         <textarea class="form-control" rows="2" placeholder="Module objectives & overview..." onchange="updateTopic(${topic.id}, 'description', this.value)">${topic.description || ''}</textarea>
+                    </div>
+                    <div class="row g-2 mb-3 p-2 rounded border bg-light align-items-end">
+                        <div class="col-md-3">
+                            <label class="small fw-semibold mb-1 d-block">Module Access</label>
+                            <select class="form-control form-control-sm" onchange="updateTopic(${topic.id}, 'isFree', this.value === '1'); if (this.value === '1') { updateTopic(${topic.id}, 'price', 0); } renderTopics();">
+                                <option value="1" ${topic.isFree !== false ? 'selected' : ''}>Free Module</option>
+                                <option value="0" ${topic.isFree === false ? 'selected' : ''}>Paid Module (Pay-Per-Topic)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3" style="display: ${topic.isFree === false ? 'block' : 'none'};">
+                            <label class="small fw-semibold mb-1 d-block">Module Price</label>
+                            <input type="number" class="form-control form-control-sm" min="0" step="0.01" placeholder="e.g. 25000" value="${topic.price || ''}" onchange="updateTopic(${topic.id}, 'price', this.value)">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="small fw-semibold mb-1 d-block">Drip: Unlock After Days</label>
+                            <input type="number" class="form-control form-control-sm" min="0" placeholder="Immediate (optional)" value="${topic.dripDays ?? ''}" onchange="updateTopic(${topic.id}, 'dripDays', this.value)">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="small fw-semibold mb-1 d-block">Drip: Unlock Date</label>
+                            <input type="datetime-local" class="form-control form-control-sm" value="${topic.dripDate || ''}" onchange="updateTopic(${topic.id}, 'dripDate', this.value)">
+                        </div>
                     </div>
                     <div class="topic-actions-row d-flex flex-wrap gap-2">
                         <button type="button" class="btn-add-content" onclick="addLesson(${topic.id}, 'rich_page')">
@@ -1403,14 +1452,28 @@ function renderTopicContent(topicId) {
                             ` : ''}
                         </div>
                     </div>
-                    <div class="form-group">
-                        <label>Duration (minutes)</label>
-                        <input type="number" class="form-control" placeholder="0" min="0" value="${item.duration || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'duration', this.value)">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Duration (minutes)</label>
+                            <input type="number" class="form-control" placeholder="0" min="0" value="${item.duration || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'duration', this.value)">
+                        </div>
+                        <div class="form-group">
+                            <label>Drip: Unlock After Days</label>
+                            <input type="number" class="form-control" placeholder="Optional" min="0" value="${item.dripDays ?? ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'dripDays', this.value)">
+                        </div>
+                        <div class="form-group">
+                            <label>Drip: Unlock Date</label>
+                            <input type="datetime-local" class="form-control" value="${item.dripDate || ''}" onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'dripDate', this.value)">
+                        </div>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group d-flex flex-wrap gap-4">
                         <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                             <input type="checkbox" ${item.isPreview ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'isPreview', this.checked)" style="width: 18px; height: 18px; cursor: pointer; margin: 0;">
-                            <span>Preview Lesson (Free)</span>
+                            <span>Preview Lesson (Public Sample)</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                            <input type="checkbox" ${item.isFree ? 'checked' : ''} onchange="updateContentItem(${topicId}, ${item.id}, 'lesson', 'isFree', this.checked)" style="width: 18px; height: 18px; cursor: pointer; margin: 0;">
+                            <span>Free Lesson (Unlock Inside Paid Module)</span>
                         </label>
                     </div>
                 </div>

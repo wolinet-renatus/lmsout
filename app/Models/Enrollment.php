@@ -23,6 +23,7 @@ class Enrollment extends Model
     protected $fillable = [
         'user_id',
         'course_id',
+        'course_topic_id',
         'applicant_id',
         'branch_id',
         'venue_id',
@@ -127,6 +128,7 @@ class Enrollment extends Model
     }
 
     protected $casts = [
+        'course_topic_id' => 'integer',
         'enrolled_at' => 'datetime',
         'start_date' => 'date',
         'end_date' => 'date',
@@ -136,6 +138,14 @@ class Enrollment extends Model
         'certificate_alert_sent_at' => 'datetime',
         'certificate_issued_at' => 'datetime',
     ];
+
+    /**
+     * Get the topic that owns a modular topic-level enrollment.
+     */
+    public function courseTopic(): BelongsTo
+    {
+        return $this->belongsTo(CourseTopic::class, 'course_topic_id');
+    }
 
     /**
      * Query scope to filter records by Completed.

@@ -354,11 +354,11 @@
                     </div>
                 @endif
 
-                @if ($lesson->attachments && $lesson->attachments->isNotEmpty())
+                @if (($lesson->attachments && $lesson->attachments->isNotEmpty()) || !empty($lesson->attachment_path))
                     <div class="mt-4 p-3 rounded-3 border bg-light">
                         <h5 class="h6 fw-bold mb-2"><i class="fas fa-paperclip me-2 text-primary"></i>{{ __('Course Files & Study Materials') }}</h5>
                         <div class="d-flex flex-column gap-2">
-                            @foreach ($lesson->attachments as $att)
+                            @foreach ($lesson->attachments ?? [] as $att)
                                 <a href="{{ app(\App\Services\RustFsMediaService::class)->attachmentDownloadUrl($att) }}"
                                    target="_blank" rel="noopener"
                                    class="d-flex align-items-center justify-content-between p-2 rounded bg-white border text-decoration-none text-dark">
@@ -366,6 +366,14 @@
                                     <span class="badge bg-primary-subtle text-primary">{{ $att->file_size > 0 ? number_format($att->file_size / 1024, 1) . ' KB' : 'Download' }}</span>
                                 </a>
                             @endforeach
+                            @if (!empty($lesson->attachment_path))
+                                <a href="{{ url('/api/video/stream?disk=' . urlencode($lesson->storage_disk ?: 'public') . '&path=' . urlencode(ltrim($lesson->attachment_path, '/'))) }}"
+                                   target="_blank" rel="noopener"
+                                   class="d-flex align-items-center justify-content-between p-2 rounded bg-white border text-decoration-none text-dark">
+                                    <span class="small fw-semibold"><i class="fas fa-file-download me-2 text-primary"></i>{{ $lesson->attachment_name ?: basename($lesson->attachment_path) }}</span>
+                                    <span class="badge bg-primary-subtle text-primary">{{ strtoupper($lesson->attachment_type ?: 'FILE') }}</span>
+                                </a>
+                            @endif
                         </div>
                     </div>
                 @endif

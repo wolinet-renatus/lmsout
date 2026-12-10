@@ -92,6 +92,7 @@ class CourseEnrollmentController extends Controller
 
         $isBundle = request()->input('type') === 'bundle';
         $campusInvoice = null;
+        $selectedTopic = null;
 
         if ($isBundle) {
             $course = \App\Models\Bundle::with('vendor', 'courses')->findOrFail($id);
@@ -157,6 +158,12 @@ class CourseEnrollmentController extends Controller
             } else {
                 $course = Course::with('instructor')->findOrFail($id);
 
+                if (request()->filled('topic_id')) {
+                    $selectedTopic = \App\Models\CourseTopic::where('id', request()->integer('topic_id'))
+                        ->where('course_id', $course->id)
+                        ->firstOrFail();
+                }
+
                 if ($course->status !== 'published' || $course->visibility !== 'public') {
                     ToastMagic::error('This course is not available for enrollment.');
                     return redirect()->route('courses.show', $course->id);
@@ -169,12 +176,20 @@ class CourseEnrollmentController extends Controller
                 $existingEnrollment = Enrollment::with('payment')
                     ->where('user_id', $user->id)
                     ->where('course_id', $course->id)
+                    ->where(function ($q) use ($selectedTopic) {
+                        if ($selectedTopic) {
+                            $q->whereNull('course_topic_id')
+                              ->orWhere('course_topic_id', $selectedTopic->id);
+                        } else {
+                            $q->whereNull('course_topic_id');
+                        }
+                    })
                     ->first();
 
                 if ($existingEnrollment) {
                     if (in_array($existingEnrollment->status, [Enrollment::STATUS_APPROVED, Enrollment::STATUS_COMPLETED], true)) {
-                        ToastMagic::info('You are already enrolled in this course.');
-                        return redirect()->route('courses.show', $course->id);
+                        ToastMagic::info($selectedTopic ? 'You already have access to this module.' : 'You are already enrolled in this course.');
+                        return redirect()->route('student.courses.access', $course->id);
                     }
 
                     if ($existingEnrollment->payment && $existingEnrollment->payment->payment_method === Payment::PAYMENT_METHOD_OFFLINE) {
@@ -183,27 +198,32 @@ class CourseEnrollmentController extends Controller
                     }
                 }
 
-                $price = $this->calculatePrice($course);
+                $price = $selectedTopic
+                    ? ($selectedTopic->is_free ? 0.0 : max(0.0, (float) $selectedTopic->price))
+                    : $this->calculatePrice($course);
 
                 if ($price <= 0) {
                     $enrollment = Enrollment::create([
                         'user_id' => $user->id,
                         'course_id' => $course->id,
+                        'course_topic_id' => $selectedTopic?->id,
                         'status' => Enrollment::STATUS_APPROVED,
                         'enrolled_at' => now(),
                     ]);
 
                     \App\Jobs\EnrolLearnerInEngineJob::dispatch($user->id, $course->id);
 
-                    ToastMagic::success('Congratulations! You have successfully enrolled in this free course.');
+                    ToastMagic::success($selectedTopic
+                        ? 'Module unlocked! You can now start learning.'
+                        : 'Congratulations! You have successfully enrolled in this free course.');
                     return redirect()->route('student.courses.access', $course->id);
                 }
             }
         }
 
         $onlineGateways = $this->paymentGatewayService->onlineGateways();
-        // Online courses use direct online payment only (no manual offline checkout)
-        $offlineGateway = (! $isBundle && $course->isOnline()) ? null : $this->paymentGatewayService->offlineGateway();
+        // Online full-course checkouts use direct online payment; topic/bundle/F2F/hybrid also allow enabled offline Lipa Namba / TANQR
+        $offlineGateway = (! $isBundle && ! $selectedTopic && $course->isOnline()) ? null : $this->paymentGatewayService->offlineGateway();
         $offlineInstructions = $offlineGateway && $offlineGateway->is_enabled ? $offlineGateway->offline_instructions : null;
 
         $gatewayDescriptions = [
@@ -213,7 +233,7 @@ class CourseEnrollmentController extends Controller
             'pesapal'     => 'Pay securely with M-Pesa, Tigo Pesa, Airtel Money, HaloPesa, or card via Pesapal.',
         ];
 
-        return view('checkout', compact('course', 'price', 'onlineGateways', 'offlineGateway', 'offlineInstructions', 'gatewayDescriptions', 'isBundle', 'campusInvoice'));
+        return view('checkout', compact('course', 'price', 'onlineGateways', 'offlineGateway', 'offlineInstructions', 'gatewayDescriptions', 'isBundle', 'campusInvoice', 'selectedTopic'));
     }
 
     /**
@@ -225,6 +245,7 @@ class CourseEnrollmentController extends Controller
         /** @var User $user */
 
         $isBundle = request()->input('type') === 'bundle';
+        $selectedTopic = null;
         
         if ($isBundle) {
             $course = \App\Models\Bundle::with('courses')->findOrFail($id);
@@ -253,6 +274,13 @@ class CourseEnrollmentController extends Controller
             $courseIdToUse = $unownedCourses->first()->id;
         } else {
             $course = Course::findOrFail($id);
+
+            if ($request->filled('course_topic_id') || $request->filled('topic_id')) {
+                $topicIdParam = $request->integer('course_topic_id') ?: $request->integer('topic_id');
+                $selectedTopic = \App\Models\CourseTopic::where('id', $topicIdParam)
+                    ->where('course_id', $course->id)
+                    ->firstOrFail();
+            }
 
             if ($course->status !== 'published' || $course->visibility !== 'public') {
                 ToastMagic::error('This course is not available for enrollment.');
@@ -306,13 +334,21 @@ class CourseEnrollmentController extends Controller
             } elseif ($course->requiresApplicantForm()) {
                 return redirect()->route('courses.apply', $course->id);
             } else {
-                if (strtolower($request->payment_method) === Payment::PAYMENT_METHOD_OFFLINE && $course->isOnline()) {
+                if (strtolower($request->payment_method) === Payment::PAYMENT_METHOD_OFFLINE && ! $selectedTopic && $course->isOnline()) {
                     ToastMagic::error('Online courses require direct online payment.');
                     return redirect()->back()->withInput();
                 }
 
                 $existingEnrollment = Enrollment::where('user_id', $user->id)
                     ->where('course_id', $course->id)
+                    ->where(function ($q) use ($selectedTopic) {
+                        if ($selectedTopic) {
+                            $q->whereNull('course_topic_id')
+                              ->orWhere('course_topic_id', $selectedTopic->id);
+                        } else {
+                            $q->whereNull('course_topic_id');
+                        }
+                    })
                     ->first();
 
                 if ($existingEnrollment) {
@@ -320,8 +356,8 @@ class CourseEnrollmentController extends Controller
                         $existingEnrollment->status === Enrollment::STATUS_APPROVED ||
                         $existingEnrollment->status === Enrollment::STATUS_COMPLETED
                     ) {
-                        ToastMagic::info('You are already enrolled in this course.');
-                        return redirect()->route('courses.show', $course->id);
+                        ToastMagic::info($selectedTopic ? 'You already have access to this module.' : 'You are already enrolled in this course.');
+                        return redirect()->route('student.courses.access', $course->id);
                     }
 
                     $payment = $existingEnrollment->payment;
@@ -333,19 +369,24 @@ class CourseEnrollmentController extends Controller
                     $existingEnrollment->delete();
                 }
 
-                $price = $this->calculatePrice($course);
+                $price = $selectedTopic
+                    ? ($selectedTopic->is_free ? 0.0 : max(0.0, (float) $selectedTopic->price))
+                    : $this->calculatePrice($course);
 
                 if ($price <= 0) {
                     $enrollment = Enrollment::create([
                         'user_id' => $user->id,
                         'course_id' => $course->id,
+                        'course_topic_id' => $selectedTopic?->id,
                         'status' => Enrollment::STATUS_APPROVED,
                         'enrolled_at' => now(),
                     ]);
 
                     \App\Jobs\EnrolLearnerInEngineJob::dispatch($user->id, $course->id);
 
-                    ToastMagic::success('Congratulations! You have successfully enrolled in this free course.');
+                    ToastMagic::success($selectedTopic
+                        ? 'Module unlocked! You can now start learning.'
+                        : 'Congratulations! You have successfully enrolled in this free course.');
                     return redirect()->route('student.courses.access', $course->id);
                 }
             }
@@ -413,6 +454,7 @@ class CourseEnrollmentController extends Controller
                 $enrollment = Enrollment::firstOrCreate([
                     'user_id' => $user->id,
                     'course_id' => $courseIdToUse,
+                    'course_topic_id' => $selectedTopic?->id,
                 ], [
                     'status' => Enrollment::STATUS_PENDING,
                 ]);
@@ -421,6 +463,7 @@ class CourseEnrollmentController extends Controller
                     'user_id' => $user->id,
                     'enrollment_id' => $enrollment->id,
                     'bundle_id' => $isBundle ? $course->id : null,
+                    'course_topic_id' => $selectedTopic?->id,
                     'payment_method' => Payment::PAYMENT_METHOD_STRIPE,
                     'amount' => $price,
                     'status' => Payment::STATUS_PENDING,
@@ -446,6 +489,7 @@ class CourseEnrollmentController extends Controller
                 $enrollment = Enrollment::firstOrCreate([
                     'user_id' => $user->id,
                     'course_id' => $courseIdToUse,
+                    'course_topic_id' => $selectedTopic?->id,
                 ], [
                     'status' => Enrollment::STATUS_PENDING,
                 ]);
@@ -454,6 +498,7 @@ class CourseEnrollmentController extends Controller
                     'user_id' => $user->id,
                     'enrollment_id' => $enrollment->id,
                     'bundle_id' => $isBundle ? $course->id : null,
+                    'course_topic_id' => $selectedTopic?->id,
                     'payment_method' => Payment::PAYMENT_METHOD_FLUTTERWAVE,
                     'amount' => $price,
                     'status' => Payment::STATUS_PENDING,
@@ -479,6 +524,7 @@ class CourseEnrollmentController extends Controller
                 $enrollment = Enrollment::firstOrCreate([
                     'user_id' => $user->id,
                     'course_id' => $courseIdToUse,
+                    'course_topic_id' => $selectedTopic?->id,
                 ], [
                     'status' => Enrollment::STATUS_PENDING,
                 ]);
@@ -487,6 +533,7 @@ class CourseEnrollmentController extends Controller
                     'user_id' => $user->id,
                     'enrollment_id' => $enrollment->id,
                     'bundle_id' => $isBundle ? $course->id : null,
+                    'course_topic_id' => $selectedTopic?->id,
                     'payment_method' => Payment::PAYMENT_METHOD_PAYPAL,
                     'amount' => $price,
                     'status' => Payment::STATUS_PENDING,
@@ -512,6 +559,7 @@ class CourseEnrollmentController extends Controller
                 $enrollment = Enrollment::firstOrCreate([
                     'user_id'   => $user->id,
                     'course_id' => $courseIdToUse,
+                    'course_topic_id' => $selectedTopic?->id,
                 ], [
                     'status' => Enrollment::STATUS_PENDING,
                 ]);
@@ -521,7 +569,7 @@ class CourseEnrollmentController extends Controller
                     'merchant_reference' => $merchantReference,
                     'currency'           => base_currency_code() ?: 'TZS',
                     'amount'             => $price,
-                    'description'        => ($isBundle ? 'Bundle: ' : 'Course: ') . $course->title,
+                    'description'        => ($isBundle ? 'Bundle: ' : ($selectedTopic ? 'Module: ' . $selectedTopic->title . ' — ' : 'Course: ')) . $course->title,
                     'callback_url'       => route('payment.pesapal.callback'),
                     'ipn_url'            => route('payment.pesapal.ipn'),
                     'customer_name'      => $user->name,
@@ -533,6 +581,7 @@ class CourseEnrollmentController extends Controller
                     'user_id'                    => $user->id,
                     'enrollment_id'              => $enrollment->id,
                     'bundle_id'                  => $isBundle ? $course->id : null,
+                    'course_topic_id'            => $selectedTopic?->id,
                     'payment_method'             => Payment::PAYMENT_METHOD_PESAPAL,
                     'amount'                     => $price,
                     'status'                     => Payment::STATUS_PENDING,
@@ -565,6 +614,7 @@ class CourseEnrollmentController extends Controller
                 $enrollment = Enrollment::firstOrCreate([
                     'user_id' => $user->id,
                     'course_id' => $courseIdToUse,
+                    'course_topic_id' => $selectedTopic?->id,
                 ], [
                     'status' => Enrollment::STATUS_PENDING,
                 ]);
@@ -573,6 +623,7 @@ class CourseEnrollmentController extends Controller
                     'user_id' => $user->id,
                     'enrollment_id' => $enrollment->id,
                     'bundle_id' => $isBundle ? $course->id : null,
+                    'course_topic_id' => $selectedTopic?->id,
                     'payment_method' => Payment::PAYMENT_METHOD_OFFLINE,
                     'amount' => $price,
                     'status' => Payment::STATUS_PENDING,
@@ -1676,5 +1727,38 @@ class CourseEnrollmentController extends Controller
                 'message' => $e->getMessage() ?: 'Invalid coupon code.',
             ], 400);
         }
+    }
+
+    /**
+     * Download official Lipa Namba 61237100 TANQR payment sheet (61237100_QR-2.pdf).
+     */
+    public function downloadTanqrPdf()
+    {
+        $staticPdf = public_path('assets/media/61237100_QR-2.pdf');
+        if (is_file($staticPdf)) {
+            return response()->download($staticPdf, '61237100_QR-2.pdf');
+        }
+
+        $html = '<!DOCTYPE html><html><head><meta charset="utf-8"><style>'
+            . 'body{font-family:DejaVu Sans,sans-serif;padding:32px;color:#0f172a;}'
+            . '.card{border:2px solid #013ba6;border-radius:12px;padding:28px;max-width:520px;margin:0 auto;text-align:center;}'
+            . '.badge{display:inline-block;background:#013ba6;color:#fff;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:bold;margin-bottom:14px;}'
+            . '.num{font-size:34px;font-weight:bold;letter-spacing:3px;color:#013ba6;margin:12px 0;}'
+            . '.acct{font-size:15px;font-weight:bold;color:#1e293b;margin-bottom:14px;}'
+            . '.meta{font-size:12px;color:#475569;line-height:1.6;}'
+            . '</style></head><body><div class="card">'
+            . '<div class="badge">SELCOM PAY · TANQR LIPA NAMBA</div>'
+            . '<div class="num">61237100</div>'
+            . '<div class="acct">KOMANYA LUCAS NGONZELA / TIPS</div>'
+            . '<p class="meta">1. Open M-Pesa, Mixx by Yas (Tigo Pesa), Airtel Money, HaloPesa, or your bank app.<br>'
+            . '2. Choose <strong>Lipa Kwa Simu / TANQR</strong> and enter Till/Lipa Namba <strong>61237100</strong>.<br>'
+            . '3. Confirm recipient <strong>KOMANYA LUCAS NGONZELA</strong>.<br>'
+            . '4. Upload your receipt &amp; transaction reference on checkout for verification.</p>'
+            . '</div></body></html>';
+
+        $pdf = app('dompdf.wrapper');
+        $pdf->loadHTML($html)->setPaper('a5', 'portrait');
+
+        return $pdf->download('61237100_QR-2.pdf');
     }
 }

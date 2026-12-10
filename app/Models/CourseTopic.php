@@ -20,6 +20,8 @@ class CourseTopic extends Model
         'course_id',
         'title',
         'description',
+        'is_free',
+        'price',
         'order',
         'drip_days',
         'drip_date',
@@ -29,6 +31,8 @@ class CourseTopic extends Model
     ];
 
     protected $casts = [
+        'is_free' => 'boolean',
+        'price' => 'decimal:2',
         'order' => 'integer',
         'drip_days' => 'integer',
         'drip_date' => 'datetime',

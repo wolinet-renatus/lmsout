@@ -190,10 +190,22 @@ class CourseBuilderController extends Controller
 
             if ($request->has('topics') && is_array($request->topics)) {
                 foreach ($request->topics as $topicIndex => $topicData) {
+                    $topicIsFree = array_key_exists('is_free', $topicData)
+                        ? filter_var($topicData['is_free'], FILTER_VALIDATE_BOOLEAN)
+                        : true;
+                    $topicPrice = $topicIsFree ? 0 : max(0, (float) ($topicData['price'] ?? 0));
+                    if ($topicPrice <= 0) {
+                        $topicIsFree = true;
+                    }
+
                     $topic = CourseTopic::create([
                         'course_id' => $course->id,
                         'title' => $topicData['title'] ?? '',
                         'description' => $topicData['description'] ?? null,
+                        'is_free' => $topicIsFree,
+                        'price' => $topicPrice,
+                        'drip_days' => isset($topicData['drip_days']) && $topicData['drip_days'] !== '' ? max(0, (int) $topicData['drip_days']) : null,
+                        'drip_date' => ! empty($topicData['drip_date']) ? $topicData['drip_date'] : null,
                         'completion_rule' => $topicData['completion_rule'] ?? 'all_items',
                         'unlock_rule' => $this->decodeJsonField($topicData['unlock_rule'] ?? null),
                         'xp_points' => max(0, (int) ($topicData['xp_points'] ?? 20)),
@@ -264,6 +276,9 @@ class CourseBuilderController extends Controller
                                 'min_quiz_pass_score' => isset($lessonData['min_quiz_pass_score']) && $lessonData['min_quiz_pass_score'] !== '' ? (int) $lessonData['min_quiz_pass_score'] : null,
                                 'xp_points'         => max(0, (int) ($lessonData['xp_points'] ?? 10)),
                                 'is_preview'        => filter_var($lessonData['is_preview'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                                'is_free'           => filter_var($lessonData['is_free'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                                'drip_days'         => isset($lessonData['drip_days']) && $lessonData['drip_days'] !== '' ? max(0, (int) $lessonData['drip_days']) : null,
+                                'drip_date'         => ! empty($lessonData['drip_date']) ? $lessonData['drip_date'] : null,
                                 'is_live'           => $isLiveLesson,
                                 'order'             => $lessonIndex,
                             ]);
@@ -576,6 +591,10 @@ class CourseBuilderController extends Controller
                     'id' => $topic->id,
                     'title' => $topic->title,
                     'description' => $topic->description,
+                    'isFree' => (bool) ($topic->is_free ?? true),
+                    'price' => (float) ($topic->price ?? 0),
+                    'dripDays' => $topic->drip_days,
+                    'dripDate' => $topic->drip_date ? $topic->drip_date->format('Y-m-d\TH:i') : '',
                     'completionRule' => $topic->completion_rule ?? 'all_items',
                     'unlockRule' => $topic->unlock_rule,
                     'xpPoints' => (int) ($topic->xp_points ?? 20),
@@ -601,6 +620,9 @@ class CourseBuilderController extends Controller
                             'minQuizPassScore' => $lesson->min_quiz_pass_score,
                             'xpPoints'         => (int) ($lesson->xp_points ?? 10),
                             'isPreview'        => $lesson->is_preview,
+                            'isFree'           => (bool) ($lesson->is_free ?? false),
+                            'dripDays'         => $lesson->drip_days,
+                            'dripDate'         => $lesson->drip_date ? $lesson->drip_date->format('Y-m-d\TH:i') : '',
                             'isLive'           => (bool) $lesson->is_live,
                             'liveClassId'      => $lesson->live_class_id,
                             'attachments'      => $lesson->attachments->map(fn ($att) => [
@@ -839,11 +861,23 @@ class CourseBuilderController extends Controller
                 foreach ($request->topics as $topicIndex => $topicData) {
                     $topicId = $topicData['id'] ?? null;
 
+                    $topicIsFree = array_key_exists('is_free', $topicData)
+                        ? filter_var($topicData['is_free'], FILTER_VALIDATE_BOOLEAN)
+                        : (bool) ($topic->is_free ?? true);
+                    $topicPrice = $topicIsFree ? 0 : max(0, (float) ($topicData['price'] ?? 0));
+                    if ($topicPrice <= 0) {
+                        $topicIsFree = true;
+                    }
+
                     if ($topicId && CourseTopic::where('id', $topicId)->where('course_id', $course->id)->exists()) {
                         $topic = CourseTopic::find($topicId);
                         $topic->update([
                             'title' => $topicData['title'] ?? '',
                             'description' => $topicData['description'] ?? null,
+                            'is_free' => $topicIsFree,
+                            'price' => $topicPrice,
+                            'drip_days' => isset($topicData['drip_days']) && $topicData['drip_days'] !== '' ? max(0, (int) $topicData['drip_days']) : null,
+                            'drip_date' => ! empty($topicData['drip_date']) ? $topicData['drip_date'] : null,
                             'completion_rule' => $topicData['completion_rule'] ?? ($topic->completion_rule ?? 'all_items'),
                             'unlock_rule' => $this->decodeJsonField($topicData['unlock_rule'] ?? null),
                             'xp_points' => max(0, (int) ($topicData['xp_points'] ?? ($topic->xp_points ?? 20))),
@@ -854,6 +888,10 @@ class CourseBuilderController extends Controller
                             'course_id' => $course->id,
                             'title' => $topicData['title'] ?? '',
                             'description' => $topicData['description'] ?? null,
+                            'is_free' => $topicIsFree,
+                            'price' => $topicPrice,
+                            'drip_days' => isset($topicData['drip_days']) && $topicData['drip_days'] !== '' ? max(0, (int) $topicData['drip_days']) : null,
+                            'drip_date' => ! empty($topicData['drip_date']) ? $topicData['drip_date'] : null,
                             'completion_rule' => $topicData['completion_rule'] ?? 'all_items',
                             'unlock_rule' => $this->decodeJsonField($topicData['unlock_rule'] ?? null),
                             'xp_points' => max(0, (int) ($topicData['xp_points'] ?? 20)),
@@ -953,6 +991,9 @@ class CourseBuilderController extends Controller
                                 'min_quiz_pass_score' => isset($lessonData['min_quiz_pass_score']) && $lessonData['min_quiz_pass_score'] !== '' ? (int) $lessonData['min_quiz_pass_score'] : null,
                                 'xp_points'         => max(0, (int) ($lessonData['xp_points'] ?? 10)),
                                 'is_preview'        => filter_var($lessonData['is_preview'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                                'is_free'           => filter_var($lessonData['is_free'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                                'drip_days'         => isset($lessonData['drip_days']) && $lessonData['drip_days'] !== '' ? max(0, (int) $lessonData['drip_days']) : null,
+                                'drip_date'         => ! empty($lessonData['drip_date']) ? $lessonData['drip_date'] : null,
                                 'is_live'           => $isLiveLesson,
                                 'order'             => $lessonIndex,
                             ];

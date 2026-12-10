@@ -23,6 +23,7 @@ class Payment extends Model
     protected $fillable = [
         'user_id',
         'bundle_id',
+        'course_topic_id',
         'enrollment_id',
         'invoice_id',
         'applicant_id',
@@ -60,6 +61,7 @@ class Payment extends Model
 
     protected $casts = [
         'amount' => 'decimal:2',
+        'course_topic_id' => 'integer',
         'platform_commission' => 'decimal:2',
         'instructor_earning' => 'decimal:2',
         'commission_processed' => 'boolean',
@@ -261,6 +263,11 @@ class Payment extends Model
     public function applicant(): BelongsTo
     {
         return $this->belongsTo(Applicant::class);
+    }
+
+    public function courseTopic(): BelongsTo
+    {
+        return $this->belongsTo(CourseTopic::class, 'course_topic_id');
     }
 
     /**

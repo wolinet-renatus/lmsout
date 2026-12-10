@@ -546,6 +546,9 @@
                         @if ($isBundle)
                             <input type="hidden" name="type" value="bundle">
                         @endif
+                        @if (!empty($selectedTopic))
+                            <input type="hidden" name="course_topic_id" value="{{ $selectedTopic->id }}">
+                        @endif
                         @if (!empty($campusInvoice))
                             <input type="hidden" name="invoice_id" value="{{ $campusInvoice->id }}">
                             @if (request('pay'))
@@ -712,6 +715,21 @@
                                         <div id="offlinePaymentSection"
                                              class="lmsout-offline-panel {{ $defaultGatewayIdentifier === 'offline' ? '' : 'd-none' }}">
                                             <h5 class="mb-3 fw-bold">{{ __('frontend.payment_details') }}</h5>
+                                            <div class="p-3 mb-3 rounded border bg-white d-flex flex-wrap align-items-center justify-content-between gap-3">
+                                                <div>
+                                                    <span class="badge bg-primary mb-1">SELCOM PAY · TANQR LIPA NAMBA</span>
+                                                    <div class="fw-bold fs-4 text-dark" style="letter-spacing: 1px;">61237100</div>
+                                                    <div class="small fw-semibold text-secondary">KOMANYA LUCAS NGONZELA / TIPS · Selcom Pay TANQR</div>
+                                                </div>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    @if(is_file(public_path('assets/media/61237100_QR-2.png')))
+                                                        <img src="{{ url('/assets/media/61237100_QR-2.png') }}" alt="TANQR 61237100" style="width:84px;height:84px;object-fit:contain;border:1px solid #e2e8f0;border-radius:8px;padding:4px;">
+                                                    @endif
+                                                    <a href="{{ route('payment.tanqr.download') }}" class="btn btn-sm btn-outline-primary fw-semibold">
+                                                        <i class="fa-solid fa-file-pdf me-1"></i> Download 61237100_QR-2.pdf
+                                                    </a>
+                                                </div>
+                                            </div>
                                             @if (!empty($offlineInstructions))
                                                 <div class="alert alert-info alert-preline mb-3" role="alert">
                                                     {{ $offlineInstructions }}
@@ -769,8 +787,8 @@
                         <h3>{{ __('frontend.order_summary') }}</h3>
 
                         <div class="lmsout-co-line">
-                            <span>{{ $isBundle ? __('frontend.bundle') : __('frontend.course') }}</span>
-                            <strong>{{ \Illuminate\Support\Str::limit($itemTitle, 44) }}</strong>
+                            <span>{{ $isBundle ? __('frontend.bundle') : (!empty($selectedTopic) ? 'Course Module' : __('frontend.course')) }}</span>
+                            <strong>{{ \Illuminate\Support\Str::limit(!empty($selectedTopic) ? ($selectedTopic->title . ' (' . $itemTitle . ')') : $itemTitle, 52) }}</strong>
                         </div>
 
                         @if (!empty($campusInvoice))
