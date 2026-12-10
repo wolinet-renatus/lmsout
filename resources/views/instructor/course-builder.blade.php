@@ -1229,6 +1229,7 @@
                 generateDescription: "{{ !empty($isAdminBuilder) ? route('admin.courses.generate-description') : route('instructor.courses.generate-description') }}",
                 aiSuggestPrompts: "{{ !empty($isAdminBuilder) ? route('admin.api.ai.suggest-prompts') : route('instructor.api.ai.suggest-prompts') }}",
                 uploadEditorMedia: "{{ !empty($isAdminBuilder) ? route('admin.courses.upload-editor-media') : route('instructor.courses.upload-editor-media') }}",
+                uploadLessonVideo: "{{ !empty($isAdminBuilder) ? route('admin.courses.upload-lesson-video') : route('instructor.courses.upload-lesson-video') }}",
                 aiBuilder: "{{ !empty($isAdminBuilder) ? route('admin.courses.ai-builder') : route('instructor.courses.ai-builder') }}",
                 aiCreate: "{{ !empty($isAdminBuilder) ? route('admin.courses.ai-create') : route('instructor.courses.ai-create') }}",
                 aiStudio: "{{ !empty($isAdminBuilder) ? route('admin.courses.ai-studio') : route('instructor.courses.ai-studio') }}",

@@ -1256,11 +1256,32 @@ function renderTopicContent(topicId) {
                         ` : `
                             <div class="file-upload-area">
                                 <input type="file" class="file-upload-input" id="lesson-video-${item.id}" accept="video/*" style="display: none;" onchange="handleVideoUpload(${topicId}, ${item.id}, this.files)">
-                                <div class="video-upload-dropzone" onclick="document.getElementById('lesson-video-${item.id}').click()">
+                                <div class="video-upload-dropzone"
+                                     onclick="document.getElementById('lesson-video-${item.id}').click()"
+                                     ondragover="event.preventDefault(); event.stopPropagation(); this.style.borderColor='var(--theme)'; this.style.background='#f0f7ff';"
+                                     ondragleave="event.preventDefault(); event.stopPropagation(); this.style.borderColor=''; this.style.background='';"
+                                     ondrop="event.preventDefault(); event.stopPropagation(); this.style.borderColor=''; this.style.background=''; handleVideoUpload(${topicId}, ${item.id}, event.dataTransfer.files)">
                                     <i class="fa-solid fa-video"></i>
                                     <p>Upload lecture video (Adaptive Media Vault)</p>
-                                    <small>MP4, AVI, MOV, WEBM, MKV (Max 512MB) — automatically queued for adaptive 360p/480p/720p HLS streaming</small>
-                                    ${item.videoFile ? `<div style="margin-top: 10px; color: var(--theme); font-weight: 600;">${item.videoFile.name} (Pending upload)</div>` : (item.videoPath ? `<div style="margin-top: 10px; color: var(--theme); font-weight: 600;">Media Stored · HLS: <span id="builder-hls-status-${item.id}">${item.hlsStatus || 'raw'}</span>${item.id ? ` <button type="button" onclick="event.stopPropagation(); retranscodeBuilderLesson(${item.id})" class="btn btn-xs btn-outline-secondary" style="margin-left:8px;padding:2px 8px;font-size:11px;">Re-transcode HLS</button>` : ''}</div>` : '')}
+                                    <small>MP4, AVI, MOV, WEBM, MKV (Max 512MB) — uploads immediately in chunks &amp; queues adaptive 360p/480p/720p HLS</small>
+                                    ${item.videoUpload && item.videoUpload.status === 'uploading' ? `
+                                        <div style="margin-top: 10px; width: 100%; max-width: 420px; margin-left: auto; margin-right: auto;">
+                                            <div style="font-size: 12px; font-weight: 600; color: var(--theme); margin-bottom: 4px;">
+                                                <i class="fa-solid fa-spinner fa-spin me-1"></i> Uploading ${item.videoUpload.name} (<span id="video-upload-pct-${item.id}">${item.videoUpload.percent}</span>%)
+                                            </div>
+                                            <div style="height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
+                                                <div id="video-upload-bar-${item.id}" style="height: 100%; width: ${item.videoUpload.percent}%; background: var(--theme); transition: width 0.15s ease;"></div>
+                                            </div>
+                                        </div>
+                                    ` : item.videoUpload && item.videoUpload.status === 'error' ? `
+                                        <div style="margin-top: 10px; color: #dc2626; font-weight: 600; font-size: 13px;">
+                                            <i class="fa-solid fa-triangle-exclamation me-1"></i> ${item.videoUpload.name} — ${item.videoUpload.error || 'Upload failed'} (Click or drop to retry)
+                                        </div>
+                                    ` : item.videoPath ? `
+                                        <div style="margin-top: 10px; color: #15803d; font-weight: 600; font-size: 13px;">
+                                            <i class="fa-solid fa-circle-check me-1"></i> ${item.uploadedFileName ? `${item.uploadedFileName} — Uploaded` : 'Media Stored'} (${item.storageDisk || 'rustfs_media'}) · HLS: <span id="builder-hls-status-${item.id}">${item.hlsStatus || 'pending'}</span>${item.id ? ` <button type="button" onclick="event.stopPropagation(); retranscodeBuilderLesson(${item.id})" class="btn btn-xs btn-outline-secondary" style="margin-left:8px;padding:2px 8px;font-size:11px;">Re-transcode HLS</button>` : ''}
+                                        </div>
+                                    ` : (item.videoFile ? `<div style="margin-top: 10px; color: var(--theme); font-weight: 600;">${item.videoFile.name} (Queued)</div>` : '')}
                                 </div>
                             </div>
                         `}
@@ -1690,7 +1711,7 @@ function updateQuestionOption(topicId, quizId, questionId, optionIndex, value) {
 }
 
 // Video Upload Function
-function handleVideoUpload(topicId, itemId, files) {
+async function handleVideoUpload(topicId, itemId, files) {
     const topic = topics.find(t => t.id === topicId);
     if (!topic) return;
 
@@ -1711,14 +1732,97 @@ function handleVideoUpload(topicId, itemId, files) {
         return;
     }
 
-    lesson.videoFile = {
-        name: videoFile.name,
-        size: videoFile.size,
-        file: videoFile
-    };
+    const uploadEndpoint = window.courseBuilderRoutes?.uploadLessonVideo;
+    if (!uploadEndpoint) {
+        lesson.videoFile = { name: videoFile.name, size: videoFile.size, file: videoFile };
+        lesson.expanded = true;
+        renderTopicContent(topicId);
+        return;
+    }
 
+    lesson.videoType = 'rustfs';
+    lesson.videoFile = null;
+    lesson.videoUpload = { status: 'uploading', name: videoFile.name, percent: 0 };
     lesson.expanded = true;
     renderTopicContent(topicId);
+
+    const chunkSize = 8 * 1024 * 1024; // 8 MB chunks stay well under Cloudflare's 100 MB request cap
+    const csrfToken = window.courseBuilderRoutes?.csrf || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+    const sendFormWithProgress = (formData, onProgress) => new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', uploadEndpoint, true);
+        xhr.setRequestHeader('Accept', 'application/json');
+        if (csrfToken) xhr.setRequestHeader('X-CSRF-TOKEN', csrfToken);
+        xhr.upload.onprogress = (evt) => {
+            if (evt.lengthComputable && typeof onProgress === 'function') {
+                onProgress(evt.loaded, evt.total);
+            }
+        };
+        xhr.onload = () => {
+            let data = {};
+            try { data = xhr.responseText ? JSON.parse(xhr.responseText) : {}; } catch (e) {}
+            if (xhr.status >= 200 && xhr.status < 300 && data.success) {
+                resolve(data);
+            } else {
+                reject(new Error(data.message || `HTTP ${xhr.status}`));
+            }
+        };
+        xhr.onerror = () => reject(new Error('Network error during upload'));
+        xhr.send(formData);
+    });
+
+    const updateUploadProgress = (pct) => {
+        lesson.videoUpload.percent = pct;
+        const pctEl = document.getElementById(`video-upload-pct-${itemId}`);
+        const barEl = document.getElementById(`video-upload-bar-${itemId}`);
+        if (pctEl) pctEl.textContent = String(pct);
+        if (barEl) barEl.style.width = `${pct}%`;
+    };
+
+    try {
+        let finalResult = null;
+        if (videoFile.size <= chunkSize) {
+            const fd = new FormData();
+            fd.append('video', videoFile);
+            fd.append('file_name', videoFile.name);
+            if (lesson.id) fd.append('lesson_id', lesson.id);
+            finalResult = await sendFormWithProgress(fd, (loaded, total) => {
+                updateUploadProgress(Math.min(99, Math.round((loaded / total) * 100)));
+            });
+        } else {
+            const totalChunks = Math.ceil(videoFile.size / chunkSize);
+            const uploadId = `vid_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+            for (let idx = 0; idx < totalChunks; idx++) {
+                const start = idx * chunkSize;
+                const end = Math.min(videoFile.size, start + chunkSize);
+                const slice = videoFile.slice(start, end);
+                const fd = new FormData();
+                fd.append('chunk', slice, videoFile.name);
+                fd.append('upload_id', uploadId);
+                fd.append('chunk_index', String(idx));
+                fd.append('total_chunks', String(totalChunks));
+                fd.append('file_name', videoFile.name);
+                if (lesson.id) fd.append('lesson_id', lesson.id);
+                finalResult = await sendFormWithProgress(fd, (loaded, total) => {
+                    const overall = ((idx + (loaded / total)) / totalChunks) * 100;
+                    updateUploadProgress(Math.min(99, Math.round(overall)));
+                });
+            }
+        }
+
+        lesson.videoPath = finalResult.path;
+        lesson.storageDisk = finalResult.disk || 'rustfs_media';
+        lesson.hlsStatus = finalResult.hls_status || 'pending';
+        lesson.uploadedFileName = finalResult.file_name || videoFile.name;
+        lesson.videoUpload = { status: 'done', name: videoFile.name, percent: 100 };
+        lesson.videoFile = null;
+        renderTopicContent(topicId);
+    } catch (err) {
+        lesson.videoUpload = { status: 'error', name: videoFile.name, percent: 0, error: err.message || 'Upload failed' };
+        lesson.videoFile = { name: videoFile.name, size: videoFile.size, file: videoFile };
+        renderTopicContent(topicId);
+    }
 }
 
 // Assignment File Functions

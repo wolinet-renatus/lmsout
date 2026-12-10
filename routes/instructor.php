@@ -108,6 +108,7 @@ Route::middleware(['auth', 'role:instructor'])->prefix('instructor')->name('inst
     Route::post('/courses/ai-suggest-prompts', [CourseBuilderController::class, 'suggestCoursePrompts'])->name('courses.ai-suggest-prompts');
     Route::post('/api/ai/suggest-prompts', [CourseBuilderController::class, 'suggestCoursePrompts'])->name('api.ai.suggest-prompts');
     Route::post('/courses/upload-editor-media', [CourseBuilderController::class, 'uploadEditorMedia'])->name('courses.upload-editor-media');
+    Route::post('/courses/upload-lesson-video', [CourseBuilderController::class, 'uploadLessonVideo'])->name('courses.upload-lesson-video');
     Route::post('/courses/ai-builder', [CourseBuilderController::class, 'aiCourseBuilder'])->name('courses.ai-builder');
     Route::post('/courses/ai-create', [CourseBuilderController::class, 'aiCourseCreate'])->name('courses.ai-create');
     Route::post('/courses/ai-studio', [CourseBuilderController::class, 'aiStudio'])->name('courses.ai-studio');

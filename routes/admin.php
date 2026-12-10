@@ -256,6 +256,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/courses/ai-suggest-prompts', [SharedCourseBuilderController::class, 'suggestCoursePrompts'])->name('courses.ai-suggest-prompts');
     Route::post('/api/ai/suggest-prompts', [SharedCourseBuilderController::class, 'suggestCoursePrompts'])->name('api.ai.suggest-prompts');
     Route::post('/courses/upload-editor-media', [SharedCourseBuilderController::class, 'uploadEditorMedia'])->name('courses.upload-editor-media');
+    Route::post('/courses/upload-lesson-video', [SharedCourseBuilderController::class, 'uploadLessonVideo'])->name('courses.upload-lesson-video');
     Route::post('/courses/ai-builder', [SharedCourseBuilderController::class, 'aiCourseBuilder'])->name('courses.ai-builder');
     Route::post('/courses/ai-create', [SharedCourseBuilderController::class, 'aiCourseCreate'])->name('courses.ai-create');
     Route::post('/courses/ai-studio', [SharedCourseBuilderController::class, 'aiStudio'])->name('courses.ai-studio');

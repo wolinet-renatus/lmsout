@@ -884,7 +884,18 @@ class CourseBuilderController extends Controller
                                     $hlsManifestPath = null;
                                     $shouldTranscode = true;
                                 } elseif (!empty($lessonData['video_path'])) {
-                                    $lessonVideoPath = str_replace(asset('storage/'), '', $lessonData['video_path']);
+                                    $incomingPath = ltrim(str_replace(asset('storage/'), '', (string) $lessonData['video_path']), '/');
+                                    $incomingDisk = (string) ($lessonData['storage_disk'] ?? $storageDisk);
+                                    if ($existingLesson && $existingLesson->video_path !== $incomingPath) {
+                                        $hlsStatus = 'pending';
+                                        $hlsManifestPath = null;
+                                        $shouldTranscode = true;
+                                    } elseif (! $existingLesson) {
+                                        $hlsStatus = 'pending';
+                                        $shouldTranscode = true;
+                                    }
+                                    $lessonVideoPath = $incomingPath;
+                                    $storageDisk = $incomingDisk;
                                 } elseif ($existingLesson) {
                                     $lessonVideoPath = $existingLesson->video_path;
                                 }
@@ -1701,6 +1712,141 @@ class CourseBuilderController extends Controller
             'mime_type' => $mime,
             'original_name' => $file->getClientOriginalName(),
         ]);
+    }
+
+    /**
+     * Immediate (single or chunked) Lesson Video Upload: stores straight into Sovereign Media Vault & queues HLS.
+     */
+    public function uploadLessonVideo(Request $request, RustFsMediaService $rustFs): JsonResponse
+    {
+        @set_time_limit(600);
+
+        $request->validate([
+            'video' => 'nullable|file|mimes:mp4,avi,mov,webm,mkv|max:524288',
+            'chunk' => 'nullable|file|max:20480',
+            'upload_id' => 'nullable|string|max:80',
+            'chunk_index' => 'nullable|integer|min:0',
+            'total_chunks' => 'nullable|integer|min:1|max:200',
+            'file_name' => 'nullable|string|max:255',
+            'lesson_id' => 'nullable|integer',
+        ]);
+
+        $uploadedFile = null;
+        $cleanupTempPath = null;
+        $originalName = trim((string) $request->input('file_name', 'lecture.mp4'));
+
+        if ($request->hasFile('video')) {
+            $uploadedFile = $request->file('video');
+            $originalName = $uploadedFile->getClientOriginalName();
+        } elseif ($request->hasFile('chunk')) {
+            $uploadId = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $request->input('upload_id', ''));
+            $chunkIndex = (int) $request->input('chunk_index', 0);
+            $totalChunks = (int) $request->input('total_chunks', 1);
+
+            if ($uploadId === '') {
+                return response()->json(['success' => false, 'message' => 'Missing upload_id for chunked upload.'], 422);
+            }
+
+            $chunkDir = storage_path('app/tmp/video-chunks/' . $uploadId);
+            if (! is_dir($chunkDir)) {
+                @mkdir($chunkDir, 0755, true);
+            }
+
+            $chunkFile = $request->file('chunk');
+            $partPath = $chunkDir . '/part_' . str_pad((string) $chunkIndex, 5, '0', STR_PAD_LEFT);
+            $chunkFile->move($chunkDir, basename($partPath));
+
+            if ($chunkIndex + 1 < $totalChunks) {
+                return response()->json([
+                    'success' => true,
+                    'completed' => false,
+                    'chunk_index' => $chunkIndex,
+                    'total_chunks' => $totalChunks,
+                ]);
+            }
+
+            $ext = pathinfo($originalName, PATHINFO_EXTENSION) ?: 'mp4';
+            if (! preg_match('/^(mp4|avi|mov|webm|mkv)$/i', $ext)) {
+                $ext = 'mp4';
+            }
+            $assembledPath = $chunkDir . '/assembled.' . strtolower($ext);
+            $out = fopen($assembledPath, 'wb');
+            if ($out === false) {
+                return response()->json(['success' => false, 'message' => 'Failed to assemble uploaded video chunks.'], 500);
+            }
+
+            for ($i = 0; $i < $totalChunks; $i++) {
+                $p = $chunkDir . '/part_' . str_pad((string) $i, 5, '0', STR_PAD_LEFT);
+                if (! is_file($p)) {
+                    fclose($out);
+                    return response()->json(['success' => false, 'message' => "Missing video chunk #{$i}."], 422);
+                }
+                $in = fopen($p, 'rb');
+                if ($in !== false) {
+                    stream_copy_to_stream($in, $out);
+                    fclose($in);
+                }
+                @unlink($p);
+            }
+            fclose($out);
+
+            $cleanupTempPath = $chunkDir;
+            $uploadedFile = new \Illuminate\Http\UploadedFile(
+                $assembledPath,
+                basename($originalName) ?: ('lecture.' . strtolower($ext)),
+                null,
+                null,
+                true
+            );
+        } else {
+            return response()->json(['success' => false, 'message' => 'No video file or chunk received.'], 422);
+        }
+
+        try {
+            $stored = $this->fileUploadService->uploadSovereignLessonVideo($uploadedFile);
+            $hlsStatus = 'pending';
+
+            $lessonId = (int) $request->input('lesson_id', 0);
+            if ($lessonId > 0) {
+                $lesson = Lesson::with('topic.course')->find($lessonId);
+                $user = Auth::user();
+                $canManage = $lesson && $user && (
+                    $user->role === 'admin'
+                    || $user->role === 'super-admin'
+                    || (int) ($lesson->topic?->course?->instructor_id ?? 0) === (int) $user->id
+                );
+
+                if ($canManage) {
+                    if ($lesson->video_path) {
+                        $rustFs->deleteLessonMedia($lesson->storage_disk, $lesson->video_path, $lesson->id);
+                    }
+                    $lesson->update([
+                        'video_type' => 'rustfs',
+                        'video_path' => $stored['path'],
+                        'storage_disk' => $stored['disk'],
+                        'hls_status' => 'pending',
+                        'hls_manifest_path' => null,
+                        'hls_error' => null,
+                    ]);
+                    \App\Jobs\TranscodeLessonVideoToHlsJob::dispatch($lesson->id);
+                }
+            }
+
+            return response()->json([
+                'success' => true,
+                'completed' => true,
+                'path' => $stored['path'],
+                'disk' => $stored['disk'],
+                'hls_status' => $hlsStatus,
+                'file_name' => $originalName,
+                'url' => url('/api/video/stream?disk=' . urlencode($stored['disk']) . '&path=' . urlencode(ltrim($stored['path'], '/'))),
+            ]);
+        } finally {
+            if ($cleanupTempPath && is_dir($cleanupTempPath)) {
+                @array_map('unlink', glob($cleanupTempPath . '/*') ?: []);
+                @rmdir($cleanupTempPath);
+            }
+        }
     }
 
     /**
