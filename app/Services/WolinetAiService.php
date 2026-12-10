@@ -648,11 +648,23 @@ class WolinetAiService
         try {
             $response = $this->client()->post($prepared['endpoint'], $prepared['payload']);
 
+            // Some Wolinet / reasoning models reject temperature or max_tokens (like Student Chat works without them): retry cleanly once without optional sampling params.
+            if (! $response->successful() && (isset($prepared['payload']['temperature']) || isset($prepared['payload']['max_tokens']))) {
+                $minimalPayload = $prepared['payload'];
+                unset($minimalPayload['temperature'], $minimalPayload['max_tokens']);
+                $response = $this->client()->post($prepared['endpoint'], $minimalPayload);
+            }
+
             if (! $response->successful()) {
                 $errorBody = $response->json('error.message') ?? $response->json('detail') ?? $response->body();
+                $errorMsg = is_string($errorBody) && trim($errorBody) !== ''
+                    ? trim($errorBody)
+                    : 'Wolinet AI gateway returned HTTP ' . $response->status();
                 Log::error('Wolinet AI chatCompletion HTTP error.', [
                     'status' => $response->status(),
-                    'error' => $errorBody,
+                    'endpoint' => $prepared['endpoint'],
+                    'model' => $model,
+                    'error' => $errorMsg,
                 ]);
 
                 return [
@@ -661,7 +673,7 @@ class WolinetAiService
                     'model' => $model,
                     'content' => null,
                     'rag_sources' => $ragSources,
-                    'error' => is_string($errorBody) ? $errorBody : 'HTTP ' . $response->status(),
+                    'error' => $errorMsg,
                 ];
             }
 

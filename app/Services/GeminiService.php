@@ -346,7 +346,7 @@ class GeminiService
             . "assignments: array of 1 assignment object with title, description, instructions, max_score (int 100), rubric (array of {criterion, points, description})). "
             . "Request: {$topic}";
 
-        return $this->generateJson($aiPrompt, null, 6000);
+        return $this->generateJson($aiPrompt, null, 4096);
     }
 
     /**
