@@ -1906,6 +1906,7 @@ a.dropdown-item {
 /* 4.1 Misc */
 /* nunito-regular - latin */
 @font-face {
+  font-display: swap;
   font-family: 'Nunito';
   font-style: normal;
   font-weight: 400;
@@ -1915,6 +1916,7 @@ a.dropdown-item {
   /* Legacy iOS */ }
 /* nunito-600 - latin */
 @font-face {
+  font-display: swap;
   font-family: 'Nunito';
   font-style: normal;
   font-weight: 600;
@@ -1924,6 +1926,7 @@ a.dropdown-item {
   /* Legacy iOS */ }
 /* nunito-700 - latin */
 @font-face {
+  font-display: swap;
   font-family: 'Nunito';
   font-style: normal;
   font-weight: 700;
@@ -1933,6 +1936,7 @@ a.dropdown-item {
   /* Legacy iOS */ }
 /* nunito-800 - latin */
 @font-face {
+  font-display: swap;
   font-family: 'Nunito';
   font-style: normal;
   font-weight: 800;

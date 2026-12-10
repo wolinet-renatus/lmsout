@@ -1373,10 +1373,16 @@
             // Debounced Auto-Prompt Suggestion Engine listening to #course-title
             (function initCoursePromptSuggestions() {
                 let promptDebounce = null;
+                const wolinetAiReady = {{ app(\App\Services\WolinetAiService::class)->isConfigured() ? 'true' : 'false' }};
                 async function fetchSuggestionsForTitle(title) {
                     const clean = (title || '').trim();
                     const pillsEl = document.getElementById('aiPromptPills');
                     const statusEl = document.getElementById('aiPromptSuggestStatus');
+                    if (!wolinetAiReady) {
+                        if (pillsEl) pillsEl.innerHTML = '';
+                        if (statusEl) statusEl.textContent = 'Configure Wolinet AI API key in Ecosystem Settings to enable live prompt suggestions.';
+                        return;
+                    }
                     if (!pillsEl || clean.length < 3) {
                         if (pillsEl) pillsEl.innerHTML = '';
                         if (statusEl) statusEl.textContent = 'Type a course title below to auto-suggest tailored prompts';
