@@ -238,4 +238,45 @@ class CourseEndToEndParityTest extends TestCase
             ->assertSee('Is this synced with Sovereign Engine?')
             ->assertDontSee('Build real-world production projects from scratch');
     }
+
+    public function test_public_instructors_search_filter_and_profile_course_pagination(): void
+    {
+        $tutorA = User::factory()->create([
+            'name' => 'Dr. Amina Juma',
+            'role' => 'instructor',
+            'is_approved' => true,
+            'specialization' => 'Cloud Engineering',
+        ]);
+        $tutorB = User::factory()->create([
+            'name' => 'Prof. Kelvin Mushi',
+            'role' => 'instructor',
+            'is_approved' => true,
+            'specialization' => 'Data Science',
+        ]);
+
+        for ($i = 1; $i <= 8; $i++) {
+            Course::create([
+                'instructor_id' => $tutorA->id,
+                'title' => "Cloud Course {$i}",
+                'visibility' => 'public',
+                'pricing_model' => 'free',
+                'status' => 'published',
+            ]);
+        }
+
+        $this->get(route('instructors.index', ['search' => 'Amina', 'specialization' => 'Cloud Engineering']))
+            ->assertOk()
+            ->assertSee('Dr. Amina Juma')
+            ->assertDontSee('Prof. Kelvin Mushi');
+
+        $this->get(route('instructors.show', ['instructor' => $tutorA->id]))
+            ->assertOk()
+            ->assertSee('Dr. Amina Juma')
+            ->assertSee('8 courses')
+            ->assertSee('?page=2');
+
+        $this->get(route('instructors.show', ['instructor' => $tutorA->id, 'page' => 2]))
+            ->assertOk()
+            ->assertSee('Dr. Amina Juma');
+    }
 }

@@ -28,12 +28,20 @@ class InstructorController extends Controller
      */
     public function index(Request $request): View
     {
+        $search = trim((string) $request->query('search', ''));
+        $specialization = trim((string) $request->query('specialization', ''));
+        $sort = (string) $request->query('sort', 'popular');
+
         $query = User::query()
             ->where('role', 'instructor')
             ->where('is_approved', true)
-            ->withCount('courses')
+            ->withCount(['courses' => function ($q) {
+                $q->where('status', 'published')->where('visibility', 'public');
+            }])
             ->with(['courses' => function ($courseQuery) {
                 $courseQuery
+                    ->where('status', 'published')
+                    ->where('visibility', 'public')
                     ->withCount(['enrollments as students_count' => function ($enrollmentQuery) {
                         $enrollmentQuery->whereIn('status', [
                             Enrollment::STATUS_APPROVED,
@@ -46,7 +54,33 @@ class InstructorController extends Controller
                     ->withAvg('reviews as reviews_avg_rating', 'rating');
             }]);
 
-        $instructors = $query->paginate(12)->through(function (User $instructor) {
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('specialization', 'like', "%{$search}%")
+                    ->orWhere('bio', 'like', "%{$search}%");
+            });
+        }
+
+        if ($specialization !== '') {
+            $query->where('specialization', $specialization);
+        }
+
+        switch ($sort) {
+            case 'name':
+                $query->orderBy('name');
+                break;
+            case 'newest':
+                $query->latest('id');
+                break;
+            case 'courses':
+            case 'popular':
+            default:
+                $query->orderByDesc('courses_count')->orderBy('name');
+                break;
+        }
+
+        $instructors = $query->paginate(12)->withQueryString()->through(function (User $instructor) {
             $courses = $instructor->courses;
 
             $students = $courses->sum('students_count');
@@ -76,12 +110,27 @@ class InstructorController extends Controller
             return $instructor;
         });
 
+        $specializations = User::query()
+            ->where('role', 'instructor')
+            ->where('is_approved', true)
+            ->whereNotNull('specialization')
+            ->where('specialization', '!=', '')
+            ->distinct()
+            ->orderBy('specialization')
+            ->pluck('specialization');
+
         $meta = frontend_meta('instructors', null, []);
 
         return view('instructor.index', [
             'pageTitle' => $meta['title'] ?? 'Our Instructors',
             'metaDescription' => $meta['description'] ?? null,
             'instructors' => $instructors,
+            'specializations' => $specializations,
+            'filters' => [
+                'search' => $search,
+                'specialization' => $specialization,
+                'sort' => $sort,
+            ],
         ]);
     }
 
@@ -92,33 +141,51 @@ class InstructorController extends Controller
     {
         abort_unless($instructor->role === 'instructor' && $instructor->is_approved, 404);
 
-        $instructor->loadCount('courses');
-        $instructor->load(['courses' => function ($courseQuery) {
-            $courseQuery
-                ->withCount(['enrollments as students_count' => function ($enrollmentQuery) {
-                    $enrollmentQuery->whereIn('status', [
-                        Enrollment::STATUS_APPROVED,
-                        Enrollment::STATUS_COMPLETED,
-                    ]);
-                }])
-                ->withCount(['reviews as reviews_count' => function ($reviewQuery) {
-                    $reviewQuery->where('is_approved', true);
-                }])
-                ->withAvg('reviews as reviews_avg_rating', 'rating');
-        }]);
+        $allCourses = $instructor->courses()
+            ->where('status', 'published')
+            ->where('visibility', 'public')
+            ->withCount(['enrollments as students_count' => function ($enrollmentQuery) {
+                $enrollmentQuery->whereIn('status', [
+                    Enrollment::STATUS_APPROVED,
+                    Enrollment::STATUS_COMPLETED,
+                ]);
+            }])
+            ->withCount(['reviews as reviews_count' => function ($reviewQuery) {
+                $reviewQuery->where('is_approved', true);
+            }])
+            ->withAvg('reviews as reviews_avg_rating', 'rating')
+            ->get();
 
-        $courses = $instructor->courses->sortByDesc('students_count')->values()->map(function (Course $course) {
-            $course->setAttribute('display_image', $this->resolveMedia($course->featured_image, 'storage/courses/images/out-campus-ict.jpg'));
-            $course->setAttribute('students_count', $course->students_count ?? 0);
-            $course->setAttribute('reviews_count', $course->reviews_count ?? 0);
-            $course->setAttribute('average_rating', $this->formatRating($course->reviews_avg_rating));
+        $studentsCount = $allCourses->sum('students_count');
+        $averageRating = $this->formatRating($allCourses->avg('reviews_avg_rating'));
+        $totalReviews = $allCourses->sum('reviews_count');
+        $coursesCount = $allCourses->count();
 
-            return $course;
-        });
+        $courses = $instructor->courses()
+            ->where('status', 'published')
+            ->where('visibility', 'public')
+            ->withCount(['enrollments as students_count' => function ($enrollmentQuery) {
+                $enrollmentQuery->whereIn('status', [
+                    Enrollment::STATUS_APPROVED,
+                    Enrollment::STATUS_COMPLETED,
+                ]);
+            }])
+            ->withCount(['reviews as reviews_count' => function ($reviewQuery) {
+                $reviewQuery->where('is_approved', true);
+            }])
+            ->withAvg('reviews as reviews_avg_rating', 'rating')
+            ->orderByDesc('students_count')
+            ->orderByDesc('id')
+            ->paginate(6)
+            ->withQueryString()
+            ->through(function (Course $course) {
+                $course->setAttribute('display_image', $this->resolveMedia($course->featured_image, 'storage/courses/images/out-campus-ict.jpg'));
+                $course->setAttribute('students_count', $course->students_count ?? 0);
+                $course->setAttribute('reviews_count', $course->reviews_count ?? 0);
+                $course->setAttribute('average_rating', $this->formatRating($course->reviews_avg_rating));
 
-        $studentsCount = $courses->sum('students_count');
-        $averageRating = $this->formatRating($courses->avg('average_rating'));
-        $totalReviews = $courses->sum('reviews_count');
+                return $course;
+            });
 
         $recentReviews = Review::query()
             ->with(['user:id,name,profile_photo', 'course:id,title'])
@@ -143,7 +210,7 @@ class InstructorController extends Controller
             'email' => $instructor->email,
         ]);
         $instructor->setAttribute('stats', [
-            'courses' => $instructor->courses_count,
+            'courses' => $coursesCount,
             'students' => $studentsCount,
             'rating' => $averageRating,
             'reviews' => $totalReviews,
