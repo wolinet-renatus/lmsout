@@ -92,26 +92,57 @@ class MoodleBridgeService
 
         $baseInternal = $cfg['internal_url'] !== '' ? $cfg['internal_url'] : $cfg['wwwroot'];
         $hostHeader = $this->resolveHostHeader($cfg['wwwroot']);
+        $isHttpsPublic = str_starts_with(strtolower($cfg['wwwroot']), 'https://');
 
-        $response = Http::timeout(20)
-            ->withHeaders(['Host' => $hostHeader])
-            ->asForm()
-            ->post($baseInternal . '/webservice/rest/server.php', array_merge([
-                'wstoken' => $cfg['ws_token'],
-                'wsfunction' => $function,
-                'moodlewsrestformat' => 'json',
-            ], $params));
+        $formPayload = array_merge([
+            'wstoken' => $cfg['ws_token'],
+            'wsfunction' => $function,
+            'moodlewsrestformat' => 'json',
+        ], $params);
+
+        $headers = ['Host' => $hostHeader];
+        if ($isHttpsPublic) {
+            $headers['X-Forwarded-Proto'] = 'https';
+            $headers['X-Forwarded-Port'] = '443';
+        }
+
+        $response = null;
+        $internalError = null;
+        try {
+            $response = Http::timeout(20)
+                ->withHeaders($headers)
+                ->asForm()
+                ->post($baseInternal . '/webservice/rest/server.php', $formPayload);
+        } catch (Throwable $e) {
+            $internalError = $e;
+        }
+
+        // If internal HTTP loopback was rejected (e.g. Moodle sslproxy mismatch or HTML redirect), retry over public HTTPS wwwroot
+        $needsPublicFallback = $response === null
+            || ! $response->successful()
+            || ! is_array($response->json());
+
+        if ($needsPublicFallback && $cfg['wwwroot'] !== '' && $cfg['wwwroot'] !== $baseInternal) {
+            $response = Http::timeout(20)
+                ->asForm()
+                ->post($cfg['wwwroot'] . '/webservice/rest/server.php', $formPayload);
+        } elseif ($response === null && $internalError !== null) {
+            throw $internalError;
+        }
 
         if (! $response->successful()) {
-            throw new \RuntimeException("Moodle WS HTTP {$response->status()}: {$response->body()}");
+            throw new \RuntimeException("Moodle WS HTTP {$response->status()}: " . substr((string) $response->body(), 0, 300));
         }
 
         $payload = $response->json();
-        if (is_array($payload) && isset($payload['exception'])) {
+        if (! is_array($payload)) {
+            throw new \RuntimeException('Moodle WS returned non-JSON response: ' . substr(strip_tags((string) $response->body()), 0, 200));
+        }
+        if (isset($payload['exception'])) {
             throw new \RuntimeException(($payload['message'] ?? $payload['exception']) . ' (' . ($payload['errorcode'] ?? 'ws_error') . ')');
         }
 
-        return is_array($payload) ? $payload : [];
+        return $payload;
     }
 
     /**
