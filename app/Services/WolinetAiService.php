@@ -748,15 +748,27 @@ class WolinetAiService
     }
 
     /**
-     * Request structured JSON output from Wolinet AI.
+     * Last upstream error recorded by `generateJson()` for accurate caller diagnostics.
      */
-    public function generateJson(string $prompt, int $maxTokens = 4096, array $options = []): ?array
+    protected ?string $lastJsonError = null;
+
+    public function getLastJsonError(): ?string
     {
+        return $this->lastJsonError;
+    }
+
+    /**
+     * Request structured JSON output from Wolinet AI with robust fence stripping, control-char cleanup, and truncation repair.
+     */
+    public function generateJson(string $prompt, int $maxTokens = 6000, array $options = []): ?array
+    {
+        $this->lastJsonError = null;
+
         $result = $this->chatCompletion(
             [
                 [
                     'role' => 'system',
-                    'content' => 'Return ONLY valid JSON without markdown fences or prose commentary.',
+                    'content' => 'You are a strict JSON generator. Return ONLY a single valid, complete JSON object with properly escaped newlines (\\n) and quotes (\\"). Do not include markdown fences, comments, or prose outside the JSON object.',
                 ],
                 [
                     'role' => 'user',
@@ -770,18 +782,59 @@ class WolinetAiService
         );
 
         if (! ($result['ok'] ?? false) || empty($result['content'])) {
+            $this->lastJsonError = (string) ($result['error'] ?? 'Wolinet AI returned an empty response.');
+            Log::warning('Wolinet AI generateJson failed upstream.', ['error' => $this->lastJsonError]);
+
             return null;
         }
 
         $sanitized = $this->sanitizeOutput((string) $result['content']);
-        $cleaned = preg_replace('/^```(?:json)?\s*|\s*```$/mi', '', $sanitized);
-        $decoded = json_decode((string) $cleaned, true);
+        $decoded = $this->decodeResilientJson($sanitized);
 
-        if (json_last_error() !== JSON_ERROR_NONE && preg_match('/\{[\s\S]*\}/', (string) $cleaned, $match)) {
-            $decoded = json_decode($match[0], true);
+        if (! is_array($decoded)) {
+            $this->lastJsonError = 'Wolinet AI returned malformed or truncated JSON (' . json_last_error_msg() . ').';
+            Log::warning('Wolinet AI generateJson parse failed.', [
+                'json_error' => json_last_error_msg(),
+                'preview' => mb_substr($sanitized, 0, 260),
+            ]);
+
+            return null;
         }
 
-        return is_array($decoded) ? $this->sanitizeArray($decoded) : null;
+        return $this->sanitizeArray($decoded);
+    }
+
+    /**
+     * Decode JSON returned by LLMs cleanly, tolerating markdown fences, trailing commas, and unescaped control chars.
+     */
+    protected function decodeResilientJson(string $raw): ?array
+    {
+        $cleaned = trim((string) preg_replace('/^```(?:json)?\s*|\s*```$/mi', '', trim($raw)));
+        $decoded = json_decode($cleaned, true);
+        if (is_array($decoded)) {
+            return $decoded;
+        }
+
+        // Extract outermost {...} JSON object if any preamble/postscript leaked
+        $firstBrace = strpos($cleaned, '{');
+        $lastBrace = strrpos($cleaned, '}');
+        if ($firstBrace !== false && $lastBrace !== false && $lastBrace > $firstBrace) {
+            $slice = substr($cleaned, $firstBrace, $lastBrace - $firstBrace + 1);
+            $decoded = json_decode($slice, true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+
+            // Strip trailing commas before } or ] and control chars outside valid whitespace
+            $repaired = preg_replace('/,\s*([}\]])/', '$1', $slice);
+            $repaired = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', (string) $repaired);
+            $decoded = json_decode((string) $repaired, true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+
+        return null;
     }
 
     /**

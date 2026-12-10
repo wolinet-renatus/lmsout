@@ -121,9 +121,11 @@ class GenerateFullCourseAction
                 (string) ($validated['prompt'] ?? ''),
                 $ctx['document_text'],
                 [
+                    'title' => $validated['title'] ?? null,
                     'reference_excerpt' => $ctx['reference_excerpt'],
                     'language' => $validated['language'] ?? null,
                     'category' => $validated['category'] ?? null,
+                    'subcategory' => $validated['subcategory'] ?? null,
                     'difficulty' => $validated['difficulty'] ?? null,
                 ]
             );
@@ -345,9 +347,16 @@ class GenerateFullCourseAction
             return $created;
         });
 
-        SyncCourseToEngineJob::dispatch($course->id);
-        foreach ($createdQuizIds as $quizId) {
-            ProvisionQuizToEngineJob::dispatch($quizId);
+        try {
+            SyncCourseToEngineJob::dispatch($course->id);
+            foreach ($createdQuizIds as $quizId) {
+                ProvisionQuizToEngineJob::dispatch($quizId);
+            }
+        } catch (Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Post-commit Sovereign Engine sync dispatch failed in GenerateFullCourseAction', [
+                'course_id' => $course->id,
+                'error' => $e->getMessage(),
+            ]);
         }
 
         return [
@@ -376,7 +385,7 @@ class GenerateFullCourseAction
                     if (! empty($first['b64_json'])) {
                         $bytes = base64_decode((string) $first['b64_json'], true) ?: null;
                     } elseif (! empty($first['url'])) {
-                        $imgResp = Http::timeout(20)->get((string) $first['url']);
+                        $imgResp = Http::timeout(12)->get((string) $first['url']);
                         if ($imgResp->successful()) {
                             $bytes = $imgResp->body();
                         }

@@ -75,12 +75,16 @@ class GeminiService
             ];
         }
 
+        $detail = method_exists($this->wolinetAi, 'getLastJsonError')
+            ? $this->wolinetAi->getLastJsonError()
+            : null;
+
         return [
             'ok' => false,
             'status' => 502,
             'source' => WolinetAiService::PROVIDER_WOLINET,
             'data' => null,
-            'error' => 'Wolinet AI could not return a valid structured response. Please check your AI configuration and try again.',
+            'error' => $detail ?: 'Wolinet AI could not return a valid structured response. Please check your AI configuration and try again.',
         ];
     }
 
@@ -309,44 +313,82 @@ class GeminiService
     public function draftFullCourse(string $prompt, ?string $documentText = null, array $context = []): array
     {
         $topic = trim($prompt);
-        if ($topic === '') {
+        $explicitTitle = trim((string) ($context['title'] ?? ''));
+        if ($topic === '' && $explicitTitle === '') {
             return [
                 'ok' => false,
                 'status' => 422,
                 'source' => WolinetAiService::PROVIDER_WOLINET,
                 'data' => null,
-                'error' => 'A course prompt is required for AI Course Builder.',
+                'error' => 'A course title or prompt is required for AI Course Builder.',
             ];
+        }
+        if ($topic === '') {
+            $topic = $explicitTitle;
         }
 
         $languageDirective = $this->resolveLanguageDirective(
-            trim(($context['title'] ?? '') . ' ' . $topic),
+            trim($explicitTitle . ' ' . $topic),
             $context['language'] ?? null
         );
-        $contextDetails = $this->formatLiveCourseContext((string) ($context['title'] ?? $topic), $context);
+        $contextDetails = $this->formatLiveCourseContext($explicitTitle !== '' ? $explicitTitle : $topic, $context);
 
-        $docSnippet = $documentText ? "\n\nReference document excerpt:\n" . mb_substr(trim($documentText), 0, 6000) : '';
+        $docSnippet = $documentText ? "\n\nReference document excerpt:\n" . mb_substr(trim($documentText), 0, 5000) : '';
         $urlSnippet = ! empty($context['reference_excerpt'])
-            ? "\n\nReference URL notes:\n" . mb_substr(trim((string) $context['reference_excerpt']), 0, 4000)
+            ? "\n\nReference URL notes:\n" . mb_substr(trim((string) $context['reference_excerpt']), 0, 3500)
             : '';
 
-        $aiPrompt = "You are an expert university curriculum architect.\n"
-            . "{$languageDirective}\n"
-            . "Live Course Context:\n{$contextDetails}{$docSnippet}{$urlSnippet}\n\n"
-            . "Avoid generic boilerplate and tailor every module, lesson, quiz question, rubric criterion, and FAQ strictly to the request subject. Return ONLY a valid JSON object with keys: "
-            . "title (string), subtitle (string), description (string, 2-3 rich HTML paragraphs including a compact <table> summary of outcomes), "
-            . "difficulty (one of: beginner, intermediate, advanced), duration_label (string), "
-            . "outcomes (array of 5 learning objectives), requirements (array of 3 prerequisite strings), "
-            . "seo_title (string), seo_description (string), seo_tags (comma-separated string), "
-            . "marketing_copy (object with email and social strings), "
-            . "faqs (array of 4 objects with question and answer strings), "
-            . "topics (array of 3-4 module objects, each with title, description, xp_points (int), unlock_after_previous (bool), unlock_min_score (int), "
-            . "lessons: array of 2-3 objects with title, lesson_type ('rich_page'|'interactive'|'checklist'), duration_minutes (int), is_preview (bool), content_text (rich HTML including a clean <table> or checklist), interactive_config (object nullable, e.g. {\"activity_type\":\"flashcards\",\"cards\":[{\"front\":string,\"back\":string}]}), "
-            . "quizzes: array of 1 quiz object with title, description, passing_score (int 60-80), time_limit (int 15), questions: array of 3 objects with question, type ('multiple-choice'|'true-false'|'short-answer'), options (array of 2-4 strings), correct_answer (int 0-3), correct_answer_text (string nullable), explanation (string), "
-            . "assignments: array of 1 assignment object with title, description, instructions, max_score (int 100), rubric (array of {criterion, points, description})). "
-            . "Request: {$topic}";
+        $titleRule = $explicitTitle !== ''
+            ? "Keep the exact subject and spirit of the Course Title \"{$explicitTitle}\" (you may refine grammar slightly, but NEVER change the subject domain)."
+            : 'Derive a sharp, specific, university-grade Course Title directly from the request.';
 
-        return $this->generateJson($aiPrompt, null, 4096);
+        $intelligenceRules = implode("\n", [
+            'DOMAIN INTELLIGENCE & ANTI-TEMPLATE RULES (MANDATORY):',
+            "1. {$titleRule}",
+            '2. Deeply analyze the exact subject domain (e.g., agriculture, law, medicine, accounting, software engineering, Kiswahili literature, nursing, electrical engineering, business, etc.) and use authentic terminology, real-world standards, tools, frameworks, formulas, case studies, and Tanzanian/East African context where appropriate.',
+            '3. STRICTLY FORBIDDEN generic filler titles or boilerplate such as "Module 1: Introduction", "Core Concepts", "Fundamentals Overview", "Advanced Topics", "Lesson 1: Basics", or placeholder sentences like "In this lesson you will learn...". Every module title, lesson title, quiz question, assignment prompt, and FAQ MUST name concrete subject-matter concepts from this exact course.',
+            '4. Every lesson content_text must be genuinely educational HTML (2-3 focused paragraphs + concrete example, steps, or compact comparison table) that actually teaches the concept.',
+            '5. Every quiz question must test real domain knowledge with plausible distractors and a clear technical explanation — never trivial or template questions.',
+        ]);
+
+        $schemaSpec = 'Return ONLY one valid JSON object with exact keys: '
+            . 'title (string), subtitle (string), description (string, 2-3 rich HTML paragraphs), '
+            . 'difficulty ("beginner"|"intermediate"|"advanced"), duration_label (string, e.g. "6 Weeks • Self-Paced"), '
+            . 'outcomes (array of 5 concrete, measurable learning objectives), requirements (array of 3 specific prerequisites), '
+            . 'seo_title (string), seo_description (string, <=155 chars), seo_tags (comma-separated domain keywords), '
+            . 'marketing_copy (object with email and social strings), '
+            . 'faqs (array of 4 objects {question, answer} specific to this course), '
+            . 'topics (array of 3-4 module objects, each with: title, description, xp_points (int), unlock_after_previous (bool), unlock_min_score (int), '
+            . 'lessons: array of 2-3 objects {title, lesson_type ("rich_page"|"interactive"|"checklist"), duration_minutes (int), is_preview (bool), content_text (teachable HTML), interactive_config (null or {"activity_type":"flashcards","cards":[{"front":string,"back":string}]})}, '
+            . 'quizzes: array of 1 quiz object {title, description, passing_score (int 60-80), time_limit (int 15), questions: array of 3 objects {question, type ("multiple-choice"|"true-false"|"short-answer"), options (array of 2-4 strings), correct_answer (int 0-3), correct_answer_text (string or null), explanation (string)}}, '
+            . 'assignments: array of 1 object {title, description, instructions, max_score (int 100), rubric (array of {criterion, points, description})}).';
+
+        $aiPrompt = "You are a senior subject-matter professor and curriculum architect at The Open University of Tanzania.\n"
+            . "{$languageDirective}\n\n"
+            . "{$intelligenceRules}\n\n"
+            . "Live Course Context:\n{$contextDetails}{$docSnippet}{$urlSnippet}\n\n"
+            . "{$schemaSpec}\n\n"
+            . "Course Request: {$topic}";
+
+        $result = $this->generateJson($aiPrompt, null, 6500);
+
+        // Automatic compact retry if the first full payload was truncated/malformed JSON
+        if (! ($result['ok'] ?? false) && $this->wolinetAi->isConfigured()) {
+            $compactPrompt = "You are a senior subject-matter professor. {$languageDirective}\n"
+                . "{$intelligenceRules}\n"
+                . "Live Course Context:\n{$contextDetails}\n"
+                . "Produce a concise, 100% valid JSON object (3 modules, 2 lessons per module, 1 quiz with 2 questions per module, 1 assignment per module, 3 FAQs) using the exact schema: "
+                . "title, subtitle, description (HTML), difficulty, duration_label, outcomes (4), requirements (3), seo_title, seo_description, seo_tags, marketing_copy {email, social}, faqs [{question, answer}], "
+                . "topics [{title, description, xp_points, unlock_after_previous, unlock_min_score, lessons [{title, lesson_type, duration_minutes, is_preview, content_text, interactive_config}], quizzes [{title, description, passing_score, time_limit, questions [{question, type, options, correct_answer, correct_answer_text, explanation}]}], assignments [{title, description, instructions, max_score, rubric [{criterion, points, description}]}]}].\n"
+                . "Course Request: {$topic}";
+
+            $retry = $this->generateJson($compactPrompt, null, 4500);
+            if ($retry['ok'] ?? false) {
+                return $retry;
+            }
+        }
+
+        return $result;
     }
 
     /**

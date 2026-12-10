@@ -49,8 +49,7 @@ class EcosystemSyncCommand extends Command
         if ($this->option('backup-vault')) {
             $fileName = $backups->createBackup('database');
             $mirrored = $backups->mirrorToRustFs($fileName);
-            $r2 = $backups->mirrorToR2($fileName);
-            $this->info("Database backup created: {$fileName} (RustFS: " . ($mirrored['ok'] ? 'OK' : ($mirrored['message'] ?? 'skipped')) . ' | Cloudflare R2: ' . ($r2['ok'] ? 'OK' : ($r2['message'] ?? 'skipped')) . ')');
+            $this->info("Database backup created: {$fileName} (RustFS: " . ($mirrored['ok'] ? 'OK' : ($mirrored['message'] ?? 'skipped')) . ')');
         }
 
         if ($this->option('reminders')) {

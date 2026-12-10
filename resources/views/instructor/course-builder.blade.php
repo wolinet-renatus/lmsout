@@ -1851,6 +1851,7 @@
                 }
 
                 const fd = new FormData();
+                if (titleInput?.value.trim()) fd.append('title', titleInput.value.trim());
                 if (prompt) fd.append('prompt', prompt);
                 if (lastAiCourseDraft) fd.append('draft_json', JSON.stringify(lastAiCourseDraft));
                 if (docEl?.files?.[0]) fd.append('document', docEl.files[0]);
@@ -1863,12 +1864,29 @@
                 if (document.getElementById('aiCourseGenerateCover')?.checked) {
                     fd.append('generate_cover', '1');
                 }
-                const selectedCat = document.getElementById('aiCourseCategoryId')?.value || document.getElementById('course_category_id')?.value;
-                const selectedSub = document.getElementById('aiCourseSubcategoryId')?.value || document.getElementById('course_subcategory_id')?.value;
-                const selectedLang = document.getElementById('aiCourseLanguageId')?.value || document.getElementById('course_language_id')?.value;
-                if (selectedCat) fd.append('course_category_id', selectedCat);
-                if (selectedSub) fd.append('course_subcategory_id', selectedSub);
-                if (selectedLang) fd.append('course_language_id', selectedLang);
+                const catSelect = document.getElementById('aiCourseCategoryId') || document.getElementById('course_category_id');
+                const subSelect = document.getElementById('aiCourseSubcategoryId') || document.getElementById('course_subcategory_id');
+                const langSelect = document.getElementById('aiCourseLanguageId') || document.getElementById('course_language_id');
+                const diffSelect = document.querySelector('select[name="difficulty"]');
+                const selectedCat = catSelect?.value || document.getElementById('course_category_id')?.value;
+                const selectedSub = subSelect?.value || document.getElementById('course_subcategory_id')?.value;
+                const selectedLang = langSelect?.value || document.getElementById('course_language_id')?.value;
+                if (selectedCat) {
+                    fd.append('course_category_id', selectedCat);
+                    const catText = catSelect?.options?.[catSelect.selectedIndex]?.text?.trim();
+                    if (catText && !catText.startsWith('--')) fd.append('category', catText);
+                }
+                if (selectedSub) {
+                    fd.append('course_subcategory_id', selectedSub);
+                    const subText = subSelect?.options?.[subSelect.selectedIndex]?.text?.trim();
+                    if (subText && !subText.startsWith('--')) fd.append('subcategory', subText);
+                }
+                if (selectedLang) {
+                    fd.append('course_language_id', selectedLang);
+                    const langText = langSelect?.options?.[langSelect.selectedIndex]?.text?.trim();
+                    if (langText && !langText.startsWith('--')) fd.append('language', langText);
+                }
+                if (diffSelect?.value) fd.append('difficulty', diffSelect.value);
 
                 const origHtml = createBtn.innerHTML;
                 createBtn.disabled = true;

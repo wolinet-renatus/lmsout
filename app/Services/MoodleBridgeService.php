@@ -622,9 +622,20 @@ class MoodleBridgeService
             $xml[] = "    <generalfeedback format=\"html\"><text><![CDATA[{$expEsc}]]></text></generalfeedback>";
             $xml[] = '    <defaultgrade>' . max(1, (int) $q['marks']) . '</defaultgrade>';
 
-            if ($type === 'multichoice' || $type === 'truefalse') {
+            if ($type === 'truefalse') {
+                $correctRaw = strtolower(trim((string) ($q['correct_answer'] ?? '0')));
+                $isTrueCorrect = in_array($correctRaw, ['0', 'true', 'yes', '1_true'], true);
+                if (is_array($q['options'] ?? null) && isset($q['options'][(int) $q['correct_answer']])) {
+                    $picked = strtolower(trim((string) $q['options'][(int) $q['correct_answer']]));
+                    if (in_array($picked, ['true', 'false'], true)) {
+                        $isTrueCorrect = ($picked === 'true');
+                    }
+                }
+                $xml[] = '    <answer fraction="' . ($isTrueCorrect ? '100' : '0') . '" format="moodle_auto_format"><text>true</text></answer>';
+                $xml[] = '    <answer fraction="' . ($isTrueCorrect ? '0' : '100') . '" format="moodle_auto_format"><text>false</text></answer>';
+            } elseif ($type === 'multichoice') {
                 $xml[] = '    <single>true</single>';
-                $options = $q['options'] ?: ($type === 'truefalse' ? ['True', 'False'] : []);
+                $options = $q['options'] ?: [];
                 foreach ($options as $idx => $opt) {
                     $fraction = ((int) $idx === (int) $q['correct_answer']) ? '100' : '0';
                     $optEsc = htmlspecialchars((string) $opt, ENT_XML1 | ENT_QUOTES, 'UTF-8');
@@ -1270,11 +1281,19 @@ class MoodleBridgeService
             $xml[] = '    <defaultgrade>' . max(1, (int) ($item->marks ?? 1)) . '</defaultgrade>';
 
             $options = is_array($item->options) ? $item->options : [];
-            if ($type === 'multichoice' || $type === 'truefalse') {
-                $xml[] = '    <single>true</single>';
-                if ($type === 'truefalse' && $options === []) {
-                    $options = ['True', 'False'];
+            if ($type === 'truefalse') {
+                $correctRaw = strtolower(trim((string) ($item->correct_answer ?? '0')));
+                $isTrueCorrect = in_array($correctRaw, ['0', 'true', 'yes'], true);
+                if (is_numeric($item->correct_answer) && isset($options[(int) $item->correct_answer])) {
+                    $picked = strtolower(trim((string) $options[(int) $item->correct_answer]));
+                    if (in_array($picked, ['true', 'false'], true)) {
+                        $isTrueCorrect = ($picked === 'true');
+                    }
                 }
+                $xml[] = '    <answer fraction="' . ($isTrueCorrect ? '100' : '0') . '" format="moodle_auto_format"><text>true</text></answer>';
+                $xml[] = '    <answer fraction="' . ($isTrueCorrect ? '0' : '100') . '" format="moodle_auto_format"><text>false</text></answer>';
+            } elseif ($type === 'multichoice') {
+                $xml[] = '    <single>true</single>';
                 foreach ($options as $idx => $opt) {
                     $fraction = ((string) $idx === (string) $item->correct_answer) ? '100' : '0';
                     $optEsc = htmlspecialchars((string) $opt, ENT_XML1 | ENT_QUOTES, 'UTF-8');
@@ -1436,12 +1455,16 @@ class MoodleBridgeService
         $firstSyncedCourse = Course::whereNotNull('moodle_course_id')->orderBy('id')->first();
         foreach (QuestionBank::orderBy('id')->get() as $bank) {
             // Sync to Site Question Bank (courseid=1) AND first synced course so both /question/edit.php?courseid=1 and course banks are populated!
-            $rSite = $this->syncQuestionBankToEngine($bank, null);
-            if (! empty($rSite['ok'])) {
-                $stats['question_banks']++;
-            }
-            if ($firstSyncedCourse) {
-                $this->syncQuestionBankToEngine($bank, $firstSyncedCourse);
+            try {
+                $rSite = $this->syncQuestionBankToEngine($bank, null);
+                if (! empty($rSite['ok'])) {
+                    $stats['question_banks']++;
+                }
+                if ($firstSyncedCourse) {
+                    $this->syncQuestionBankToEngine($bank, $firstSyncedCourse);
+                }
+            } catch (Throwable $e) {
+                $stats['errors'][] = "QuestionBank {$bank->id}: " . $e->getMessage();
             }
         }
 

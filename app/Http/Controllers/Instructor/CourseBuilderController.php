@@ -1936,12 +1936,15 @@ class CourseBuilderController extends Controller
      */
     public function aiCourseBuilder(Request $request, GeminiService $geminiService, GenerateFullCourseAction $fullCourseAction): JsonResponse
     {
+        @set_time_limit(180);
+
         $request->validate([
             'prompt' => 'required|string|max:2000',
             'document' => 'nullable|file|mimes:txt,md,csv,html,json,pdf|max:5120',
             'reference_url' => 'nullable|url|max:1000',
             'title' => 'nullable|string|max:255',
             'category' => 'nullable|string|max:120',
+            'subcategory' => 'nullable|string|max:120',
             'language' => 'nullable|string|max:120',
             'difficulty' => 'nullable|string|max:40',
         ]);
@@ -1951,6 +1954,7 @@ class CourseBuilderController extends Controller
             'reference_excerpt' => $ctx['reference_excerpt'],
             'title' => $request->input('title'),
             'category' => $request->input('category'),
+            'subcategory' => $request->input('subcategory'),
             'language' => $request->input('language'),
             'difficulty' => $request->input('difficulty'),
         ]);
@@ -1974,12 +1978,15 @@ class CourseBuilderController extends Controller
      */
     public function aiCourseCreate(Request $request, GenerateFullCourseAction $fullCourseAction): JsonResponse
     {
+        @set_time_limit(180);
+
         $user = Auth::user();
         if (! $user || ($user->role !== 'admin' && ! $user->is_approved)) {
             return response()->json(['success' => false, 'message' => 'Unauthorized to create courses.'], 403);
         }
 
         $validated = $request->validate([
+            'title' => 'nullable|string|max:255',
             'prompt' => 'nullable|string|max:2000',
             'draft_json' => 'nullable|string|max:200000',
             'document' => 'nullable|file|mimes:txt,md,csv,html,json,pdf|max:5120',
@@ -1993,12 +2000,13 @@ class CourseBuilderController extends Controller
             'course_language_id' => 'nullable|exists:course_languages,id',
             'language' => 'nullable|string|max:120',
             'category' => 'nullable|string|max:120',
+            'subcategory' => 'nullable|string|max:120',
             'difficulty' => 'nullable|string|max:40',
             'generate_cover' => 'nullable|boolean',
         ]);
 
-        if (empty($validated['draft_json']) && trim((string) ($validated['prompt'] ?? '')) === '') {
-            return response()->json(['success' => false, 'message' => 'Please describe the course you want AI to build.'], 422);
+        if (empty($validated['draft_json']) && trim((string) ($validated['prompt'] ?? '')) === '' && trim((string) ($validated['title'] ?? '')) === '') {
+            return response()->json(['success' => false, 'message' => 'Please enter a course title or describe the course you want AI to build.'], 422);
         }
 
         try {

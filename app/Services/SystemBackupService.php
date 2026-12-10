@@ -183,57 +183,6 @@ class SystemBackupService
     }
 
     /**
-     * Mirror a local backup archive offsite to Cloudflare R2 (`r2_backups` disk).
-     *
-     * @return array{ok:bool, bucket?:string, key?:string, message:string}
-     */
-    public function mirrorToR2(string $fileName): array
-    {
-        $cfg = config('out_ecosystem.r2_backup', []);
-        if (empty($cfg['enabled']) || empty($cfg['endpoint']) || empty($cfg['key']) || empty($cfg['secret'])) {
-            return ['ok' => false, 'message' => 'Cloudflare R2 backup is not enabled or configured.'];
-        }
-
-        $localPath = $this->backupPath($fileName);
-        if (! is_file($localPath)) {
-            return ['ok' => false, 'message' => "Local backup file not found: {$fileName}"];
-        }
-
-        $prefix = trim((string) ($cfg['prefix'] ?? 'backups'), '/');
-        $key = ($prefix !== '' ? "{$prefix}/" : '') . ltrim($fileName, '/');
-        $bucket = (string) ($cfg['bucket'] ?? 'lmsout-backups');
-
-        $stream = fopen($localPath, 'rb');
-        if ($stream === false) {
-            return ['ok' => false, 'message' => "Unable to open {$fileName} for reading."];
-        }
-
-        try {
-            \Illuminate\Support\Facades\Storage::disk('r2_backups')->put($key, $stream, [
-                'visibility' => 'private',
-            ]);
-
-            return [
-                'ok' => true,
-                'bucket' => $bucket,
-                'key' => $key,
-                'message' => "Mirrored {$fileName} to Cloudflare R2 ({$bucket}/{$key}).",
-            ];
-        } catch (\Throwable $e) {
-            return [
-                'ok' => false,
-                'bucket' => $bucket,
-                'key' => $key,
-                'message' => 'Cloudflare R2 upload failed: ' . $e->getMessage(),
-            ];
-        } finally {
-            if (is_resource($stream)) {
-                fclose($stream);
-            }
-        }
-    }
-
-    /**
      * Delete a backup file by filename if it exists.
      */
     public function deleteBackup(string $fileName): bool
