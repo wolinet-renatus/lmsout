@@ -126,16 +126,28 @@ cf_api() {
   local method="$1"
   local path="$2"
   local body="${3:-}"
+  local tmp_resp http_code
+  tmp_resp="$(mktemp)"
   if [[ -n "${body}" ]]; then
-    curl -fsS -X "${method}" "https://api.cloudflare.com/client/v4${path}" \
+    http_code="$(curl -sS -o "${tmp_resp}" -w '%{http_code}' -X "${method}" "https://api.cloudflare.com/client/v4${path}" \
       -H "Authorization: Bearer ${CF_API_TOKEN}" \
       -H "Content-Type: application/json" \
-      --data "${body}"
+      --data "${body}")" || true
   else
-    curl -fsS -X "${method}" "https://api.cloudflare.com/client/v4${path}" \
+    http_code="$(curl -sS -o "${tmp_resp}" -w '%{http_code}' -X "${method}" "https://api.cloudflare.com/client/v4${path}" \
       -H "Authorization: Bearer ${CF_API_TOKEN}" \
-      -H "Content-Type: application/json"
+      -H "Content-Type: application/json")" || true
   fi
+
+  if [[ ! "${http_code}" =~ ^2 ]]; then
+    local api_err
+    api_err="$(cat "${tmp_resp}")"
+    rm -f "${tmp_resp}"
+    echo "Cloudflare API HTTP ${http_code} on ${method} ${path}: ${api_err}" >&2
+    return 1
+  fi
+  cat "${tmp_resp}"
+  rm -f "${tmp_resp}"
 }
 
 check_host() {
