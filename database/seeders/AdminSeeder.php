@@ -22,6 +22,18 @@ class AdminSeeder extends Seeder
     {
         $accounts = config('demo_accounts.roles', []);
 
+        // Remove retired demo accounts (roles remain available in RoleSeeder for future use)
+        $retiredDemoEmails = [
+            'director@lsmout.ac.tz',
+            'deputy.director@lsmout.ac.tz',
+            'branch.manager@lsmout.ac.tz',
+            'staff@lsmout.ac.tz',
+        ];
+        User::whereIn('email', $retiredDemoEmails)->each(function (User $u) {
+            $u->syncRoles([]);
+            $u->delete();
+        });
+
         // Legacy email prefixes that should be migrated cleanly to @lsmout.ac.tz
         $legacyDomainMap = [
             'admin@lsmout.ac.tz'      => ['admin@out.ac.tz', 'admin@edux.com', 'admin@eduex.com'],

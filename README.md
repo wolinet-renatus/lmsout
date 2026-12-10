@@ -177,13 +177,9 @@ All demo accounts use domain `@lsmout.ac.tz` and default password `password` (wi
 | Global | **Super Admin** | `superadmin@lsmout.ac.tz` | All 17 Branches | All LMS & SCMS modules, Roles, Backups, Updater | None (`manage-all`) |
 | Global | **Admin** | `admin@lsmout.ac.tz` | All 17 Branches | Full academy, courses, finance, staff, CMS | None (`manage-all`) |
 | Global | **System Admin** | `sysadmin@lsmout.ac.tz` | Global IT & Security | All modules, staff blocks/resets, backups, audit logs | None (`manage-all`) |
-| Global | **Director** | `director@lsmout.ac.tz` | Executive • All Branches | Center analytics, reports, approvals, clearances, audit logs | Blocked (403): Roles, Staff CRUD, Backups, Settings, CMS, Coupons |
-| Global | **Deputy Director** | `deputy.director@lsmout.ac.tz` | Executive • All Branches | Multi-branch analytics, reports, instructor approvals, audit logs | Blocked (403): Roles, Staff CRUD, Backups, Settings, CMS, Coupons |
 | Global | **Marketing Officer** | `marketing@lsmout.ac.tz` | Cross-Branch • Growth | All-center applicants, courses, bundles, coupons, CMS, reports | Blocked (403): Venues, Timetables, Attendance, Branches, Roles, Staff, Backups |
-| Branch | **Branch Manager** | `branch.manager@lsmout.ac.tz` | OUT Headquarters | HQ applicants, venues, timetables, attendance, invoices, clearances | Isolated to HQ; blocked (403): Branches, Courses, Staff, Roles, Backups, Settings |
 | Branch | **Coordinator** | `coordinator@lsmout.ac.tz` | Singida Regional Center | Singida applicants, venues, timetables, attendance, clearances, courses | Isolated to Singida; blocked (403): Invoices, Installments, Payments, Staff, Settings |
-| Branch | **Accountant** | `accountant@lsmout.ac.tz` | OUT Headquarters | HQ invoices, GePG control numbers, payments, installments, finance reports | Isolated to HQ; blocked (403): Applicants, Venues, Timetables, Courses, Staff |
-| Branch | **Staff** | `staff@lsmout.ac.tz` | OUT Headquarters | HQ intake, attendance, clearances, support tickets, timetables | Isolated to HQ; blocked (403): Invoices, Payments, Venues, Exports, Staff |
+| Branch | **Accountant** | `accountant@lsmout.ac.tz` | OUT Headquarters | HQ invoices, payments, installments, finance reports | Isolated to HQ; blocked (403): Applicants, Venues, Timetables, Courses, Staff |
 | Portal | **Tutor / Instructor** | `instructor@lsmout.ac.tz` | `/instructor/*` Only | Own courses, assessments, assigned campus rosters, attendance, earnings | Blocked (403) on all `/admin/*` & `/student/*` |
 | Portal | **Student** | `student@lsmout.ac.tz` | `/student/*` Only | Enrolled courses, campus timetable, GePG invoices, receipts, certificates | Blocked (403) on all `/admin/*` & `/instructor/*` |
 
@@ -481,12 +477,9 @@ Quick role switcher is available at `/demo-login` (or standard `/login`).
 | :--- | :--- | :--- | :--- |
 | **Super Administrator** | `superadmin@lsmout.ac.tz` | `password` | `/admin/dashboard` |
 | **Administrator** | `admin@lsmout.ac.tz` | `password` | `/admin/dashboard` |
-| **Director** | `director@lsmout.ac.tz` | `password` | `/admin/dashboard` |
-| **Deputy Director** | `deputy.director@lsmout.ac.tz` | `password` | `/admin/dashboard` |
-| **Branch Registrar** | `branch.manager@lsmout.ac.tz` | `password` | `/admin/dashboard` |
+| **Marketing Officer** | `marketing@lsmout.ac.tz` | `password` | `/admin/dashboard` |
 | **Training Coordinator** | `coordinator@lsmout.ac.tz` | `password` | `/admin/dashboard` |
 | **Accountant** | `accountant@lsmout.ac.tz` | `password` | `/admin/dashboard` |
-| **Center Staff** | `staff@lsmout.ac.tz` | `password` | `/admin/dashboard` |
 | **Instructor / Tutor** | `instructor@lsmout.ac.tz` | `password` | `/instructor/dashboard` |
 | **Student / Learner** | `student@lsmout.ac.tz` | `password` | `/student/dashboard` |
 
