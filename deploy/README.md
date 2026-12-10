@@ -31,16 +31,22 @@ Two workflows live under `.github/workflows/`:
 
 ## 2. CyberPanel One-Shot Terminal Setup (`/home/lmsout.wolinet.com/public_html`)
 
-CyberPanel's `public_html` directory already exists with a default placeholder file, so initialize Git directly inside `/home/lmsout.wolinet.com/public_html` and run `first-time-server-setup.sh`:
+For a live CyberPanel server at `/home/lmsout.wolinet.com/public_html` with an existing MySQL database and zero-compile prebuilt GHCR ecosystem containers (**OUT RustFS**, **OUT Moodle**, **MariaDB**, **Redis**, **Nginx Edge**):
 
 ```bash
-cd /home/lmsout.wolinet.com/public_html
-git init -b main
-git remote add origin https://github.com/wolinet-renatus/lmsout.git
-git fetch origin main --prune
-git checkout -f -B main origin/main
-bash deploy/first-time-server-setup.sh --app-url="https://lmsout.wolinet.com"
+curl -fsSL https://raw.githubusercontent.com/wolinet-renatus/lmsout/main/deploy/setup-cyberpanel-full.sh -o /tmp/setup-cyberpanel-full.sh
+bash /tmp/setup-cyberpanel-full.sh \
+  --deploy-path="/home/lmsout.wolinet.com/public_html" \
+  --app-url="https://lmsout.wolinet.com" \
+  --moodle-url="https://moodle.lmsout.wolinet.com" \
+  --vault-url="https://vault.lmsout.wolinet.com" \
+  --db-host="127.0.0.1" --db-port="3306" \
+  --db-name="YOUR_DB_NAME" --db-user="YOUR_DB_USER" --db-pass='YOUR_DB_PASSWORD' \
+  --ai-key="YOUR_WOLINET_AI_KEY"
+rm -f /tmp/setup-cyberpanel-full.sh
 ```
+
+*(Pass `--skip-docker` for PHP-only hosting without Moodle/RustFS containers, or use `deploy/first-time-server-setup.sh` directly.)*
 
 What `first-time-server-setup.sh` + `deploy.sh` do automatically on CyberPanel:
 1. Auto-detects CyberPanel PHP `8.3+` (`/usr/local/lsws/lsphp83/bin/php`, `lsphp84`, `lsphp85`, or `php`).

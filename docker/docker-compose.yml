@@ -40,14 +40,16 @@ services:
       - path: .env.docker
         required: false
     environment:
-      LMSOUT_RUN_MIGRATIONS: "true"
-      DB_HOST: out-db
-      DB_PORT: "3306"
-      REDIS_HOST: out-redis
-      REDIS_PORT: "6379"
+      LMSOUT_RUN_MIGRATIONS: ${LMSOUT_RUN_MIGRATIONS:-true}
+      DB_HOST: ${DB_HOST:-out-db}
+      DB_PORT: ${DB_PORT:-3306}
+      REDIS_HOST: ${REDIS_HOST:-out-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
       FILESYSTEM_DISK: ${FILESYSTEM_DISK:-rustfs_media}
-      RUSTFS_ENDPOINT: http://out-rustfs:9000
+      RUSTFS_ENDPOINT: ${RUSTFS_ENDPOINT:-http://out-rustfs:9000}
       MOODLE_INTERNAL_URL: ${MOODLE_INTERNAL_URL:-http://out-edge:8089}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - lmsout_storage:/var/www/html/storage/app
       - lmsout_public_storage:/var/www/html/storage/app/public
@@ -84,13 +86,15 @@ services:
         required: false
     environment:
       LMSOUT_RUN_MIGRATIONS: "false"
-      DB_HOST: out-db
-      DB_PORT: "3306"
-      REDIS_HOST: out-redis
-      REDIS_PORT: "6379"
+      DB_HOST: ${DB_HOST:-out-db}
+      DB_PORT: ${DB_PORT:-3306}
+      REDIS_HOST: ${REDIS_HOST:-out-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
       FILESYSTEM_DISK: ${FILESYSTEM_DISK:-rustfs_media}
-      RUSTFS_ENDPOINT: http://out-rustfs:9000
+      RUSTFS_ENDPOINT: ${RUSTFS_ENDPOINT:-http://out-rustfs:9000}
       MOODLE_INTERNAL_URL: ${MOODLE_INTERNAL_URL:-http://out-edge:8089}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - lmsout_storage:/var/www/html/storage/app
       - lmsout_public_storage:/var/www/html/storage/app/public
