@@ -21,6 +21,15 @@ class Country extends Model
         'phonecode',
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(function (Country $country): void {
+            if (empty($country->code)) {
+                $country->code = strtoupper((string) ($country->iso ?: $country->iso3 ?: 'TZ'));
+            }
+        });
+    }
+
     /**
      * Eloquent hasMany relationship for Get display name attribute.
      */

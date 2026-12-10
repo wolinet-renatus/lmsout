@@ -32,6 +32,8 @@ class DatabaseSeeder extends Seeder
             CustomPageSeeder::class,
             CertificateTemplateSeeder::class,
             DemoContentSeeder::class,
+            OutCourse3CurriculumSeeder::class,
+            OutDigitalLiteracyModuleSeeder::class,
             CampusShowcaseSeeder::class,
             VersionUpdateSeeder::class,
         ]);

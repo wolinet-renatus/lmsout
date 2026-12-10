@@ -880,14 +880,142 @@ function submitForm(publish = false) {
 
 function addTopic() {
     const topicId = Date.now();
+    const nextNum = topics.length + 1;
     const topic = {
         id: topicId,
-        title: 'New Topic',
+        title: `Module ${nextNum}: New Module`,
         description: '',
         lessons: [],
         quizzes: [],
         assignments: [],
         items: []
+    };
+    topics.push(topic);
+    renderTopics();
+}
+
+function addOutModuleTemplate() {
+    const base = Date.now();
+    const nextNum = topics.length + 1;
+    const sub1Id = base + 1;
+    const sub2Id = base + 2;
+    const keyTermsId = base + 3;
+    const quizId = base + 4;
+    const pracId = base + 5;
+    const checklistId = base + 6;
+
+    const topic = {
+        id: base,
+        title: `Module ${nextNum}: Module Title`,
+        description: 'By the end of this module, learners should be able to:\n1. Explain core concepts and foundational principles.\n2. Apply practical workflows in real-world tasks.',
+        isFree: true,
+        price: 0,
+        xpPoints: 30,
+        lessons: [
+            {
+                id: sub1Id,
+                title: `Sub-Topic ${nextNum}.1: Core Concepts & Learning Outcomes`,
+                type: 'lesson',
+                lessonType: 'rich_page',
+                description: 'Foundational concepts, definitions, and module roadmap.',
+                contentText: '<h4>Learning Outcomes</h4><ul><li>Define the core concepts covered in this module.</li><li>Apply essential workflows in practical scenarios.</li></ul><h4>Core Notes</h4><p>Add structured topic notes, comparison tables, and examples here...</p>',
+                interactiveConfig: null,
+                videoType: 'rich_page',
+                videoUrl: '',
+                videoFile: null,
+                duration: '15',
+                completionRule: 'view',
+                xpPoints: 10,
+                isPreview: true,
+                isLive: false,
+            },
+            {
+                id: sub2Id,
+                title: `Sub-Topic ${nextNum}.2: Applied Demonstration & Walkthrough`,
+                type: 'lesson',
+                lessonType: 'video',
+                description: 'Step-by-step demonstration and guided practice.',
+                contentText: '',
+                interactiveConfig: null,
+                videoType: 'rustfs',
+                videoUrl: '',
+                videoFile: null,
+                duration: '15',
+                completionRule: 'manual',
+                xpPoints: 10,
+                isPreview: false,
+                isLive: false,
+            },
+            {
+                id: keyTermsId,
+                title: `Key Terms & Module ${nextNum} Summary`,
+                type: 'lesson',
+                lessonType: 'rich_page',
+                description: 'Glossary of essential terms and module takeaways.',
+                contentText: '<h4>Key Terms and Definitions</h4><ul><li><strong>Term 1:</strong> Clear definition.</li><li><strong>Term 2:</strong> Clear definition.</li></ul>',
+                interactiveConfig: null,
+                videoType: 'rich_page',
+                videoUrl: '',
+                videoFile: null,
+                duration: '10',
+                completionRule: 'view',
+                xpPoints: 5,
+                isPreview: false,
+                isLive: false,
+            },
+            {
+                id: checklistId,
+                title: `Self-Assessment Section B: Practical Skills Checklist`,
+                type: 'lesson',
+                lessonType: 'workspace_checklist',
+                description: 'Tick off each practical skill as you master it.',
+                contentText: '',
+                interactiveConfig: {
+                    kind: 'checklist',
+                    items: [
+                        { label: 'Demonstrate core concept setup', done: false },
+                        { label: 'Complete practical activity independently', done: false }
+                    ]
+                },
+                videoType: 'rich_page',
+                videoUrl: '',
+                videoFile: null,
+                duration: '10',
+                completionRule: 'view',
+                xpPoints: 5,
+                isPreview: false,
+                isLive: false,
+            }
+        ],
+        quizzes: [
+            {
+                id: quizId,
+                title: `Module ${nextNum} Self-Assessment Quiz (Section A)`,
+                type: 'quiz',
+                description: 'Short-answer and objective knowledge check for this module.',
+                questions: [],
+                passingScore: 60,
+                timeLimit: 15
+            }
+        ],
+        assignments: [
+            {
+                id: pracId,
+                title: `Practical Activity ${nextNum}.1: Hands-On Task`,
+                type: 'assignment',
+                description: 'Complete the practical exercise and submit your work.',
+                instructions: 'Follow the step-by-step instructions and upload your output.',
+                attachments: []
+            }
+        ],
+        items: [
+            { id: sub1Id, type: 'lesson' },
+            { id: sub2Id, type: 'lesson' },
+            { id: pracId, type: 'assignment' },
+            { id: quizId, type: 'quiz' },
+            { id: checklistId, type: 'lesson' },
+            { id: keyTermsId, type: 'lesson' }
+        ]
     };
     topics.push(topic);
     renderTopics();
@@ -938,7 +1066,7 @@ function renderTopics() {
                     <div class="topic-drag-handle">
                         <i class="fa-solid fa-grip-vertical"></i>
                     </div>
-                    <input type="text" class="topic-title-input" value="${topic.title}" placeholder="Topic Title" onchange="updateTopic(${topic.id}, 'title', this.value)">
+                    <input type="text" class="topic-title-input" value="${topic.title}" placeholder="Module Title (e.g. Module 1: Digital Literacy)" onchange="updateTopic(${topic.id}, 'title', this.value)">
                     <div class="topic-actions d-flex align-items-center">
                         ${pricePill}${lockPill}${xpPill}
                         <button type="button" class="topic-action-btn topic-action-rules" onclick="openRulesModal('topic', ${topic.id})" title="Rules, Completion &amp; Conditional Path">
@@ -957,7 +1085,7 @@ function renderTopics() {
                 </div>
                 <div class="topic-body" data-topic-body="${topic.id}" style="display: ${expandedStates[topic.id] === false ? 'none' : 'block'};">
                     <div class="topic-description">
-                        <textarea class="form-control" rows="2" placeholder="Module objectives & overview..." onchange="updateTopic(${topic.id}, 'description', this.value)">${topic.description || ''}</textarea>
+                        <textarea class="form-control" rows="2" placeholder="Module learning outcomes & overview..." onchange="updateTopic(${topic.id}, 'description', this.value)">${topic.description || ''}</textarea>
                     </div>
                     <div class="row g-2 mb-3 p-2 rounded border bg-light align-items-end">
                         <div class="col-md-3">
@@ -982,28 +1110,28 @@ function renderTopics() {
                     </div>
                     <div class="topic-actions-row d-flex flex-wrap gap-2">
                         <button type="button" class="btn-add-content" onclick="addLesson(${topic.id}, 'rich_page')">
-                            <i class="fa-solid fa-file-lines"></i> Rich Lesson
+                            <i class="fa-solid fa-file-lines"></i> Sub-Topic (Rich)
                         </button>
                         <button type="button" class="btn-add-content" onclick="addLesson(${topic.id}, 'rustfs')" style="color:#0f766e;border-color:#0f766e;">
-                            <i class="fa-solid fa-video"></i> Video (HLS)
+                            <i class="fa-solid fa-video"></i> Sub-Topic Video (HLS)
                         </button>
                         <button type="button" class="btn-add-content" onclick="addInteractiveActivity(${topic.id}, 'flashcards')" style="color:#013BA6;border-color:#013BA6;">
                             <i class="fa-solid fa-puzzle-piece"></i> Interactive (H5P)
                         </button>
                         <button type="button" class="btn-add-content" onclick="addQuiz(${topic.id})">
-                            <i class="fa-solid fa-circle-question"></i> Quiz
+                            <i class="fa-solid fa-circle-question"></i> Self-Assessment Quiz
                         </button>
                         <button type="button" class="btn-add-content" onclick="addAssignment(${topic.id})">
-                            <i class="fa-solid fa-clipboard-check"></i> Assignment
+                            <i class="fa-solid fa-clipboard-check"></i> Practical Activity
                         </button>
                         <button type="button" class="btn-add-content" onclick="addWorkspaceActivity(${topic.id}, 'forum', 'Module Discussion & Q&A')">
                             <i class="fa-solid fa-comments"></i> Discussion
                         </button>
-                        <button type="button" class="btn-add-content" onclick="addWorkspaceActivity(${topic.id}, 'table', 'Collaborative Data Table')">
+                        <button type="button" class="btn-add-content" onclick="addWorkspaceActivity(${topic.id}, 'table', 'Key Terms & Study Matrix')">
                             <i class="fa-solid fa-table"></i> Data Table / Board
                         </button>
-                        <button type="button" class="btn-add-content" onclick="addWorkspaceActivity(${topic.id}, 'checklist', 'Module Study Checklist')">
-                            <i class="fa-solid fa-list-check"></i> Checklist
+                        <button type="button" class="btn-add-content" onclick="addWorkspaceActivity(${topic.id}, 'checklist', 'Practical Skills Checklist')">
+                            <i class="fa-solid fa-list-check"></i> Skills Checklist
                         </button>
                         <button type="button" class="btn-add-content" onclick="addLiveLesson(${topic.id})" style="background: rgba(229,62,62,0.08); color:#e53e3e; border-color:#e53e3e;">
                             <i class="fa-solid fa-circle" style="font-size:0.55rem;"></i> Live Class
@@ -1106,7 +1234,7 @@ function addLesson(topicId, mode = 'url') {
         const isRustfs = mode === 'rustfs' || mode === 'upload';
         topic.lessons.push({
             id: lessonId,
-            title: isRich ? 'New Rich Lesson' : (isRustfs ? 'New Video Lesson' : 'New Lesson'),
+            title: isRich ? 'Sub-Topic: New Content' : (isRustfs ? 'Sub-Topic: New Video' : 'Sub-Topic: New Lesson'),
             type: 'lesson',
             lessonType: isRich ? 'rich_page' : (isRustfs ? 'video' : 'video'),
             description: '',
@@ -1224,7 +1352,7 @@ function addQuiz(topicId) {
         const quizId = Date.now();
         topic.quizzes.push({
             id: quizId,
-            title: 'New Quiz',
+            title: 'Self-Assessment Quiz',
             type: 'quiz',
             description: '',
             questions: [],
@@ -1243,7 +1371,7 @@ function addAssignment(topicId) {
         const assignmentId = Date.now();
         topic.assignments.push({
             id: assignmentId,
-            title: 'New Assignment',
+            title: 'Practical Activity',
             type: 'assignment',
             description: '',
             instructions: '',

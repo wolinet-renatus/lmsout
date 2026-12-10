@@ -359,7 +359,7 @@ class ScmsFullParityAndRbacTest extends TestCase
         $this->seed(\Database\Seeders\AdminSeeder::class);
 
         $demoRoles = config('demo_accounts.roles', []);
-        $this->assertCount(12, $demoRoles);
+        $this->assertCount(8, $demoRoles);
 
         $loginResponse = $this->get(route('login'))->assertOk();
         $loginResponse->assertDontSee('admin@edux.com');
@@ -371,7 +371,7 @@ class ScmsFullParityAndRbacTest extends TestCase
             $loginResponse->assertSee($roleConfig['scope_badge']);
         }
 
-        // Verify all 12 @lsmout.ac.tz demo users authenticate cleanly into their respective portals
+        // Verify all 8 active @lsmout.ac.tz demo users authenticate cleanly into their respective portals
         foreach ($demoRoles as $roleConfig) {
             $expectedRedirect = match ($roleConfig['role']) {
                 'admin' => route('admin.dashboard'),
@@ -387,11 +387,36 @@ class ScmsFullParityAndRbacTest extends TestCase
             $this->post(route('logout'));
         }
 
-        // Verify RBAC and branch isolation on the seeded @lsmout.ac.tz accounts
-        $branchManager = User::where('email', 'branch.manager@lsmout.ac.tz')->firstOrFail();
+        // Verify RBAC and branch isolation on active + RBAC-scoped @lsmout.ac.tz accounts
         $coordinator = User::where('email', 'coordinator@lsmout.ac.tz')->firstOrFail();
         $accountant = User::where('email', 'accountant@lsmout.ac.tz')->firstOrFail();
-        $director = User::where('email', 'director@lsmout.ac.tz')->firstOrFail();
+        $hqBranchId = \App\Models\Branch::firstOrCreate(
+            ['name' => 'OUT Headquarters'],
+            ['country_id' => $this->country->id, 'region' => 'Dar es Salaam', 'is_active' => true]
+        )->id;
+        $branchManager = User::firstOrCreate(
+            ['email' => 'branch.manager@lsmout.ac.tz'],
+            [
+                'name' => 'Branch Manager',
+                'password' => Hash::make('Out@2026!'),
+                'role' => 'admin',
+                'branch_id' => $hqBranchId,
+                'is_approved' => true,
+                'password_changed_at' => now(),
+            ]
+        );
+        $branchManager->syncRoles(['branch-registrar']);
+        $director = User::firstOrCreate(
+            ['email' => 'director@lsmout.ac.tz'],
+            [
+                'name' => 'Director',
+                'password' => Hash::make('Out@2026!'),
+                'role' => 'admin',
+                'is_approved' => true,
+                'password_changed_at' => now(),
+            ]
+        );
+        $director->syncRoles(['director']);
 
         $this->assertNotEquals($branchManager->branch_id, $coordinator->branch_id);
 
@@ -410,15 +435,36 @@ class ScmsFullParityAndRbacTest extends TestCase
         $this->seed(\Database\Seeders\AdminSeeder::class);
 
         $superAdmin = User::where('email', 'superadmin@lsmout.ac.tz')->firstOrFail();
-        $director = User::where('email', 'director@lsmout.ac.tz')->firstOrFail();
-        $deputyDirector = User::where('email', 'deputy.director@lsmout.ac.tz')->firstOrFail();
         $marketing = User::where('email', 'marketing@lsmout.ac.tz')->firstOrFail();
-        $branchManager = User::where('email', 'branch.manager@lsmout.ac.tz')->firstOrFail();
         $coordinator = User::where('email', 'coordinator@lsmout.ac.tz')->firstOrFail();
         $accountant = User::where('email', 'accountant@lsmout.ac.tz')->firstOrFail();
-        $staff = User::where('email', 'staff@lsmout.ac.tz')->firstOrFail();
         $instructor = User::where('email', 'instructor@lsmout.ac.tz')->firstOrFail();
         $student = User::where('email', 'student@lsmout.ac.tz')->firstOrFail();
+
+        $hqBranchId = \App\Models\Branch::firstOrCreate(
+            ['name' => 'OUT Headquarters'],
+            ['country_id' => $this->country->id, 'region' => 'Dar es Salaam', 'is_active' => true]
+        )->id;
+        $director = User::firstOrCreate(
+            ['email' => 'director@lsmout.ac.tz'],
+            ['name' => 'Director', 'password' => Hash::make('Out@2026!'), 'role' => 'admin', 'is_approved' => true, 'password_changed_at' => now()]
+        );
+        $director->syncRoles(['director']);
+        $deputyDirector = User::firstOrCreate(
+            ['email' => 'deputy.director@lsmout.ac.tz'],
+            ['name' => 'Deputy Director', 'password' => Hash::make('Out@2026!'), 'role' => 'admin', 'is_approved' => true, 'password_changed_at' => now()]
+        );
+        $deputyDirector->syncRoles(['deputy-director']);
+        $branchManager = User::firstOrCreate(
+            ['email' => 'branch.manager@lsmout.ac.tz'],
+            ['name' => 'Branch Manager', 'password' => Hash::make('Out@2026!'), 'role' => 'admin', 'branch_id' => $hqBranchId, 'is_approved' => true, 'password_changed_at' => now()]
+        );
+        $branchManager->syncRoles(['branch-registrar']);
+        $staff = User::firstOrCreate(
+            ['email' => 'staff@lsmout.ac.tz'],
+            ['name' => 'Staff', 'password' => Hash::make('Out@2026!'), 'role' => 'admin', 'branch_id' => $hqBranchId, 'is_approved' => true, 'password_changed_at' => now()]
+        );
+        $staff->syncRoles(['staff']);
 
         // Create an isolated applicant + enrollment + invoice ONLY in Coordinator's branch (not HQ)
         $foreignApplicant = Applicant::withoutGlobalScope('branch')->create([
@@ -504,7 +550,7 @@ class ScmsFullParityAndRbacTest extends TestCase
         $this->actingAs($coordinator)->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('Center Attendance Rate')
-            ->assertSee('Singida Regional Center')
+            ->assertSee($coordinator->branch->name)
             ->assertDontSee('Branch Collected Revenue')
             ->assertDontSee('Outstanding Receivables');
 

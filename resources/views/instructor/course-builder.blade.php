@@ -858,13 +858,19 @@
                             </div>
 
                             <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-3">
-                                <button type="button" class="btn-add-topic" onclick="addTopic()">
-                                    <i class="fa-solid fa-plus"></i>
-                                    Add Topic
-                                </button>
+                                <div class="d-flex flex-wrap gap-2 align-items-center">
+                                    <button type="button" class="btn-add-topic" onclick="addTopic()">
+                                        <i class="fa-solid fa-plus"></i>
+                                        Add Module
+                                    </button>
+                                    <button type="button" class="btn btn-outline-primary btn-sm px-3 py-2 fw-semibold" onclick="addOutModuleTemplate()" title="Scaffold a complete OUT/IEMT Module with Learning Outcomes, Sub-Topics, Practical Activity, Self-Assessment Quiz & Key Terms">
+                                        <i class="fa-solid fa-layer-group me-1"></i>
+                                        Add OUT/IEMT Module Template
+                                    </button>
+                                </div>
                                 <div class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded border bg-light small text-muted">
                                     <i class="fa-solid fa-shield-halved text-primary"></i>
-                                    <span><strong>LMS OUT Sovereign Media &amp; Assessment Engine</strong> — Uploaded videos auto-transcode to Adaptive HLS; quizzes &amp; attachments sync silently.</span>
+                                    <span><strong>LMS OUT Sovereign Media &amp; Assessment Engine</strong> — Module &rarr; Sub-Topic structure; uploaded videos auto-transcode to Adaptive HLS.</span>
                                 </div>
                             </div>
                         </div>
@@ -2084,7 +2090,7 @@
             <div class="modal-dialog modal-xl">
                 <div class="modal-content">
                     <div class="modal-header py-2 bg-light">
-                        <h5 class="modal-title h6"><i class="fa-solid fa-file-lines text-primary me-1"></i>Rich Lesson &amp; Content Editor</h5>
+                        <h5 class="modal-title h6"><i class="fa-solid fa-file-lines text-primary me-1"></i>Sub-Topic Rich Content Editor</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" data-dismiss="modal" onclick="closeBuilderModal('richLessonModal')"></button>
                     </div>
                     <div class="modal-body">
