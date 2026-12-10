@@ -960,15 +960,47 @@ class MoodleBridgeService
 
             return $inventory;
         } catch (Throwable $e) {
-            return [
-                'ok' => false,
-                'reason' => $e->getMessage(),
-                'features' => [],
-                'plugins' => [],
-                'h5p_libraries' => [],
-                'ws_functions' => [],
-                'site_admin_matrix' => $this->siteAdminMatrix([]),
-            ];
+            // Fall back to standard core_webservice_get_site_info so WS functions & base capabilities are still reported
+            try {
+                $siteInfo = $this->callWebService('core_webservice_get_site_info');
+                $funcs = array_map(
+                    fn ($f) => is_array($f) ? ($f['name'] ?? '') : (string) $f,
+                    is_array($siteInfo['functions'] ?? null) ? $siteInfo['functions'] : []
+                );
+                $funcs = array_values(array_filter($funcs));
+                $fallbackFeatures = [
+                    'webservices' => ! empty($siteInfo['sitename']),
+                    'courses' => in_array('core_course_get_courses', $funcs, true) || in_array('core_course_create_courses', $funcs, true),
+                    'h5p_libraries' => 0,
+                    'questions' => 0,
+                    'competencies' => in_array('core_competency_list_competency_frameworks', $funcs, true),
+                    'badges' => in_array('core_badges_get_user_badges', $funcs, true),
+                    'analytics' => ! empty($siteInfo['sitename']),
+                    'objectfs_rustfs' => false,
+                ];
+
+                return [
+                    'ok' => false,
+                    'reason' => 'Connected to Moodle (' . ($siteInfo['sitename'] ?? 'OK') . '), but local_outsso_get_system_inventory returned: ' . $e->getMessage(),
+                    'release' => $siteInfo['release'] ?? '',
+                    'version' => $siteInfo['version'] ?? '',
+                    'features' => $fallbackFeatures,
+                    'plugins' => [],
+                    'h5p_libraries' => [],
+                    'ws_functions' => $funcs,
+                    'site_admin_matrix' => $this->siteAdminMatrix($fallbackFeatures),
+                ];
+            } catch (Throwable) {
+                return [
+                    'ok' => false,
+                    'reason' => $e->getMessage(),
+                    'features' => [],
+                    'plugins' => [],
+                    'h5p_libraries' => [],
+                    'ws_functions' => [],
+                    'site_admin_matrix' => $this->siteAdminMatrix([]),
+                ];
+            }
         }
     }
 

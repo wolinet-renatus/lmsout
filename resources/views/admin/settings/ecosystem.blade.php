@@ -238,6 +238,12 @@
                         <strong>Upgrade-Safe Plugin Architecture:</strong>
                         All custom SSO, course provisioning, question bank XML import, Content Bank listing, and live plugin inventory run via <code>/local/outsso/</code> Web Services (<code>lmsout_unified_bridge</code>). Any new Moodle plugin installed in the future is automatically discovered via <code>GET /api/ecosystem/moodle/inventory</code> and callable via <code>POST /api/ecosystem/moodle/call</code>.
                     </div>
+                    @if (!($moodleInventory['ok'] ?? false) && !empty($moodleInventory['reason']))
+                        <div class="alert alert-warning small mb-3">
+                            <strong><i class="fas fa-exclamation-triangle mr-1"></i> Moodle Inventory Diagnostic:</strong>
+                            {{ $moodleInventory['reason'] }}
+                        </div>
+                    @endif
 
                     <div class="table-responsive mb-4">
                         <table class="table table-sm table-bordered mb-0">
@@ -451,13 +457,21 @@
                     method: 'POST',
                     headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
                 });
-                const data = await res.json();
+                const rawText = await res.text();
+                let data = {};
+                try {
+                    data = JSON.parse(rawText);
+                } catch (_) {
+                    renderProbe('moodleTestResult', false, `<strong>Sync Failed (HTTP ${res.status}):</strong> ${rawText.replace(/<[^>]*>/g, ' ').trim().slice(0, 240) || 'Gateway timeout or non-JSON response.'}`);
+                    return;
+                }
+                const errText = data.message || (Array.isArray(data.errors) && data.errors.length ? data.errors.join('; ') : `HTTP ${res.status} — Check OUT Moodle Web Services.`);
                 renderProbe(
                     'moodleTestResult',
                     !!data.ok,
                     data.ok
-                        ? `<strong>Full Engine Sync Complete:</strong> Categories: ${data.categories || 0}, Courses: ${data.courses || 0}, Curriculum: ${data.structures || 0}, Enrolments: ${data.enrolments || 0}, Question Banks: ${data.question_banks || 0}`
-                        : `<strong>Sync Failed:</strong> ${data.message || (Array.isArray(data.errors) ? data.errors.join('; ') : 'Check OUT Moodle connectivity.')}`
+                        ? `<strong>Full Engine Sync Complete:</strong> Categories: ${data.categories || 0}, Courses: ${data.courses || 0}, Curriculum: ${data.structures || 0}, Enrolments: ${data.enrolments || 0}, Question Banks: ${data.question_banks || 0}${Array.isArray(data.errors) && data.errors.length ? '<br><small class="text-warning">Notes: ' + data.errors.join('; ') + '</small>' : ''}`
+                        : `<strong>Sync Failed:</strong> ${errText}`
                 );
             } catch (e) {
                 renderProbe('moodleTestResult', false, 'Sync error: ' + e.message);
