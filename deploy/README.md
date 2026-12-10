@@ -94,20 +94,22 @@ bash deploy/deploy.sh --seed
      - `ghcr.io/wolinet-renatus/out-db:latest` (`docker/db/Dockerfile`)
      - `ghcr.io/wolinet-renatus/out-moodle:latest` (`services/out-moodle/Dockerfile.out`)
      - `ghcr.io/wolinet-renatus/out-rustfs:latest` (`services/out-rustfs/Dockerfile.out`)
-2. **Launch or Build Unified Bridge Stack**:
+2. **Zero-Compile Prebuilt Server Deployment (LMSOUT + OUT Moodle + OUT RustFS + MariaDB + Redis)**:
+   Pull prebuilt GHCR images only (never compile Rust/Node/Composer on the production server), auto-generate strong secrets, bootstrap all 4 private RustFS buckets, mint & wire the Moodle REST bridge token, seed institutional data & Question Banks, and verify all 3 product endpoints:
    ```bash
-   # Pull prebuilt GHCR images and boot stack
-   bash deploy/docker-deploy.sh --pull --seed
+   # Pull all 5 prebuilt GHCR images + Redis, provision credentials, seed DB/Moodle/RustFS
+   bash deploy/docker-deploy.sh --pull --seed \
+     --app-url="https://lmsout.wolinet.com" \
+     --moodle-url="https://moodle.lmsout.wolinet.com" \
+     --vault-url="https://vault.lmsout.wolinet.com" \
+     --ai-key="YOUR_WOLINET_AI_KEY"
 
-   # Or build all 5 unified stack images directly from source inside lmsout/
+   # Routine restart / cache refresh using already-pulled images (no compile)
+   bash deploy/docker-deploy.sh --no-build
+
+   # Local development source rebuild only
    bash deploy/docker-deploy.sh --build --seed
    ```
-   - Alternatively run Compose manually inside `docker/`:
-     ```bash
-     cd docker
-     cp .env.docker.example .env.docker
-     # Edit .env.docker with strong APP_KEY, DB passwords, RUSTFS keys, and MOODLE_SHARED_SECRET
-     docker compose --env-file .env.docker up -d
-     ```
-   - `out-edge` routes `lmsout` web/API, Moodle (`moodle.lmsout.wolinet.com`), RustFS (`vault.lmsout.wolinet.com`), and internal `X-Accel-Redirect` streams (`/_rustfs-internal/`).
-   - `out-rustfs` automatically bootstraps private buckets `out-media-raw`, `out-media-hls`, `out-moodle-objects`, and versioned `out-backups`.
+   - `out-edge` routes `lmsout` web/API, Moodle (`moodle.lmsout.wolinet.com` and `:8089`), RustFS (`vault.lmsout.wolinet.com` and `:9001`), and internal `X-Accel-Redirect` streams (`/_rustfs-internal/`).
+   - `out-rustfs` + `ecosystem:sync --bootstrap-buckets` automatically enforces 4 private S3 buckets (`out-media-raw`, `out-media-hls`, `out-moodle-objects`, `out-backups`).
+   - `out-moodle` + `lmsout:sync-academic-engine --seed-banks` initializes Moodle DB, enables ObjectFS & Web Services, provisions `lmsout_unified_bridge` REST token, and syncs courses/users/banks cleanly.
