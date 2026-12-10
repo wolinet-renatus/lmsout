@@ -41,12 +41,13 @@ class WolinetAiService
 
         $defaults = config('out_ecosystem.wolinet_ai', []);
 
+        $defaultBaseUrl = $this->normalizeBaseUrl((string) ($defaults['base_url'] ?? ''));
+
         $baseUrl = $this->normalizeBaseUrl(
             $saved['wolinet_ai_url']
             ?? $saved['wolinet_lango_url']
             ?? $saved['wolinet_wolinex_url']
-            ?? $defaults['base_url']
-            ?? 'https://lango.wolinet.com/v1'
+            ?? $defaultBaseUrl
         );
 
         $apiKey = trim((string) (
@@ -69,7 +70,7 @@ class WolinetAiService
 
         return [
             'provider' => self::PROVIDER_WOLINET,
-            'base_url' => $baseUrl !== '' ? $baseUrl : 'https://lango.wolinet.com/v1',
+            'base_url' => $baseUrl !== '' ? $baseUrl : $defaultBaseUrl,
             'api_key' => $apiKey,
             'model' => $model !== '' ? $model : 'Wolinet Max',
             'knowledge_id' => $knowledgeId,

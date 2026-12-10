@@ -60,8 +60,8 @@ class MoodleBridgeService
 
         return [
             'enabled' => (bool) ($saved['moodle_enabled'] ?? ($defaults['enabled'] ?? false)),
-            'wwwroot' => rtrim((string) ($saved['moodle_wwwroot'] ?? ($defaults['wwwroot'] ?? 'http://moodle.localhost:8080')), '/'),
-            'internal_url' => rtrim((string) ($saved['moodle_internal_url'] ?? ($defaults['internal_url'] ?? 'http://out-edge')), '/'),
+            'wwwroot' => rtrim((string) ($saved['moodle_wwwroot'] ?? ($defaults['wwwroot'] ?? config('app.url', ''))), '/'),
+            'internal_url' => rtrim((string) ($saved['moodle_internal_url'] ?? ($defaults['internal_url'] ?? '')), '/'),
             'ws_token' => (string) ($saved['moodle_ws_token'] ?? ($defaults['ws_token'] ?? '')),
             'shared_secret' => (string) ($saved['moodle_shared_secret'] ?? ($defaults['shared_secret'] ?? '')),
             'lti_client_id' => (string) ($saved['moodle_lti_client_id'] ?? ($defaults['lti_client_id'] ?? 'lmsout-lti-client')),
@@ -91,9 +91,7 @@ class MoodleBridgeService
         }
 
         $baseInternal = $cfg['internal_url'] !== '' ? $cfg['internal_url'] : $cfg['wwwroot'];
-        $publicHost = parse_url($cfg['wwwroot'], PHP_URL_HOST) ?: 'moodle.localhost';
-        $publicPort = parse_url($cfg['wwwroot'], PHP_URL_PORT);
-        $hostHeader = $publicPort ? "{$publicHost}:{$publicPort}" : $publicHost;
+        $hostHeader = $this->resolveHostHeader($cfg['wwwroot']);
 
         $response = Http::timeout(20)
             ->withHeaders(['Host' => $hostHeader])
@@ -147,9 +145,7 @@ class MoodleBridgeService
 
             // Fallback HTTP reachability check even before token provisioning (follow internal host only)
             $baseInternal = $cfg['internal_url'] !== '' ? $cfg['internal_url'] : $cfg['wwwroot'];
-            $publicHost = parse_url($cfg['wwwroot'], PHP_URL_HOST) ?: 'moodle.localhost';
-            $publicPort = parse_url($cfg['wwwroot'], PHP_URL_PORT);
-            $hostHeader = $publicPort ? "{$publicHost}:{$publicPort}" : $publicHost;
+            $hostHeader = $this->resolveHostHeader($cfg['wwwroot']);
             $probe = Http::timeout(6)
                 ->withOptions(['allow_redirects' => false])
                 ->withHeaders(['Host' => $hostHeader])
@@ -1391,9 +1387,18 @@ class MoodleBridgeService
      * @param  array<int, array<string, mixed>>  $plugins
      * @return array<int, array<string, mixed>>
      */
+    private function resolveHostHeader(string $wwwroot): string
+    {
+        $fallbackHost = parse_url((string) config('app.url', ''), PHP_URL_HOST) ?: 'localhost';
+        $host = parse_url($wwwroot, PHP_URL_HOST) ?: $fallbackHost;
+        $port = parse_url($wwwroot, PHP_URL_PORT);
+
+        return $port ? "{$host}:{$port}" : $host;
+    }
+
     private function siteAdminMatrix(array $features, array $plugins = []): array
     {
-        $wwwroot = rtrim($this->getConfig()['wwwroot'] ?: 'http://localhost:8089', '/');
+        $wwwroot = rtrim($this->getConfig()['wwwroot'] ?: (string) config('app.url', ''), '/');
         $hasPlugin = function (string $component) use ($plugins): bool {
             foreach ($plugins as $p) {
                 if (($p['component'] ?? '') === $component) {

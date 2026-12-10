@@ -10,8 +10,8 @@ return [
     'rustfs' => [
         'enabled' => (bool) env('RUSTFS_ENABLED', false),
         'endpoint' => env('RUSTFS_ENDPOINT', 'http://out-rustfs:9000'),
-        'public_url' => env('RUSTFS_PUBLIC_URL', env('APP_URL', 'http://localhost:8080')),
-        'console_url' => env('RUSTFS_CONSOLE_URL', 'http://localhost:9001'),
+        'public_url' => env('RUSTFS_PUBLIC_URL', env('APP_URL', 'http://localhost:8088')),
+        'console_url' => env('RUSTFS_CONSOLE_URL', ''),
         'region' => env('RUSTFS_REGION', 'af-east-tz-1'),
         'access_key' => env('RUSTFS_ACCESS_KEY', ''),
         'secret_key' => env('RUSTFS_SECRET_KEY', ''),

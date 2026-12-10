@@ -157,7 +157,7 @@ class PlatformSettingSeeder extends Seeder
                 'group' => 'support',
                 'type' => 'array',
                 'value' => [
-                    'help_center_url' => 'https://support.example.com',
+                    'help_center_url' => env('SUPPORT_HELP_CENTER_URL', rtrim((string) config('app.url'), '/') . '/contact-us'),
                     'knowledge_base_enabled' => false,
                     'ticket_portal_enabled' => false,
                 ],

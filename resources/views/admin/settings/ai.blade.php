@@ -12,8 +12,9 @@
 
 @section('main-content')
     @php
-        $aiUrl = old('wolinet_ai_url', $resolved['base_url'] ?? 'https://lango.wolinet.com/v1');
-        $aiModel = old('wolinet_ai_model', $resolved['model'] ?? 'Wolinet Max');
+        $defaultAiUrl = (string) config('out_ecosystem.wolinet_ai.base_url', '');
+        $aiUrl = old('wolinet_ai_url', $resolved['base_url'] ?? $defaultAiUrl);
+        $aiModel = old('wolinet_ai_model', $resolved['model'] ?? (string) config('out_ecosystem.wolinet_ai.model', 'Wolinet Max'));
         $knowledgeId = old('wolinet_knowledge_id', $resolved['knowledge_id'] ?? '');
         $hasKey = ! empty($resolved['api_key']);
     @endphp
@@ -36,7 +37,7 @@
                             <label class="font-weight-bold">{{ __('Wolinet AI Gateway URL') }}</label>
                             <input type="url" name="wolinet_ai_url" id="wolinetAiUrl"
                                    class="form-control @error('wolinet_ai_url') is-invalid @enderror"
-                                   value="{{ $aiUrl }}" placeholder="https://lango.wolinet.com/v1" autocomplete="off" required>
+                                   value="{{ $aiUrl }}" placeholder="{{ $defaultAiUrl }}" autocomplete="off" required>
                             <small class="form-text text-muted">{{ __('Endpoint for LMS OUT Academic AI Tutor, Course Builder, AI Studio, RAG, and Media tools.') }}</small>
                             @error('wolinet_ai_url')
                                 <div class="invalid-feedback">{{ $message }}</div>

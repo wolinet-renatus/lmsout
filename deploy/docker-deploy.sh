@@ -12,14 +12,17 @@ DOCKER_DIR="${APP_DIR}/docker"
 
 MODE="pull"
 RUN_SEED="false"
+SKIP_HEALTH="false"
 
 for arg in "$@"; do
   case "${arg}" in
     --build) MODE="build" ;;
     --pull) MODE="pull" ;;
+    --no-build) MODE="up" ;;
     --seed) RUN_SEED="true" ;;
+    --skip-health) SKIP_HEALTH="true" ;;
     *)
-      echo "Usage: bash deploy/docker-deploy.sh [--pull|--build] [--seed]" >&2
+      echo "Usage: bash deploy/docker-deploy.sh [--pull|--build|--no-build] [--seed] [--skip-health]" >&2
       exit 1
       ;;
   esac
@@ -39,8 +42,8 @@ if ! grep -qE '^APP_KEY=base64:[A-Za-z0-9+/=]{20,}' .env.docker; then
 fi
 
 if [[ "${MODE}" == "build" ]]; then
-  docker compose --env-file .env.docker build
-else
+  docker compose --env-file .env.docker build lmsout-app out-edge
+elif [[ "${MODE}" == "pull" ]]; then
   docker compose --env-file .env.docker pull
 fi
 
@@ -57,5 +60,13 @@ docker compose --env-file .env.docker exec -T lmsout-app php artisan optimize:cl
 docker compose --env-file .env.docker exec -T lmsout-app php artisan config:cache --no-interaction
 docker compose --env-file .env.docker exec -T lmsout-app php artisan route:cache --no-interaction
 docker compose --env-file .env.docker exec -T lmsout-app php artisan view:cache --no-interaction
+docker compose --env-file .env.docker exec -T lmsout-app php artisan queue:restart --no-interaction || true
 
 docker compose --env-file .env.docker ps
+
+if [[ "${SKIP_HEALTH}" != "true" ]] && command -v curl >/dev/null 2>&1; then
+  OUT_PORT="$(grep -E '^OUT_HTTP_PORT=' .env.docker | cut -d= -f2 | tr -d '\"' || true)"
+  OUT_PORT="${OUT_PORT:-8088}"
+  echo "Verifying http://localhost:${OUT_PORT}/api/ecosystem/health ..."
+  curl -fsS "http://localhost:${OUT_PORT}/api/ecosystem/health" && echo ""
+fi

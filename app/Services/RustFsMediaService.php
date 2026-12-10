@@ -57,9 +57,9 @@ class RustFsMediaService
 
         return [
             'enabled' => (bool) ($saved['rustfs_enabled'] ?? ($defaults['enabled'] ?? false)),
-            'endpoint' => rtrim((string) ($saved['rustfs_endpoint'] ?? ($defaults['endpoint'] ?? 'http://out-rustfs:9000')), '/'),
+            'endpoint' => rtrim((string) ($saved['rustfs_endpoint'] ?? ($defaults['endpoint'] ?? '')), '/'),
             'public_url' => rtrim((string) ($saved['rustfs_public_url'] ?? ($defaults['public_url'] ?? '')), '/'),
-            'console_url' => rtrim((string) ($saved['rustfs_console_url'] ?? ($defaults['console_url'] ?? 'http://localhost:9001')), '/'),
+            'console_url' => rtrim((string) ($saved['rustfs_console_url'] ?? ($defaults['console_url'] ?? '')), '/'),
             'region' => (string) ($saved['rustfs_region'] ?? ($defaults['region'] ?? 'af-east-tz-1')),
             'access_key' => (string) ($saved['rustfs_access_key'] ?? ($defaults['access_key'] ?? '')),
             'secret_key' => (string) ($saved['rustfs_secret_key'] ?? ($defaults['secret_key'] ?? '')),

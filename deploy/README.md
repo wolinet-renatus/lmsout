@@ -66,7 +66,15 @@ bash deploy/push-db-and-assets-to-server.sh \
 
 ---
 
-## 4. Routine Server Terminal Redeploy
+## 4. Pre-Deploy Preflight & Routine Server Terminal Redeploy
+
+Run locally before deploying or pushing:
+
+```bash
+bash deploy/preflight.sh
+```
+
+Routine server redeploy over SSH:
 
 ```bash
 cd /home/lmsout.wolinet.com/public_html

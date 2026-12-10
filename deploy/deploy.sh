@@ -46,11 +46,12 @@ NO_GIT="false"
 SKIP_BUILD="true"
 SKIP_HEALTH="false"
 SQL_DUMP=""
-APP_URL_DEFAULT="https://lmsout.wolinet.com"
+APP_URL_DEFAULT="${APP_URL:-https://lmsout.wolinet.com}"
 
 for arg in "$@"; do
   case "${arg}" in
     --branch=*) BRANCH="${arg#*=}" ;;
+    --app-url=*) APP_URL_DEFAULT="${arg#*=}" ;;
     --php=*) PHP_BIN="${arg#*=}" ;;
     --composer=*) COMPOSER_BIN="${arg#*=}" ;;
     --npm=*) NPM_BIN="${arg#*=}" ;;
@@ -105,7 +106,9 @@ if [[ "${SYNC_ENV}" == "true" ]] && [[ -f "${APP_DIR}/.env" ]]; then
       "RUSTFS_MEDIA_BUCKET", "RUSTFS_HLS_BUCKET", "RUSTFS_MOODLE_BUCKET", "RUSTFS_BACKUP_BUCKET",
       "FFMPEG_BINARY", "FFPROBE_BINARY",
       "MOODLE_BRIDGE_ENABLED", "MOODLE_WWWROOT", "MOODLE_INTERNAL_URL",
-      "MOODLE_WS_TOKEN", "MOODLE_SHARED_SECRET", "MOODLE_LTI_CLIENT_ID", "MOODLE_LTI_KEY_ID"
+      "MOODLE_WS_TOKEN", "MOODLE_SHARED_SECRET", "MOODLE_LTI_CLIENT_ID", "MOODLE_LTI_KEY_ID",
+      "WOLINET_AI_URL", "WOLINET_AI_KEY", "WOLINET_AI_MODEL", "WOLINET_KNOWLEDGE_ID",
+      "SUPPORT_HELP_CENTER_URL"
     ];
     foreach ($keys as $key) {
         $val = getenv($key);
@@ -362,6 +365,10 @@ if [[ "${SKIP_HEALTH}" != "true" ]] && command -v curl >/dev/null 2>&1; then
     tail -n 20 storage/logs/laravel.log 2>/dev/null || true
     tail -n 15 "$(dirname "${APP_DIR}")/logs/${HEALTH_HOST}.error_log" 2>/dev/null || true
   fi
+
+  API_HEALTH_URL="${APP_URL%/}/api/ecosystem/health"
+  API_HEALTH_CODE="$(curl -k -s -o /dev/null -w '%{http_code}' --max-time 15 "${API_HEALTH_URL}" 2>/dev/null || true)"
+  echo "HTTP Status from ${API_HEALTH_URL}: ${API_HEALTH_CODE:-000}"
 fi
 }
 

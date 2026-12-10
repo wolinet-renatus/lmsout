@@ -64,19 +64,19 @@
                                         <label class="font-weight-bold">Internal S3 Endpoint (Docker Bridge)</label>
                                         <input type="url" name="rustfs_endpoint" class="form-control" required
                                             value="{{ old('rustfs_endpoint', $rustfsSettings['endpoint']) }}"
-                                            placeholder="http://out-rustfs:9000">
+                                            placeholder="{{ config('out_ecosystem.rustfs.endpoint') }}">
                                     </div>
                                     <div class="form-group col-md-4">
                                         <label class="font-weight-bold">Public Vault URL (Signed / Edge Proxy)</label>
                                         <input type="url" name="rustfs_public_url" class="form-control"
                                             value="{{ old('rustfs_public_url', $rustfsSettings['public_url']) }}"
-                                            placeholder="https://vault.lmsout.wolinet.com">
+                                            placeholder="{{ config('out_ecosystem.rustfs.public_url') }}">
                                     </div>
                                     <div class="form-group col-md-4">
                                         <label class="font-weight-bold">OUT Vault Console URL</label>
                                         <input type="url" name="rustfs_console_url" class="form-control"
                                             value="{{ old('rustfs_console_url', $rustfsSettings['console_url']) }}"
-                                            placeholder="http://localhost:9001">
+                                            placeholder="{{ config('out_ecosystem.rustfs.console_url') ?: config('app.url') }}">
                                     </div>
                                 </div>
 
@@ -171,13 +171,13 @@
                                         <label class="font-weight-bold">Public Moodle URL (<code>MOODLE_WWWROOT</code>)</label>
                                         <input type="url" name="moodle_wwwroot" class="form-control" required
                                             value="{{ old('moodle_wwwroot', $moodleSettings['wwwroot']) }}"
-                                            placeholder="https://moodle.lmsout.wolinet.com">
+                                            placeholder="{{ config('out_ecosystem.moodle.wwwroot') }}">
                                     </div>
                                     <div class="form-group col-md-6">
                                         <label class="font-weight-bold">Internal Bridge URL (Docker Nginx Edge)</label>
                                         <input type="url" name="moodle_internal_url" class="form-control"
                                             value="{{ old('moodle_internal_url', $moodleSettings['internal_url']) }}"
-                                            placeholder="http://out-edge">
+                                            placeholder="{{ config('out_ecosystem.moodle.internal_url') }}">
                                     </div>
                                 </div>
 
