@@ -10,10 +10,10 @@
 <div class="out-auth-layout">
     <!-- Left: SCLMS Brand Showcase Panel -->
     <div class="out-auth-showcase">
-        <!-- Brand Logo Only (No SCLMS Text) -->
+        <!-- Brand Logo Only (Clear Medium Size) -->
         <a href="{{ route('home') }}" class="out-auth-showcase__brand" style="text-decoration: none;" aria-label="The Open University of Tanzania">
-            <span style="display: inline-flex; align-items: center; background: #ffffff; padding: 8px 16px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.12);">
-                <img src="{{ $logoUrl }}" alt="The Open University of Tanzania" style="height: 46px; width: auto; max-width: 180px; object-fit: contain; display: block;">
+            <span style="display: inline-flex; align-items: center; background: #ffffff; padding: 12px 22px; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,0.16);">
+                <img src="{{ $logoUrl }}" alt="The Open University of Tanzania" style="height: 76px; width: auto; max-width: 260px; object-fit: contain; display: block;">
             </span>
         </a>
 

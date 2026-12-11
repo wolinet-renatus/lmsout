@@ -52,16 +52,10 @@
 
         <!-- Main 4-Column Footer Grid -->
         <div class="row g-4 justify-content-between lmsout-brand-footer__main">
-            <!-- Column 1: Institution Name + Our Identity (No Footer Logo) -->
+            <!-- Column 1: Our Identity -->
             <div class="col-xl-4 col-lg-4 col-md-6">
                 <div class="lmsout-brand-footer__brand">
-                    <a href="{{ route('home') }}" class="lmsout-brand-footer__logo-link">
-                        <span class="lmsout-brand-footer__logo-text">
-                            The Open University of Tanzania<span class="lmsout-brand-footer__logo-dot">.</span>
-                        </span>
-                    </a>
-
-                    <h4 class="lmsout-brand-footer__heading mt-2">Our Identity</h4>
+                    <h4 class="lmsout-brand-footer__heading">Our Identity</h4>
                     <ul class="lmsout-brand-footer__identity-list">
                         <li><span class="lmsout-id-dot"></span>Open and online learning</li>
                         <li><span class="lmsout-id-dot"></span>Affordable and quality education for all</li>

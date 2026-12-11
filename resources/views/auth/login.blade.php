@@ -8,70 +8,20 @@
 
 @section('content')
 <div class="out-auth-layout">
-    <!-- Left: SCLMS Brand Showcase Panel -->
-    <div class="out-auth-showcase">
-        <!-- Brand Logo Only (No SCLMS Text) -->
+    <!-- Left: Clean Institutional Showcase Panel -->
+    <div class="out-auth-showcase" style="justify-content: center; gap: 28px;">
+        <!-- Brand Logo Only (Clear Medium Size) -->
         <a href="{{ route('home') }}" class="out-auth-showcase__brand" style="text-decoration: none;" aria-label="The Open University of Tanzania">
-            <span style="display: inline-flex; align-items: center; background: #ffffff; padding: 8px 16px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.12);">
-                <img src="{{ $logoUrl }}" alt="The Open University of Tanzania" style="height: 46px; width: auto; max-width: 180px; object-fit: contain; display: block;">
+            <span style="display: inline-flex; align-items: center; background: #ffffff; padding: 12px 22px; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,0.16);">
+                <img src="{{ $logoUrl }}" alt="The Open University of Tanzania" style="height: 76px; width: auto; max-width: 260px; object-fit: contain; display: block;">
             </span>
         </a>
 
-        <!-- Main Showcase Content -->
-        <div class="out-auth-showcase__content">
-            <h1 class="out-auth-heading">
+        <!-- Main Showcase Title -->
+        <div class="out-auth-showcase__content" style="margin: 0;">
+            <h1 class="out-auth-heading" style="margin-bottom: 0;">
                 Unified Short Course <span>Learning Management System</span>
             </h1>
-
-            <p class="out-auth-desc">
-                Join learners across Tanzania and worldwide. Video lessons, quizzes, live classes, verified certificates &mdash; everything in one place.
-            </p>
-
-            <div class="out-auth-features">
-                <div class="out-auth-feature-item">
-                    <div class="out-auth-feature-icon">
-                        <i class="fa-solid fa-play"></i>
-                    </div>
-                    <div class="out-auth-feature-text">
-                        <h5>Learn at your own pace</h5>
-                        <p>Flexible online and blended access to every course you enroll in.</p>
-                    </div>
-                </div>
-
-                <div class="out-auth-feature-item">
-                    <div class="out-auth-feature-icon">
-                        <i class="fa-solid fa-award"></i>
-                    </div>
-                    <div class="out-auth-feature-text">
-                        <h5>Earn verified certificates</h5>
-                        <p>Share your academic achievements with QR-verifiable credentials from OUT.</p>
-                    </div>
-                </div>
-
-                <div class="out-auth-feature-item">
-                    <div class="out-auth-feature-icon">
-                        <i class="fa-solid fa-user-group"></i>
-                    </div>
-                    <div class="out-auth-feature-text">
-                        <h5>Learn together</h5>
-                        <p>Live classes, discussions, and a supportive pan-African community.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Student Testimonial Quote -->
-        <div class="out-auth-quote-card">
-            <p class="out-auth-quote-text">
-                &ldquo;The OUT blended learning model allowed me to balance my career and professional studies seamlessly. The instructors and course materials are exceptional.&rdquo;
-            </p>
-            <div class="out-auth-quote-author">
-                <div class="out-auth-quote-avatar">AJ</div>
-                <div>
-                    <h6 class="out-auth-quote-name">Amina Juma</h6>
-                    <p class="out-auth-quote-title">Software Engineer &bull; Dar es Salaam</p>
-                </div>
-            </div>
         </div>
     </div>
 
