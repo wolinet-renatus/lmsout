@@ -294,7 +294,7 @@
                 @include('partials.portal-card-pagination', ['paginator' => $recentInvoices ?? null])
             </div>
 
-            <!-- Internal Notifications & Campus Events -->
+            <!-- Recent Notifications (Compact Max 3) -->
             <div class="out-card">
                 <div class="out-card-header">
                     <h3 class="out-card-title">
@@ -315,7 +315,7 @@
                     </div>
                 </div>
                 <div class="out-card-body p-3" id="dashboardNotifFeed">
-                    @forelse($recentNotifications ?? [] as $notif)
+                    @forelse(collect($recentNotifications ?? [])->take(3) as $notif)
                         @php
                             $ndata = is_array($notif->data) ? $notif->data : [];
                             $isUnread = $notif->read_at === null;
@@ -333,34 +333,9 @@
                         </a>
                     @empty
                         <div class="text-center text-muted py-3" style="font-size: 13px;">
-                            No recent notifications. Activity and billing updates will appear here.
+                            No recent notifications.
                         </div>
                     @endforelse
-                </div>
-            </div>
-
-            <!-- Campus Community & Discussion Card -->
-            <div class="out-card">
-                <div class="out-card-header">
-                    <h3 class="out-card-title">
-                        <i class="fa-solid fa-users text-primary"></i> Academic Community & Forum
-                    </h3>
-                    <a href="{{ route('student.community.index') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1" style="font-size: 12px; font-weight: 600;">
-                        Open Community
-                    </a>
-                </div>
-                <div class="out-card-body p-3">
-                    <div class="p-3 rounded-3" style="background: rgba(1, 59, 166, 0.04); border: 1px solid rgba(1, 59, 166, 0.1);">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="fs-3 text-primary"><i class="fa-solid fa-comments"></i></div>
-                            <div>
-                                <h6 class="fw-bold mb-1" style="color: #013ba6; font-size: 14px;">Connect with Fellow OUT Scholars</h6>
-                                <p class="text-muted mb-0" style="font-size: 12.5px;">
-                                    Join peer discussions, share study notes, ask questions, and collaborate with learners across all university faculties.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>
@@ -430,62 +405,37 @@
                 </div>
             @endif
 
-            <!-- Quick Study Shortcuts -->
+            <!-- Quick Access Icon Grid -->
             <div class="out-card">
                 <div class="out-card-header">
                     <h3 class="out-card-title">
-                        <i class="fa-solid fa-bolt text-warning"></i> Quick Shortcuts
+                        <i class="fa-solid fa-bolt text-warning"></i> Quick Tools
                     </h3>
                 </div>
                 <div class="out-card-body p-3">
-                    <a href="{{ route('courses') }}" class="out-action-tile">
-                        <i class="fa-solid fa-compass"></i>
-                        <span>Browse Course Catalog</span>
-                    </a>
-                    <a href="{{ route('student.live-classes.index') }}" class="out-action-tile">
-                        <i class="fa-solid fa-video"></i>
-                        <span>Live Classes Schedule</span>
-                    </a>
-                    <a href="{{ route('student.assignments') }}" class="out-action-tile">
-                        <i class="fa-solid fa-clipboard-check"></i>
-                        <span>My Pending Assignments</span>
-                    </a>
-                    <a href="{{ route('student.quiz-attempts') }}" class="out-action-tile">
-                        <i class="fa-solid fa-circle-question"></i>
-                        <span>Quiz Attempts & Grades</span>
-                    </a>
-                    <a href="{{ route('student.ai-chat.index') }}" class="out-action-tile">
-                        <i class="fa-solid fa-robot"></i>
-                        <span>AI Study Assistant</span>
-                    </a>
-                    <a href="{{ route('student.certificates') }}" class="out-action-tile">
-                        <i class="fa-solid fa-certificate"></i>
-                        <span>Earned Certificates</span>
-                    </a>
-                </div>
-            </div>
-
-            <!-- Student Support & Academic Advising -->
-            <div class="out-card">
-                <div class="out-card-header">
-                    <h3 class="out-card-title">
-                        <i class="fa-solid fa-circle-question text-info"></i> Need Student Help?
-                    </h3>
-                </div>
-                <div class="out-card-body p-3">
-                    <div class="p-3 rounded-3 mb-3" style="background: rgba(34, 141, 221, 0.06); border: 1px solid rgba(34, 141, 221, 0.15);">
-                        <h6 class="fw-bold mb-1" style="color: #0369a1; font-size: 13.5px;">Student Advisory Desk</h6>
-                        <p class="text-muted mb-0" style="font-size: 12.5px;">
-                            For course inquiries, examination schedules, or technical issues with online materials.
-                        </p>
-                    </div>
-                    <div class="d-flex flex-column gap-2">
-                        <a href="{{ route('student.tickets.create') }}" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold py-2">
-                            <i class="fa-solid fa-headset me-1"></i> Submit Support Ticket
-                        </a>
-                        <a href="mailto:vc@out.ac.tz" class="btn btn-light btn-sm rounded-pill text-muted border py-2" style="font-size: 12.5px;">
-                            <i class="fa-solid fa-envelope me-1"></i> vc@out.ac.tz
-                        </a>
+                    <div class="row g-2">
+                        @php
+                            $quickTools = [
+                                ['route' => route('courses'), 'icon' => 'fa-compass', 'color' => '#013ba6', 'label' => 'Catalog'],
+                                ['route' => route('student.live-classes.index'), 'icon' => 'fa-video', 'color' => '#dc2626', 'label' => 'Live Classes'],
+                                ['route' => route('student.assignments'), 'icon' => 'fa-clipboard-check', 'color' => '#059669', 'label' => 'Assignments'],
+                                ['route' => route('student.quiz-attempts'), 'icon' => 'fa-circle-question', 'color' => '#d97706', 'label' => 'Quizzes'],
+                                ['route' => route('student.ai-chat.index'), 'icon' => 'fa-robot', 'color' => '#7c3aed', 'label' => 'AI Tutor'],
+                                ['route' => route('student.certificates'), 'icon' => 'fa-certificate', 'color' => '#0284c7', 'label' => 'Certificates'],
+                                ['route' => route('student.community.index'), 'icon' => 'fa-users', 'color' => '#0d9488', 'label' => 'Community'],
+                                ['route' => route('student.help.index'), 'icon' => 'fa-circle-info', 'color' => '#475569', 'label' => 'Help & FAQs'],
+                            ];
+                        @endphp
+                        @foreach($quickTools as $tool)
+                            <div class="col-6">
+                                <a href="{{ $tool['route'] }}" class="d-flex flex-column align-items-center justify-content-center text-center p-3 rounded-3 border bg-light text-decoration-none h-100" style="transition: transform .15s ease;">
+                                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle mb-2" style="width: 36px; height: 36px; background: #ffffff; color: {{ $tool['color'] }}; box-shadow: 0 2px 6px rgba(15,23,42,0.06);">
+                                        <i class="fa-solid {{ $tool['icon'] }}"></i>
+                                    </span>
+                                    <span class="fw-semibold text-dark" style="font-size: 12px;">{{ $tool['label'] }}</span>
+                                </a>
+                            </div>
+                        @endforeach
                     </div>
                 </div>
             </div>

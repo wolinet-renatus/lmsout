@@ -1753,15 +1753,20 @@
                                     <i class="fa-solid fa-file-signature"></i>
                                     Apply Now (Campus Form)
                                 </a>
+                            @elseif(auth()->check() && auth()->user()->role === 'student')
+                                <a href="{{ route('student.courses.access', $course->id) }}" class="lmsout-cd-sidebar__btn-primary">
+                                    <i class="fa-solid fa-play-circle"></i>
+                                    {{ $isFree ? __('frontend.enroll_now') : 'Enroll & Access Modules' }}
+                                </a>
                             @elseif(auth()->check())
-                                <a href="{{ route('courses.checkout', $course->id) }}" class="lmsout-cd-sidebar__btn-primary">
-                                    <i class="fa-solid fa-bag-shopping"></i>
-                                    {{ $isFree ? __('frontend.enroll_now') : 'Enroll / Pay Online' }}
+                                <a href="#curriculum" class="lmsout-cd-sidebar__btn-primary">
+                                    <i class="fa-solid fa-book-open"></i>
+                                    Preview Course Modules
                                 </a>
                             @else
-                                <a href="{{ route('login') }}" class="lmsout-cd-sidebar__btn-primary">
-                                    <i class="fa-solid fa-bag-shopping"></i>
-                                    {{ $isFree ? __('frontend.enroll_now') : 'Enroll / Pay Online' }}
+                                <a href="{{ route('login', ['redirect' => route('student.courses.access', $course->id)]) }}" class="lmsout-cd-sidebar__btn-primary">
+                                    <i class="fa-solid fa-play-circle"></i>
+                                    {{ $isFree ? __('frontend.enroll_now') : 'Enroll & Access Modules' }}
                                 </a>
                             @endif
 

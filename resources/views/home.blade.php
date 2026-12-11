@@ -1509,7 +1509,7 @@
     @endif
 
     <!-- 11. Compact Newsletter Inbox Banner (DB-Backed Stats & Settings) -->
-    <section class="lmsout-sec py-3">
+    <section class="lmsout-sec py-3" id="newsletter-box">
         <div class="container-fluid lmsout-wide">
             <div class="lmsout-inbox-box" style="border: 1px solid #cbd5e1; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);">
                 <div class="lmsout-inbox-box__left">
@@ -1521,13 +1521,70 @@
                         </p>
                     </div>
                 </div>
-                <form action="{{ route('newsletter.subscribe') }}" method="POST" class="lmsout-inbox-box__form">
-                    @csrf
-                    <input type="email" name="email" class="lmsout-inbox-box__input" placeholder="Enter your email..." required>
-                    <button type="submit" class="lmsout-inbox-box__btn">{{ __('frontend.subscribe') }}</button>
-                </form>
+                <div class="d-flex flex-column align-items-end gap-2" style="min-width: 300px; flex: 1; max-width: 480px;">
+                    <form action="{{ route('newsletter.subscribe') }}" method="POST" id="homeNewsletterForm" class="lmsout-inbox-box__form w-100">
+                        @csrf
+                        <input type="email" name="email" id="homeNewsletterEmail" class="lmsout-inbox-box__input" placeholder="Enter your email..." required>
+                        <button type="submit" id="homeNewsletterBtn" class="lmsout-inbox-box__btn">{{ __('frontend.subscribe') }}</button>
+                    </form>
+                    <div id="homeNewsletterFeedback" class="w-100 {{ session('newsletter_success') || $errors->has('email') ? '' : 'd-none' }}">
+                        @if(session('newsletter_success'))
+                            <div class="alert alert-success py-2 px-3 mb-0 small fw-semibold rounded-3">
+                                <i class="fa-solid fa-circle-check me-1"></i> {{ session('newsletter_success') }}
+                            </div>
+                        @elseif($errors->has('email'))
+                            <div class="alert alert-danger py-2 px-3 mb-0 small fw-semibold rounded-3">
+                                <i class="fa-solid fa-circle-exclamation me-1"></i> {{ $errors->first('email') }}
+                            </div>
+                        @endif
+                    </div>
+                </div>
             </div>
         </div>
     </section>
 </div>
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('homeNewsletterForm');
+    if (!form) return;
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const emailInput = document.getElementById('homeNewsletterEmail');
+        const btn = document.getElementById('homeNewsletterBtn');
+        const fb = document.getElementById('homeNewsletterFeedback');
+        const email = (emailInput?.value || '').trim();
+        if (!email) return;
+
+        btn.disabled = true;
+        btn.textContent = '...';
+        try {
+            const res = await fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': form.querySelector('input[name="_token"]')?.value || ''
+                },
+                body: JSON.stringify({ email: email, source: 'homepage' })
+            });
+            const data = await res.json();
+            fb.classList.remove('d-none');
+            if (res.ok && data.success) {
+                fb.innerHTML = '<div class="alert alert-success py-2 px-3 mb-0 small fw-semibold rounded-3"><i class="fa-solid fa-circle-check me-1"></i>' + (data.message || 'Subscribed successfully!') + '</div>';
+                if (!data.already_subscribed) emailInput.value = '';
+            } else {
+                const errMsg = data?.errors?.email?.[0] || data?.message || 'Please enter a valid email address.';
+                fb.innerHTML = '<div class="alert alert-danger py-2 px-3 mb-0 small fw-semibold rounded-3"><i class="fa-solid fa-circle-exclamation me-1"></i>' + errMsg + '</div>';
+            }
+        } catch (err) {
+            form.submit();
+        } finally {
+            btn.disabled = false;
+            btn.textContent = @json(__('frontend.subscribe'));
+        }
+    });
+});
+</script>
+@endpush
 @endsection

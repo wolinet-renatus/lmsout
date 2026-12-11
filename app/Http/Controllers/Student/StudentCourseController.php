@@ -55,12 +55,6 @@ class StudentCourseController extends Controller
     {
         $user = $this->currentUser();
 
-        $enrollment = Enrollment::where('user_id', $user->id)
-            ->where('course_id', $courseId)
-            ->whereIn('status', ['approved', 'completed'])
-            ->orderByRaw('CASE WHEN course_topic_id IS NULL THEN 0 ELSE 1 END')
-            ->firstOrFail();
-
         $course = Course::with([
             'topics.lessons.liveClass',
             'topics.lessons.attachments',
@@ -69,6 +63,51 @@ class StudentCourseController extends Controller
             'topics.assignments.files',
             'instructor'
         ])->findOrFail($courseId);
+
+        $enrollment = Enrollment::where('user_id', $user->id)
+            ->where('course_id', $courseId)
+            ->whereIn('status', ['approved', 'completed'])
+            ->orderByRaw('CASE WHEN course_topic_id IS NULL THEN 0 ELSE 1 END')
+            ->first();
+
+        if (! $enrollment) {
+            if ($course->requiresApplicantForm()) {
+                return redirect()->route('courses.apply', $course->id);
+            }
+
+            $isCourseFree = $course->pricing_model === 'free' || (float) ($course->sale_price > 0 ? $course->sale_price : $course->regular_price) <= 0;
+            $starterTopic = $course->topics->sortBy('order')->first(fn ($t) => $t->is_free || (float) $t->price <= 0);
+
+            if ($isCourseFree) {
+                $enrollment = Enrollment::create([
+                    'user_id' => $user->id,
+                    'course_id' => $course->id,
+                    'course_topic_id' => null,
+                    'status' => Enrollment::STATUS_APPROVED,
+                    'enrolled_at' => now(),
+                ]);
+                \App\Jobs\EnrolLearnerInEngineJob::dispatch($user->id, $course->id);
+            } elseif ($starterTopic) {
+                $enrollment = Enrollment::create([
+                    'user_id' => $user->id,
+                    'course_id' => $course->id,
+                    'course_topic_id' => $starterTopic->id,
+                    'status' => Enrollment::STATUS_APPROVED,
+                    'enrolled_at' => now(),
+                ]);
+                \App\Jobs\EnrolLearnerInEngineJob::dispatch($user->id, $course->id);
+            } else {
+                // Virtual preview/modular shell so learner can inspect modules & unlock individual topics cleanly
+                $enrollment = new Enrollment([
+                    'user_id' => $user->id,
+                    'course_id' => $course->id,
+                    'course_topic_id' => 0,
+                    'status' => Enrollment::STATUS_APPROVED,
+                    'enrolled_at' => now(),
+                ]);
+                $enrollment->id = 0;
+            }
+        }
 
         $isCompleted = $enrollment->status === Enrollment::STATUS_COMPLETED || $this->isCourseCompleted($user, $enrollment, $course);
         if ($isCompleted && $enrollment->status !== Enrollment::STATUS_COMPLETED) {
@@ -1719,12 +1758,6 @@ class StudentCourseController extends Controller
         $activeType = $request->query('active_type');
         $activeId = (int) $request->query('active_id');
 
-        $enrollment = Enrollment::where('user_id', $user->id)
-            ->where('course_id', $courseId)
-            ->whereIn('status', ['approved', 'completed'])
-            ->orderByRaw('CASE WHEN course_topic_id IS NULL THEN 0 ELSE 1 END')
-            ->firstOrFail();
-
         $course = Course::with([
             'topics.lessons.liveClass',
             'topics.lessons.attachments',
@@ -1733,6 +1766,51 @@ class StudentCourseController extends Controller
             'topics.assignments.files',
             'instructor'
         ])->findOrFail($courseId);
+
+        $enrollment = Enrollment::where('user_id', $user->id)
+            ->where('course_id', $courseId)
+            ->whereIn('status', ['approved', 'completed'])
+            ->orderByRaw('CASE WHEN course_topic_id IS NULL THEN 0 ELSE 1 END')
+            ->first();
+
+        if (! $enrollment) {
+            if ($course->requiresApplicantForm()) {
+                return redirect()->route('courses.apply', $course->id);
+            }
+
+            $isCourseFree = $course->pricing_model === 'free' || (float) ($course->sale_price > 0 ? $course->sale_price : $course->regular_price) <= 0;
+            $starterTopic = $course->topics->sortBy('order')->first(fn ($t) => $t->is_free || (float) $t->price <= 0);
+
+            if ($isCourseFree) {
+                $enrollment = Enrollment::create([
+                    'user_id' => $user->id,
+                    'course_id' => $course->id,
+                    'course_topic_id' => null,
+                    'status' => Enrollment::STATUS_APPROVED,
+                    'enrolled_at' => now(),
+                ]);
+                \App\Jobs\EnrolLearnerInEngineJob::dispatch($user->id, $course->id);
+            } elseif ($starterTopic) {
+                $enrollment = Enrollment::create([
+                    'user_id' => $user->id,
+                    'course_id' => $course->id,
+                    'course_topic_id' => $starterTopic->id,
+                    'status' => Enrollment::STATUS_APPROVED,
+                    'enrolled_at' => now(),
+                ]);
+                \App\Jobs\EnrolLearnerInEngineJob::dispatch($user->id, $course->id);
+            } else {
+                // Virtual preview/modular shell so learner can inspect modules & unlock individual topics cleanly
+                $enrollment = new Enrollment([
+                    'user_id' => $user->id,
+                    'course_id' => $course->id,
+                    'course_topic_id' => 0,
+                    'status' => Enrollment::STATUS_APPROVED,
+                    'enrolled_at' => now(),
+                ]);
+                $enrollment->id = 0;
+            }
+        }
 
         $userProgress = $user->lessonProgress()
             ->where('enrollment_id', $enrollment->id)
