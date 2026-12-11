@@ -72,58 +72,6 @@
         </div>
     </div>
 
-    <!-- Real-Time Campus & Communication Summary Bar -->
-    <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <a href="{{ route('student.notifications.index') }}" class="out-card text-decoration-none d-flex align-items-center justify-content-between p-3 h-100">
-                <div class="d-flex align-items-center gap-3">
-                    <span class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: rgba(1, 59, 166, 0.1); color: #013ba6;">
-                        <i class="fa-solid fa-bell"></i>
-                    </span>
-                    <div>
-                        <div class="fw-bold text-dark" style="font-size: 13.5px;">Unread Alerts</div>
-                        <div class="text-muted" style="font-size: 12px;">Campus events &amp; billing</div>
-                    </div>
-                </div>
-                <span id="summaryUnreadNotifs" class="badge rounded-pill {{ ($stats['unread_notifications'] ?? 0) > 0 ? 'bg-danger' : 'bg-light text-muted border' }} px-3 py-2">
-                    {{ $stats['unread_notifications'] ?? 0 }}
-                </span>
-            </a>
-        </div>
-        <div class="col-md-4">
-            <a href="{{ route('student.messages.index') }}" class="out-card text-decoration-none d-flex align-items-center justify-content-between p-3 h-100">
-                <div class="d-flex align-items-center gap-3">
-                    <span class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: rgba(34, 141, 221, 0.12); color: #0369a1;">
-                        <i class="fa-solid fa-envelope-open-text"></i>
-                    </span>
-                    <div>
-                        <div class="fw-bold text-dark" style="font-size: 13.5px;">Instructor Messages</div>
-                        <div class="text-muted" style="font-size: 12px;">Direct academic inbox</div>
-                    </div>
-                </div>
-                <span id="summaryUnreadMsgs" class="badge rounded-pill {{ ($stats['unread_messages'] ?? 0) > 0 ? 'bg-primary' : 'bg-light text-muted border' }} px-3 py-2">
-                    {{ $stats['unread_messages'] ?? 0 }}
-                </span>
-            </a>
-        </div>
-        <div class="col-md-4">
-            <a href="{{ route('student.campus.invoices.index') }}" class="out-card text-decoration-none d-flex align-items-center justify-content-between p-3 h-100">
-                <div class="d-flex align-items-center gap-3">
-                    <span class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: rgba(217, 119, 6, 0.12); color: #b45309;">
-                        <i class="fa-solid fa-file-invoice-dollar"></i>
-                    </span>
-                    <div>
-                        <div class="fw-bold text-dark" style="font-size: 13.5px;">Fee Balance Due</div>
-                        <div class="text-muted" style="font-size: 12px;">View invoices &amp; receipts</div>
-                    </div>
-                </div>
-                <span id="summaryOutstandingBalance" class="fw-bold {{ ($stats['outstanding_balance'] ?? 0) > 0 ? 'text-danger' : 'text-success' }}" style="font-size: 13.5px;">
-                    {{ currency_format($stats['outstanding_balance'] ?? 0) }}
-                </span>
-            </a>
-        </div>
-    </div>
-
     <!-- Upcoming Live Class Banner (If Scheduled) -->
     @if ($upcomingLiveClass)
         <div class="out-card mb-4 overflow-hidden border-0 shadow-sm"
