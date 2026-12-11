@@ -56,8 +56,9 @@ $(document).ready(function() {
         const itemType = $(this).data('item-type');
         const targetCourseId = $(this).data('course-id');
         const isAccessible = $(this).attr('data-accessible') == '1';
+        const lockReason = $(this).attr('data-lock-reason') || '';
 
-        if (!isAccessible) {
+        if (!isAccessible && lockReason !== 'paid_topic' && lockReason !== 'drip') {
             if (window.toastMagic) {
                 window.toastMagic.warning('Content Locked', 'Please complete the previous lessons/quizzes/assignments before accessing this content.');
             } else {

@@ -1461,6 +1461,14 @@
                                         @if($course->topics->count() > 0)
                                             <div class="lmsout-cd-curriculum" id="courseCurriculumAccordion">
                                                 @foreach($course->topics as $topicIndex => $topic)
+                                                    @php
+                                                        $isTopicPaid = !$topic->is_free && (float) $topic->price > 0;
+                                                        $isTopicUnlocked = !$isTopicPaid || ($hasFullCourseEnrollment ?? false) || in_array((int) $topic->id, $unlockedTopicIds ?? [], true);
+                                                        $firstTopicLesson = $topic->lessons->sortBy('order')->first();
+                                                        $topicOpenUrl = $firstTopicLesson
+                                                            ? route('student.courses.access', ['id' => $course->id, 'item_type' => 'lesson', 'item_id' => $firstTopicLesson->id])
+                                                            : route('student.courses.access', $course->id);
+                                                    @endphp
                                                     <div class="lmsout-cd-section">
                                                         <button class="lmsout-cd-section__btn {{ $topicIndex === 0 ? '' : 'collapsed' }}"
                                                                 type="button"
@@ -1469,11 +1477,22 @@
                                                                 aria-expanded="{{ $topicIndex === 0 ? 'true' : 'false' }}"
                                                                 aria-controls="cdTopicCollapse{{ $topic->id }}">
                                                             <span class="lmsout-cd-section__title">{{ $topic->title }}</span>
-                                                            <span class="lmsout-cd-section__meta d-flex align-items-center gap-2">
-                                                                @if(!$topic->is_free && (float) $topic->price > 0)
-                                                                    <span class="badge bg-primary-subtle text-primary" style="font-size: 11px;">{{ currency_format((float) $topic->price) }}</span>
-                                                                @elseif(!$isFree && $topic->is_free)
-                                                                    <span class="badge bg-success-subtle text-success" style="font-size: 11px;">Free Module</span>
+                                                            <span class="lmsout-cd-section__meta d-flex align-items-center flex-wrap gap-2">
+                                                                @if($isTopicPaid && !$isTopicUnlocked)
+                                                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 11px;">
+                                                                        <i class="fa-solid fa-lock me-1"></i>Paid &bull; {{ currency_format((float) $topic->price) }}
+                                                                    </span>
+                                                                @elseif($isTopicPaid && $isTopicUnlocked)
+                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 11px;">
+                                                                        <i class="fa-solid fa-check me-1"></i>Unlocked
+                                                                    </span>
+                                                                @else
+                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 11px;">Free Module</span>
+                                                                @endif
+                                                                @if(!empty($topic->drip_days) && (int) $topic->drip_days > 0)
+                                                                    <span class="badge bg-warning-subtle text-dark" style="font-size: 10.5px;"><i class="fa-regular fa-clock me-1"></i>Day {{ (int) $topic->drip_days }}</span>
+                                                                @elseif(!empty($topic->drip_date))
+                                                                    <span class="badge bg-warning-subtle text-dark" style="font-size: 10.5px;"><i class="fa-regular fa-calendar me-1"></i>{{ \Carbon\Carbon::parse($topic->drip_date)->format('M d') }}</span>
                                                                 @endif
                                                                 <span>{{ $topic->lessons->count() }} {{ $topic->lessons->count() === 1 ? 'lesson' : 'lessons' }}</span>
                                                                 <i class="fa-solid fa-chevron-down lmsout-cd-section__chevron"></i>
@@ -1481,20 +1500,30 @@
                                                         </button>
 
                                                         <div id="cdTopicCollapse{{ $topic->id }}" class="collapse {{ $topicIndex === 0 ? 'show' : '' }}">
-                                                            @if(!$isEnrolled && ((!$topic->is_free && (float) $topic->price > 0) || (!$isFree && $topic->is_free)))
-                                                                <div class="px-3 py-2 bg-light border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2 small">
-                                                                    <span class="text-muted">
-                                                                        @if(!$topic->is_free && (float) $topic->price > 0)
-                                                                            Unlock this module individually for <strong>{{ currency_format((float) $topic->price) }}</strong>
-                                                                        @else
-                                                                            This module is available as a <strong>Free Module</strong>
-                                                                        @endif
-                                                                    </span>
-                                                                    <a href="{{ route('courses.checkout', ['id' => $course->id, 'topic_id' => $topic->id]) }}" class="btn btn-xs btn-outline-primary py-1 px-2" style="font-size: 11.5px;">
-                                                                        {{ (!$topic->is_free && (float) $topic->price > 0) ? 'Buy Module' : 'Enroll Free Module' }}
+                                                            <div class="px-3 py-2 bg-light border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2 small">
+                                                                <span class="text-muted">
+                                                                    @if($isTopicPaid && !$isTopicUnlocked)
+                                                                        Unlock this module individually for <strong class="text-dark">{{ currency_format((float) $topic->price) }}</strong>
+                                                                    @elseif($isTopicPaid && $isTopicUnlocked)
+                                                                        <strong class="text-success"><i class="fa-solid fa-unlock-keyhole me-1"></i>Module Unlocked</strong> — ready to study
+                                                                    @else
+                                                                        This module is open as a <strong class="text-success">Free Module</strong>
+                                                                    @endif
+                                                                </span>
+                                                                @if($isTopicPaid && !$isTopicUnlocked)
+                                                                    <a href="{{ route('courses.checkout', ['id' => $course->id, 'topic_id' => $topic->id]) }}" class="btn btn-xs btn-primary py-1 px-3 fw-semibold" style="font-size: 11.5px;">
+                                                                        <i class="fa-solid fa-lock-open me-1"></i>Unlock Module ({{ currency_format((float) $topic->price) }})
                                                                     </a>
-                                                                </div>
-                                                            @endif
+                                                                @elseif(Auth::check() && Auth::user()->role === 'student')
+                                                                    <a href="{{ $topicOpenUrl }}" class="btn btn-xs btn-outline-success py-1 px-3 fw-semibold" style="font-size: 11.5px;">
+                                                                        <i class="fa-solid fa-play me-1"></i>{{ $isTopicPaid ? 'Open Module' : 'Start Free Module' }}
+                                                                    </a>
+                                                                @else
+                                                                    <a href="{{ route('courses.checkout', ['id' => $course->id, 'topic_id' => $topic->id]) }}" class="btn btn-xs btn-outline-primary py-1 px-3 fw-semibold" style="font-size: 11.5px;">
+                                                                        Enroll Free Module
+                                                                    </a>
+                                                                @endif
+                                                            </div>
                                                             <ul class="lmsout-cd-lessons">
                                                                 @foreach($topic->lessons as $lessonIdx => $lesson)
                                                                     @php
@@ -1503,10 +1532,11 @@
                                                                             : ($lesson->video_type === 'url' ? (string) $lesson->getRawOriginal('video_url') : '');
                                                                         $canPlayPreview = $lesson->is_preview && $previewMediaUrl !== '' && !preg_match('/(youtube\.com|youtu\.be|vimeo\.com)/i', $previewMediaUrl);
                                                                         $lessonMins = max(0, (int) ($lesson->duration ?? 0));
+                                                                        $isLessonFreeOrUnlocked = $isTopicUnlocked || $lesson->is_preview || $lesson->is_free;
                                                                     @endphp
                                                                     <li class="lmsout-cd-lesson-item">
                                                                         <div class="lmsout-cd-lesson-item__left">
-                                                                            @if($lesson->is_preview)
+                                                                            @if($isLessonFreeOrUnlocked)
                                                                                 <i class="fa-regular fa-circle-play lmsout-cd-lesson-item__icon-play"></i>
                                                                             @else
                                                                                 <i class="fa-solid fa-lock lmsout-cd-lesson-item__icon-lock"></i>
@@ -1524,8 +1554,8 @@
                                                                                 <span class="lmsout-cd-lesson-item__name">{{ $lesson->title }}</span>
                                                                             @endif
 
-                                                                            @if($lesson->is_preview)
-                                                                                <span class="lmsout-cd-lesson-item__preview-badge">{{ __('frontend.preview') }}</span>
+                                                                            @if($lesson->is_preview || ($isTopicPaid && $lesson->is_free))
+                                                                                <span class="lmsout-cd-lesson-item__preview-badge">Free Preview</span>
                                                                             @endif
                                                                         </div>
 

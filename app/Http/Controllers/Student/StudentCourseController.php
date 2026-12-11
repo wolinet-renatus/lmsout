@@ -192,11 +192,28 @@ class StudentCourseController extends Controller
         $topicsData = [];
         foreach ($course->topics as $index => $topic) {
             $progressStats = $topic->getProgressStats($userProgress, $userQuizAttempts, $userAssignmentSubmissions);
+            $isTopicPaid = ! $topic->is_free && (float) $topic->price > 0;
+            $hasTopicAccess = $this->userHasTopicAccess($user, $course, $topic, $enrollment);
+            $topicDripLock = $this->checkDripGate($topic, null, $enrollment);
+            $topicCheckoutUrl = route('courses.checkout', ['id' => $course->id, 'topic_id' => $topic->id]);
 
             $itemsData = [];
 
             foreach ($topic->lessons as $lesson) {
                 $progress = $userProgress[$lesson->id] ?? null;
+                $isAccessible = $accessibleItems['lesson_' . $lesson->id] ?? false;
+                $isFreePreview = (bool) ($lesson->is_preview || ($isTopicPaid && $lesson->is_free));
+                $lessonDripLock = $this->checkDripGate($topic, $lesson, $enrollment);
+                $lockReason = null;
+                if (! $isAccessible) {
+                    if ($isTopicPaid && ! $hasTopicAccess && ! $isFreePreview) {
+                        $lockReason = 'paid_topic';
+                    } elseif ($lessonDripLock !== null) {
+                        $lockReason = 'drip';
+                    } else {
+                        $lockReason = 'sequence';
+                    }
+                }
                 $itemsData[] = [
                     'id' => $lesson->id,
                     'type' => 'lesson',
@@ -205,7 +222,10 @@ class StudentCourseController extends Controller
                     'duration_formatted' => $lesson->formatted_duration,
                     'is_completed' => $progress && $progress->is_completed,
                     'is_active' => $currentItemType === 'lesson' && $currentItem && $currentItem->id == $lesson->id,
-                    'is_accessible' => $accessibleItems['lesson_' . $lesson->id] ?? false,
+                    'is_accessible' => $isAccessible,
+                    'is_free_preview' => $isFreePreview,
+                    'lock_reason' => $lockReason,
+                    'checkout_url' => $topicCheckoutUrl,
                     'is_live' => (bool) $lesson->is_live,
                     'live_status' => $lesson->liveClass?->status,
                 ];
@@ -213,6 +233,10 @@ class StudentCourseController extends Controller
 
             foreach ($topic->quizzes as $quiz) {
                 $attempt = $userQuizAttempts[$quiz->id] ?? null;
+                $isAccessible = $accessibleItems['quiz_' . $quiz->id] ?? false;
+                $lockReason = ! $isAccessible
+                    ? (($isTopicPaid && ! $hasTopicAccess) ? 'paid_topic' : ($topicDripLock !== null ? 'drip' : 'sequence'))
+                    : null;
                 $itemsData[] = [
                     'id' => $quiz->id,
                     'type' => 'quiz',
@@ -221,12 +245,19 @@ class StudentCourseController extends Controller
                     'duration_formatted' => '',
                     'is_completed' => $attempt && $attempt->passed,
                     'is_active' => $currentItemType === 'quiz' && $currentItem && $currentItem->id == $quiz->id,
-                    'is_accessible' => $accessibleItems['quiz_' . $quiz->id] ?? false,
+                    'is_accessible' => $isAccessible,
+                    'is_free_preview' => false,
+                    'lock_reason' => $lockReason,
+                    'checkout_url' => $topicCheckoutUrl,
                 ];
             }
 
             foreach ($topic->assignments as $assignment) {
                 $submission = $userAssignmentSubmissions[$assignment->id] ?? null;
+                $isAccessible = $accessibleItems['assignment_' . $assignment->id] ?? false;
+                $lockReason = ! $isAccessible
+                    ? (($isTopicPaid && ! $hasTopicAccess) ? 'paid_topic' : ($topicDripLock !== null ? 'drip' : 'sequence'))
+                    : null;
                 $itemsData[] = [
                     'id' => $assignment->id,
                     'type' => 'assignment',
@@ -235,7 +266,10 @@ class StudentCourseController extends Controller
                     'duration_formatted' => '',
                     'is_completed' => $submission !== null,
                     'is_active' => $currentItemType === 'assignment' && $currentItem && $currentItem->id == $assignment->id,
-                    'is_accessible' => $accessibleItems['assignment_' . $assignment->id] ?? false,
+                    'is_accessible' => $isAccessible,
+                    'is_free_preview' => false,
+                    'lock_reason' => $lockReason,
+                    'checkout_url' => $topicCheckoutUrl,
                 ];
             }
 
@@ -246,6 +280,13 @@ class StudentCourseController extends Controller
                 'index' => $index,
                 'progress' => $progressStats,
                 'items' => $itemsData,
+                'is_free' => ! $isTopicPaid,
+                'is_paid' => $isTopicPaid,
+                'price' => (float) ($topic->price ?? 0),
+                'has_access' => $hasTopicAccess,
+                'is_drip_locked' => $topicDripLock !== null,
+                'drip_unlock_at' => $topicDripLock['unlock_at'] ?? null,
+                'checkout_url' => $topicCheckoutUrl,
             ];
         }
 
@@ -458,6 +499,52 @@ class StudentCourseController extends Controller
             return response()->json(['error' => 'Quiz does not belong to this course'], 403);
         }
 
+        $courseModel = $quiz->topic->course;
+        $navigation = $this->buildNavigationState($user, $enrollment, $courseId, null, 'quiz', $quiz->id);
+
+        if (! $this->userHasTopicAccess($user, $courseModel, $quiz->topic, $enrollment)) {
+            $html = view('student.course-access.partials.locked-content', [
+                'course' => $courseModel,
+                'topic' => $quiz->topic,
+                'lesson' => null,
+                'lockReason' => 'paid_topic',
+                'unlockAt' => null,
+            ])->render();
+
+            return response()->json([
+                'success' => true,
+                'locked' => true,
+                'lock_reason' => 'paid_topic',
+                'html' => $html,
+                'quiz_id' => $quiz->id,
+                'type' => 'quiz',
+                'title' => $quiz->title,
+                'navigation' => $navigation,
+            ]);
+        }
+
+        $dripLock = $this->checkDripGate($quiz->topic, null, $enrollment);
+        if ($dripLock !== null) {
+            $html = view('student.course-access.partials.locked-content', [
+                'course' => $courseModel,
+                'topic' => $quiz->topic,
+                'lesson' => null,
+                'lockReason' => 'drip',
+                'unlockAt' => $dripLock['unlock_at'],
+            ])->render();
+
+            return response()->json([
+                'success' => true,
+                'locked' => true,
+                'lock_reason' => 'drip',
+                'html' => $html,
+                'quiz_id' => $quiz->id,
+                'type' => 'quiz',
+                'title' => $quiz->title,
+                'navigation' => $navigation,
+            ]);
+        }
+
         if (!$this->isItemAccessible($user, $enrollment, $courseId, 'quiz', $quizId)) {
             return response()->json([
                 'success' => false,
@@ -611,6 +698,52 @@ class StudentCourseController extends Controller
 
         if (!$assignment->topic || $assignment->topic->course_id != $courseId) {
             return response()->json(['error' => 'Assignment does not belong to this course'], 403);
+        }
+
+        $courseModel = $assignment->topic->course;
+        $navigation = $this->buildNavigationState($user, $enrollment, $courseId, null, 'assignment', $assignment->id);
+
+        if (! $this->userHasTopicAccess($user, $courseModel, $assignment->topic, $enrollment)) {
+            $html = view('student.course-access.partials.locked-content', [
+                'course' => $courseModel,
+                'topic' => $assignment->topic,
+                'lesson' => null,
+                'lockReason' => 'paid_topic',
+                'unlockAt' => null,
+            ])->render();
+
+            return response()->json([
+                'success' => true,
+                'locked' => true,
+                'lock_reason' => 'paid_topic',
+                'html' => $html,
+                'assignment_id' => $assignment->id,
+                'type' => 'assignment',
+                'title' => $assignment->title,
+                'navigation' => $navigation,
+            ]);
+        }
+
+        $dripLock = $this->checkDripGate($assignment->topic, null, $enrollment);
+        if ($dripLock !== null) {
+            $html = view('student.course-access.partials.locked-content', [
+                'course' => $courseModel,
+                'topic' => $assignment->topic,
+                'lesson' => null,
+                'lockReason' => 'drip',
+                'unlockAt' => $dripLock['unlock_at'],
+            ])->render();
+
+            return response()->json([
+                'success' => true,
+                'locked' => true,
+                'lock_reason' => 'drip',
+                'html' => $html,
+                'assignment_id' => $assignment->id,
+                'type' => 'assignment',
+                'title' => $assignment->title,
+                'navigation' => $navigation,
+            ]);
         }
 
         if (!$this->isItemAccessible($user, $enrollment, $courseId, 'assignment', $assignmentId)) {
@@ -1622,6 +1755,17 @@ class StudentCourseController extends Controller
             }
             if ($this->checkDripGate($targetTopic, $targetLesson, $enrollment) !== null) {
                 return false;
+            }
+
+            // Free preview sub-topics are always directly accessible inside paid modules
+            if ($isFreeSample) {
+                return true;
+            }
+
+            // In modular (mixed free/paid) courses, allow direct entry into any unlocked free or purchased module
+            $hasModularPricing = $course->topics->contains(fn ($t) => ! $t->is_free && (float) $t->price > 0);
+            if ($hasModularPricing && $this->userHasTopicAccess($user, $course, $targetTopic, $enrollment)) {
+                return true;
             }
         }
 

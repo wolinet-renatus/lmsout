@@ -253,14 +253,26 @@ class CoursesController extends Controller
         }
 
         $isEnrolled = false;
+        $hasFullCourseEnrollment = false;
+        $unlockedTopicIds = [];
         $userReview = null;
         $canReview = false;
 
         if (Auth::check()) {
-            $isEnrolled = Enrollment::where('user_id', Auth::id())
+            $activeEnrollments = Enrollment::where('user_id', Auth::id())
                 ->where('course_id', $course->id)
                 ->whereIn('status', ['approved', 'completed'])
-                ->exists();
+                ->get(['id', 'course_topic_id', 'status']);
+
+            $isEnrolled = $activeEnrollments->isNotEmpty();
+            $hasFullCourseEnrollment = $activeEnrollments->contains(fn ($e) => $e->course_topic_id === null);
+            $unlockedTopicIds = $activeEnrollments
+                ->pluck('course_topic_id')
+                ->filter()
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
 
             if ($isEnrolled) {
                 $canReview = true;
@@ -315,6 +327,8 @@ class CoursesController extends Controller
             'totalDuration' => $totalDuration,
             'courseStartDate' => $courseStartDate,
             'isEnrolled' => $isEnrolled,
+            'hasFullCourseEnrollment' => $hasFullCourseEnrollment,
+            'unlockedTopicIds' => $unlockedTopicIds,
             'canReview' => $canReview,
             'userReview' => $userReview,
             'reviews' => $reviews,
