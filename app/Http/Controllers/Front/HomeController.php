@@ -211,9 +211,9 @@ class HomeController extends Controller
 
         $heroSettings = frontend_setting('pages.home.hero', []);
         $hero = [
-            'preheading' => $heroSettings['preheading'] ?? branding_settings('tagline', 'Welcome to ' . site_name()),
-            'heading' => $heroSettings['heading'] ?? 'Learn without limits from top instructors',
-            'description' => $heroSettings['description'] ?? 'Join thousands of learners advancing their skills with curated courses, hands-on projects, and expert mentorship.',
+            'preheading' => $heroSettings['preheading'] ?? site_name() . ' • The Open University of Tanzania',
+            'heading' => $heroSettings['heading'] ?? 'Short Courses Management Information System',
+            'description' => $heroSettings['description'] ?? 'Explore accredited short courses, interactive self-paced modules, practical workshops, and QR-verified certificates.',
             'cta_url' => $heroSettings['cta_url'] ?? route('courses'),
             'cta_label' => $heroSettings['cta_label'] ?? 'Browse Courses',
         ];

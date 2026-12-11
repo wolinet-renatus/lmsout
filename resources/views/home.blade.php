@@ -40,9 +40,9 @@
         background: var(--theme-yellow, #f4ed2d);
     }
     .lmsout-home-hero__title {
-        font-size: 24px;
+        font-size: clamp(20px, 1.9vw, 25px);
         font-weight: 800;
-        line-height: 1.2;
+        line-height: 1.22;
         letter-spacing: -0.02em;
         color: #ffffff;
         margin: 0 0 6px;
@@ -1159,25 +1159,24 @@
 @endphp
 
 <div class="lmsout-home">
-    <!-- 1. Hero Section -->
-    <!-- 1. Compact Hero Strip (Courses visible immediately above the fold) -->
+    <!-- 1. Compact Institutional Hero Strip (Courses visible immediately above the fold) -->
     <section class="lmsout-home-hero">
         <div class="container-fluid lmsout-wide">
             <div class="row align-items-center g-3">
-                <div class="col-lg-6">
+                <div class="col-lg-7">
                     <div class="lmsout-home-hero__eyebrow">
                         <span class="lmsout-home-hero__eyebrow-dot"></span>
-                        <span>{{ $hero['preheading'] }}</span>
+                        <span>{{ site_name() }} &bull; The Open University of Tanzania</span>
                     </div>
                     <h1 class="lmsout-home-hero__title">
-                        Learn without limits, <span>grow without fear.</span>
+                        Short Courses Management <span>Information System</span>
                     </h1>
                     <p class="lmsout-home-hero__desc">
-                        {{ Str::limit($hero['description'], 115) }}
+                        Explore accredited short courses, interactive self-paced modules, practical workshops, and QR-verified certificates.
                     </p>
                 </div>
 
-                <div class="col-lg-6">
+                <div class="col-lg-5">
                     <form action="{{ route('courses') }}" method="GET" class="lmsout-home-hero__search">
                         <i class="fa-solid fa-magnifying-glass"></i>
                         <input type="text" name="search" placeholder="What do you want to learn today?">

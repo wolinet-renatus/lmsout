@@ -180,9 +180,9 @@ class FrontendSettingSeeder extends Seeder
         ]);
 
         FrontendSetting::setValue('pages.home.hero', [
-            'preheading' => 'Learn without limits',
-            'heading' => 'Skill up with courses designed by experts',
-            'description' => 'Build a learning plan that fits your day-to-day life. Explore immersive classes, guided projects, and live sessions to keep your skills sharp.',
+            'preheading' => 'SCLMS • The Open University of Tanzania',
+            'heading' => 'Short Courses Management Information System',
+            'description' => 'Explore accredited short courses, interactive self-paced modules, practical workshops, and QR-verified certificates.',
             'cta_label' => 'Explore Courses',
             'cta_url' => '/courses',
         ]);
