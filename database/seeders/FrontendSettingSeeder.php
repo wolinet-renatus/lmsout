@@ -181,7 +181,7 @@ class FrontendSettingSeeder extends Seeder
 
         FrontendSetting::setValue('pages.home.hero', [
             'preheading' => 'SCLMS • The Open University of Tanzania',
-            'heading' => 'Short Courses Management Information System',
+            'heading' => 'Unified Short Courses Learning Management System',
             'description' => 'Explore accredited short courses, interactive self-paced modules, practical workshops, and QR-verified certificates.',
             'cta_label' => 'Explore Courses',
             'cta_url' => '/courses',

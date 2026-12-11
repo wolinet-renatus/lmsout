@@ -1178,7 +1178,7 @@
                         <span>{{ site_name() }} &bull; The Open University of Tanzania</span>
                     </div>
                     <h1 class="lmsout-home-hero__title">
-                        Short Courses Management <span>Information System</span>
+                        Unified Short Courses <span>Learning Management System</span>
                     </h1>
                 </div>
 

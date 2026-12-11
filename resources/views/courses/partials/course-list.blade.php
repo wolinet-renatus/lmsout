@@ -26,41 +26,25 @@
                 ->take(2)
                 ->implode('');
 
-            $cardVideoUrl = (string) ($course->intro_video_url ?? '');
-            if ($cardVideoUrl !== '' && preg_match('/(youtube\.com|youtu\.be|vimeo\.com)/i', $cardVideoUrl)) {
-                $cardVideoUrl = '';
-            }
             $cardCourseUrl = route('courses.show', $course->id);
         @endphp
         <div class="{{ $colClass ?? 'col-xl-4 col-md-6' }}">
-            <div class="lmsout-catalog-card">
-                {{-- Clean Thumbnail Only: Zero Text Badges Over Frame, Entire Frame Clickable --}}
-                <div class="lmsout-catalog-card__thumb"
-                     role="button"
-                     tabindex="0"
-                     aria-label="{{ $cardVideoUrl !== '' ? 'Play preview for ' . $course->title : 'View ' . $course->title }}"
-                     data-video-url="{{ $cardVideoUrl }}"
-                     data-video-mime="{{ str_contains($cardVideoUrl, '.m3u8') ? 'application/x-mpegURL' : 'video/mp4' }}"
-                     data-course-url="{{ $cardCourseUrl }}">
+            <div class="lmsout-catalog-card position-relative" style="cursor: pointer;">
+                {{-- Clean Thumbnail Only: Previews & Video Playback happen on Course Details page; Entire Card Clickable --}}
+                <div class="lmsout-catalog-card__thumb">
                     <div class="lmsout-catalog-card__thumb-link">
                         <img src="{{ $course->thumbnail }}" alt="{{ $course->title }}" loading="lazy">
                     </div>
 
-                    @if($cardVideoUrl !== '')
-                        <span class="lmsout-card-play-btn" aria-hidden="true">
-                            <i class="fa-solid fa-play"></i>
-                        </span>
-                    @endif
-
                     <button type="button"
                             class="lmsout-card-share-icon"
+                            style="z-index: 3;"
                             data-share-url="{{ $cardCourseUrl }}"
+                            onclick="event.preventDefault(); event.stopPropagation(); if (navigator.clipboard) { navigator.clipboard.writeText(this.dataset.shareUrl); }"
                             title="Share"
                             aria-label="Share {{ $course->title }}">
                         <i class="fa-solid fa-share-nodes"></i>
                     </button>
-
-                    <div class="lmsout-card-player-mount d-none"></div>
                 </div>
 
                 <div class="lmsout-catalog-card__body">
@@ -96,7 +80,7 @@
                     @endif
 
                     <h4 class="lmsout-catalog-card__title">
-                        <a href="{{ $cardCourseUrl }}">{{ $course->title }}</a>
+                        <a href="{{ $cardCourseUrl }}" class="stretched-link">{{ $course->title }}</a>
                     </h4>
 
                     <div class="lmsout-catalog-card__instructor">
@@ -132,11 +116,11 @@
                         </div>
 
                         @if($course->requiresApplicantForm())
-                            <a href="{{ route('courses.apply', $course->id) }}" class="lmsout-catalog-card__view-btn">
+                            <a href="{{ route('courses.apply', $course->id) }}" class="lmsout-catalog-card__view-btn position-relative" style="z-index: 3;">
                                 Apply
                             </a>
                         @else
-                            <a href="{{ $cardCourseUrl }}" class="lmsout-catalog-card__view-btn">
+                            <a href="{{ $cardCourseUrl }}" class="lmsout-catalog-card__view-btn position-relative" style="z-index: 3;">
                                 View
                             </a>
                         @endif
@@ -145,7 +129,6 @@
             </div>
         </div>
     @endforeach
-    @include('courses.partials.course-card-player-assets')
 @else
     <div class="col-12">
         <div class="lmsout-catalog-empty text-center py-5">
