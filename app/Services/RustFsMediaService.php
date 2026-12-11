@@ -1,7 +1,7 @@
 <?php
 
 /**
- * OUT SCLMS — Sovereign OUT RustFS S3 & Adaptive HLS Delivery Service.
+ * SCLMS — Sovereign OUT RustFS S3 & Adaptive HLS Delivery Service.
  *
  * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
  * @author    Renatus Bernardo
@@ -307,7 +307,7 @@ class RustFsMediaService
     }
 
     /**
-     * Issue a signed OUT SCLMS URL for downloading/viewing a private lesson attachment (hiding vault hostnames).
+     * Issue a signed SCLMS URL for downloading/viewing a private lesson attachment (hiding vault hostnames).
      */
     public function attachmentDownloadUrl(\App\Models\LessonAttachment $attachment, int $ttlMinutes = 120): string
     {

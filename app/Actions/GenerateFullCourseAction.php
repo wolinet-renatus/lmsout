@@ -462,7 +462,7 @@ class GenerateFullCourseAction
         $muted = imagecolorallocate($img, 203, 213, 225);
 
         imagefilledrectangle($img, 88, 96, 300, 138, $badgeBg);
-        imagestring($img, 5, 108, 109, 'OUT SCLMS COURSE', $navyText);
+        imagestring($img, 5, 108, 109, 'SCLMS COURSE', $navyText);
 
         $title = trim(preg_replace('/\s+/', ' ', $courseTitle) ?: 'University Course');
         $lines = explode("\n", wordwrap(mb_substr($title, 0, 84), 28, "\n", true));

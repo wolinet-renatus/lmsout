@@ -116,7 +116,7 @@ class Bundle extends Model
     }
 
     /**
-     * Sovereign intro trailer video URL via OUT SCLMS streaming endpoint.
+     * Sovereign intro trailer video URL via SCLMS streaming endpoint.
      */
     public function getIntroVideoUrlAttribute(): ?string
     {

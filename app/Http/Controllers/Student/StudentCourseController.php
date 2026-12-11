@@ -1290,7 +1290,7 @@ class StudentCourseController extends Controller
             'vimeo_id' => null,
             'is_live' => (bool) $lesson->is_live,
             'live_class' => null,
-            'source_label' => 'OUT SCLMS Native Stream',
+            'source_label' => 'SCLMS Native Stream',
         ];
 
         // If this is a live lesson, attach live class data
@@ -1311,12 +1311,12 @@ class StudentCourseController extends Controller
                 'recording_video_url' => $lc->recording_video_url,
             ];
 
-            // If live class ended and has a recording, serve natively in OUT SCLMS Player
+            // If live class ended and has a recording, serve natively in SCLMS Player
             if ($lc->status === 'ended') {
                 if ($lc->recording_video_path) {
                     $videoData['type'] = 'upload';
                     $videoData['url'] = $lc->recording_video_url;
-                    $videoData['source_label'] = 'OUT SCLMS Live Recording';
+                    $videoData['source_label'] = 'SCLMS Live Recording';
                 } elseif ($lc->recording_url && ! preg_match('/(youtube\.com|youtu\.be|vimeo\.com)/i', $lc->recording_url)) {
                     $videoData['type'] = 'url';
                     $videoData['url'] = $lc->recording_url;
@@ -1324,7 +1324,7 @@ class StudentCourseController extends Controller
                         $videoData['is_hls'] = true;
                         $videoData['mime_type'] = 'application/x-mpegURL';
                     }
-                    $videoData['source_label'] = 'OUT SCLMS Live Recording';
+                    $videoData['source_label'] = 'SCLMS Live Recording';
                 }
             }
 
@@ -1367,7 +1367,7 @@ class StudentCourseController extends Controller
                     $videoData['type'] = 'upload';
                     $videoData['url'] = asset($fallbackRel);
                     $videoData['mime_type'] = 'video/mp4';
-                    $videoData['source_label'] = 'OUT SCLMS Native Stream';
+                    $videoData['source_label'] = 'SCLMS Native Stream';
                 }
             } else {
                 $videoData['url'] = $rawUrl;

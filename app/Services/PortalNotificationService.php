@@ -67,11 +67,11 @@ class PortalNotificationService
 
         $this->notifyUser(
             $user,
-            'Signed In to OUT SCLMS',
+            'Signed In to SCLMS',
             'Your session started at ' . now()->format('M d, Y · h:i A') . '. Review recent activity and learning updates.',
             'info',
             $dashboardUrl,
-            'Signed In to OUT SCLMS',
+            'Signed In to SCLMS',
             720
         );
 

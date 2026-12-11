@@ -1,7 +1,7 @@
 <?php
 
 /**
- * OUT SCLMS — Silent Background Course Sync Job.
+ * SCLMS — Silent Background Course Sync Job.
  *
  * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
  * @author    Renatus Bernardo

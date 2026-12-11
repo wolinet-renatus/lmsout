@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="app-url" content="{{ rtrim(url('/'), '/') }}">
-    <meta name="author" content="OUT SCLMS — The Open University of Tanzania (OUT)">
+    <meta name="author" content="SCLMS — The Open University of Tanzania (OUT)">
     <meta name="application-name" content="{{ site_name() }}">
     <meta name="theme-color" content="#013ba6">
     <title>{{ (!empty($pageTitle) && $pageTitle !== site_name()) ? $pageTitle . ' | ' . site_name() . ' Student Campus' : site_name() . ' - Student Campus' }}</title>

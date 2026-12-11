@@ -1,7 +1,7 @@
 <?php
 
 /**
- * OUT SCLMS — OUT Moodle REST & Signed HMAC-SHA256 SSO Bridge Service.
+ * SCLMS — OUT Moodle REST & Signed HMAC-SHA256 SSO Bridge Service.
  *
  * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
  * @author    Renatus Bernardo
@@ -29,7 +29,7 @@ use Throwable;
 /**
  * OUT Moodle OER, SCORM/H5P & LTI 1.3 Bridge Service.
  *
- * Connects OUT SCLMS with the containerized OUT-branded Moodle instance over the
+ * Connects SCLMS with the containerized OUT-branded Moodle instance over the
  * internal out-bridge Docker network while issuing browser-safe signed SSO
  * launch URLs targeting the public Moodle origin.
  *
@@ -346,7 +346,7 @@ class MoodleBridgeService
     }
 
     /**
-     * Silently provision or update the backing engine category shell for an OUT SCLMS CourseCategory.
+     * Silently provision or update the backing engine category shell for an SCLMS CourseCategory.
      *
      * @return array<string, mixed>
      */
@@ -502,7 +502,7 @@ class MoodleBridgeService
     }
 
     /**
-     * Silently provision or update the backing engine course shell for an OUT SCLMS Course.
+     * Silently provision or update the backing engine course shell for an SCLMS Course.
      *
      * @return array<string, mixed>
      */
@@ -574,7 +574,7 @@ class MoodleBridgeService
     }
 
     /**
-     * Export an OUT SCLMS Quiz (plus optional linked Question Bank items) into compliant Moodle XML.
+     * Export an SCLMS Quiz (plus optional linked Question Bank items) into compliant Moodle XML.
      */
     public function exportQuizToMoodleXml(Quiz $quiz): string
     {
@@ -752,7 +752,7 @@ class MoodleBridgeService
 
     /**
      * Record internal engine events (lesson completion, quiz attempt, or assignment grade)
-     * into OUT SCLMS shadow tables and trigger Certificate Clearance evaluation.
+     * into SCLMS shadow tables and trigger Certificate Clearance evaluation.
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -866,7 +866,7 @@ class MoodleBridgeService
     }
 
     /**
-     * Record Moodle SCORM/H5P/Quiz completion & score into OUT SCLMS LessonProgress.
+     * Record Moodle SCORM/H5P/Quiz completion & score into SCLMS LessonProgress.
      */
     public function recordMoodleCompletion(
         User $user,
@@ -1067,7 +1067,7 @@ class MoodleBridgeService
     }
 
     /**
-     * Synchronize OUT SCLMS topics, lessons, quizzes, assignments, and quiz questions into Moodle.
+     * Synchronize SCLMS topics, lessons, quizzes, assignments, and quiz questions into Moodle.
      *
      * @return array<string, mixed>
      */
@@ -1115,7 +1115,7 @@ class MoodleBridgeService
                     'modname' => $modname,
                     'name' => $lesson->title,
                     'idnumber' => 'LMSOUT-L' . $lesson->id,
-                    'intro' => $lesson->description ? strip_tags($lesson->description) : 'Lesson synchronized from OUT SCLMS',
+                    'intro' => $lesson->description ? strip_tags($lesson->description) : 'Lesson synchronized from SCLMS',
                     'content' => $html ?: '<p>' . e($lesson->title) . '</p>',
                     'completion' => $completion,
                 ];
@@ -1137,7 +1137,7 @@ class MoodleBridgeService
                     'modname' => 'assign',
                     'name' => $assignment->title,
                     'idnumber' => 'LMSOUT-A' . $assignment->id,
-                    'intro' => $assignment->description ?: ($assignment->instructions ?: 'Submit your coursework via OUT SCLMS.'),
+                    'intro' => $assignment->description ?: ($assignment->instructions ?: 'Submit your coursework via SCLMS.'),
                     'content' => '',
                     'completion' => 2,
                 ];
@@ -1225,7 +1225,7 @@ class MoodleBridgeService
     }
 
     /**
-     * Sync an OUT SCLMS Question Bank (all items) into a Moodle course Question Bank (`question/edit.php`).
+     * Sync an SCLMS Question Bank (all items) into a Moodle course Question Bank (`question/edit.php`).
      *
      * @return array<string, mixed>
      */
@@ -1516,13 +1516,13 @@ class MoodleBridgeService
             ['area' => 'Courses & Categories', 'moodle_path' => "{$wwwroot}/my/courses.php", 'api_endpoint' => '/api/ecosystem/moodle-courses', 'active' => ! empty($features['courses']) || ! empty($features['webservices']), 'notes' => 'core_course_* + local_outsso_provision_course_structure'],
             ['area' => 'Question Banks & Puzzles', 'moodle_path' => "{$wwwroot}/question/edit.php?courseid=1", 'api_endpoint' => '/api/instructor/question-banks/list-json', 'active' => ! empty($features['questions']) || $hasPlugin('qtype_ordering'), 'notes' => 'Multichoice, Ordering, Drag&Drop, GapFill (' . ($features['questions'] ?? 0) . ' synced)'],
             ['area' => 'Content Bank & H5P', 'moodle_path' => "{$wwwroot}/contentbank/index.php?contextid=1", 'api_endpoint' => '/api/ecosystem/moodle/contentbank', 'active' => ! empty($features['h5p_libraries']), 'notes' => ($features['h5p_libraries'] ?? 0) . ' H5P libraries installed'],
-            ['area' => 'Certificates & Transcripts', 'moodle_path' => "{$wwwroot}/admin/search.php#linkmodules", 'api_endpoint' => '/student/courses/{id}/certificate/download', 'active' => $hasPlugin('mod_customcert') || true, 'notes' => 'OUT SCLMS QR PDF Certificates + mod_customcert'],
+            ['area' => 'Certificates & Transcripts', 'moodle_path' => "{$wwwroot}/admin/search.php#linkmodules", 'api_endpoint' => '/student/courses/{id}/certificate/download', 'active' => $hasPlugin('mod_customcert') || true, 'notes' => 'SCLMS QR PDF Certificates + mod_customcert'],
             ['area' => 'Competencies & Frameworks', 'moodle_path' => "{$wwwroot}/admin/tool/lp/competencyframeworks.php?pagecontextid=1", 'api_endpoint' => '/api/ecosystem/moodle/call (core_competency_*)', 'active' => ! empty($features['competencies']), 'notes' => 'core_competency_list_competency_frameworks'],
             ['area' => 'Badges & Open Badges', 'moodle_path' => "{$wwwroot}/badges/index.php?type=1", 'api_endpoint' => '/api/ecosystem/moodle/call (core_badges_get_user_badges)', 'active' => ! empty($features['badges']), 'notes' => 'Site & Course Badges enabled'],
             ['area' => 'Analytics & Reports', 'moodle_path' => "{$wwwroot}/report/view.php?courseid=1", 'api_endpoint' => '/api/ecosystem/moodle/courses/{id}/telemetry', 'active' => ! empty($features['analytics']), 'notes' => 'Gradebook, completion & quiz analytics'],
-            ['area' => 'AI & Wolinet Gateway', 'moodle_path' => "{$wwwroot}/admin/category.php?category=ai", 'api_endpoint' => '/api/ai/chat', 'active' => true, 'notes' => 'Wolinet AI (OUT SCLMS) + Moodle aiprovider_openai'],
-            ['area' => 'RustFS S3 Object Storage', 'moodle_path' => "{$wwwroot}/admin/settings.php?section=tool_objectfs", 'api_endpoint' => '/api/video/hls/{lesson}/master.m3u8', 'active' => ! empty($features['objectfs_rustfs']), 'notes' => 'tool_objectfs -> out-rustfs:9000 + OUT SCLMS HLS'],
-            ['area' => 'Payments & Gateways', 'moodle_path' => "{$wwwroot}/payment/accounts.php", 'api_endpoint' => '/api/payments/pesapal/verify', 'active' => true, 'notes' => 'Handled natively in OUT SCLMS (Pesapal / Controls / Wallet)'],
+            ['area' => 'AI & Wolinet Gateway', 'moodle_path' => "{$wwwroot}/admin/category.php?category=ai", 'api_endpoint' => '/api/ai/chat', 'active' => true, 'notes' => 'Wolinet AI (SCLMS) + Moodle aiprovider_openai'],
+            ['area' => 'RustFS S3 Object Storage', 'moodle_path' => "{$wwwroot}/admin/settings.php?section=tool_objectfs", 'api_endpoint' => '/api/video/hls/{lesson}/master.m3u8', 'active' => ! empty($features['objectfs_rustfs']), 'notes' => 'tool_objectfs -> out-rustfs:9000 + SCLMS HLS'],
+            ['area' => 'Payments & Gateways', 'moodle_path' => "{$wwwroot}/payment/accounts.php", 'api_endpoint' => '/api/payments/pesapal/verify', 'active' => true, 'notes' => 'Handled natively in SCLMS (Pesapal / Controls / Wallet)'],
             ['area' => 'Security, Site Policies & Language', 'moodle_path' => "{$wwwroot}/admin/category.php?category=security", 'api_endpoint' => '/api/ecosystem/moodle/inventory', 'active' => true, 'notes' => 'SRS Lockout + HMAC-SHA256 SSO + IP/CORS policies'],
         ];
     }

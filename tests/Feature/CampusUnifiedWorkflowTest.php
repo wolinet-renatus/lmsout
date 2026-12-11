@@ -1170,7 +1170,7 @@ class CampusUnifiedWorkflowTest extends TestCase
         );
 
         $loginNotifTitles = $this->student->fresh()->notifications->pluck('data.title')->all();
-        $this->assertContains('Signed In to OUT SCLMS', $loginNotifTitles);
+        $this->assertContains('Signed In to SCLMS', $loginNotifTitles);
         $this->assertContains('Outstanding Fee Balance', $loginNotifTitles);
         $this->assertCount(2, $this->student->fresh()->notifications);
 

@@ -26,7 +26,7 @@
                     @csrf
                     @method('PUT')
                     <div class="card-header d-flex justify-content-between align-items-center">
-                        <h4 class="mb-0"><i class="fas fa-brain mr-2 text-primary"></i>{{ __('OUT SCLMS AI Configuration') }}</h4>
+                        <h4 class="mb-0"><i class="fas fa-brain mr-2 text-primary"></i>{{ __('SCLMS AI Configuration') }}</h4>
                         <span class="badge {{ $hasKey ? 'badge-success' : 'badge-secondary' }}">
                             {{ $hasKey ? __('API Key Stored') : __('No Key Saved') }}
                         </span>
@@ -38,7 +38,7 @@
                             <input type="url" name="wolinet_ai_url" id="wolinetAiUrl"
                                    class="form-control @error('wolinet_ai_url') is-invalid @enderror"
                                    value="{{ $aiUrl }}" placeholder="{{ $defaultAiUrl }}" autocomplete="off" required>
-                            <small class="form-text text-muted">{{ __('Endpoint for OUT SCLMS Academic AI Tutor, Course Builder, AI Studio, RAG, and Media tools.') }}</small>
+                            <small class="form-text text-muted">{{ __('Endpoint for SCLMS Academic AI Tutor, Course Builder, AI Studio, RAG, and Media tools.') }}</small>
                             @error('wolinet_ai_url')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
@@ -111,7 +111,7 @@
                     <h4><i class="fas fa-layer-group mr-2 text-primary"></i>{{ __('Unified AI Capabilities') }}</h4>
                 </div>
                 <div class="card-body">
-                    <p class="text-muted small">{{ __('All OUT SCLMS intelligent features share this unified Wolinet AI configuration:') }}</p>
+                    <p class="text-muted small">{{ __('All SCLMS intelligent features share this unified Wolinet AI configuration:') }}</p>
                     <ul class="list-unstyled small mb-0">
                         <li class="mb-2"><i class="fas fa-comments text-success mr-2"></i><strong>{{ __('Student AI Tutor:') }}</strong> {{ __('Web & mobile study assistance with optional RAG knowledge retrieval.') }}</li>
                         <li class="mb-2"><i class="fas fa-graduation-cap text-primary mr-2"></i><strong>{{ __('Course Builder & AI Studio:') }}</strong> {{ __('Course descriptions, curriculum drafting, quizzes, rubrics, and FAQs.') }}</li>

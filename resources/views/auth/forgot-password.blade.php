@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="out-auth-layout">
-    <!-- Left: OUT SCLMS Brand Showcase Panel -->
+    <!-- Left: SCLMS Brand Showcase Panel -->
     <div class="out-auth-showcase">
         <a href="{{ route('home') }}" class="out-auth-showcase__brand">
             <span class="out-auth-showcase__brand-badge">

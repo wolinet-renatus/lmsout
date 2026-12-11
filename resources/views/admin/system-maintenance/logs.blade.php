@@ -16,7 +16,7 @@
         <div class="col-12">
             <div class="card">
                 <div class="card-header">
-                    <h4>OUT SCLMS Application Log File</h4>
+                    <h4>SCLMS Application Log File</h4>
                     <div class="card-header-action">
                         <span class="badge badge-light">Path: {{ $logPath }}</span>
                     </div>

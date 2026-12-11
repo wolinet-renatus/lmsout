@@ -96,13 +96,13 @@
                                 <div class="rounded border d-flex flex-column align-items-center justify-content-center text-white"
                                     style="height: 240px; background: linear-gradient(135deg, #013BA6 0%, #0F172A 100%);">
                                     <i class="fa-solid fa-book-open fa-3x mb-2"></i>
-                                    <span class="small font-weight-bold">OUT SCLMS COURSE</span>
+                                    <span class="small font-weight-bold">SCLMS COURSE</span>
                                 </div>
                             @endif
                             @if ($course->intro_video_url)
                                 <div class="mt-3 rounded overflow-hidden shadow-sm border" style="background:#0f172a;">
                                     <div class="px-2 py-1 d-flex justify-content-between align-items-center" style="background:#013BA6;color:#F4ED2D;font-size:11px;font-weight:700;">
-                                        <span><i class="fa-solid fa-shield-halved mr-1"></i>OUT SCLMS OVERVIEW PLAYER</span>
+                                        <span><i class="fa-solid fa-shield-halved mr-1"></i>SCLMS OVERVIEW PLAYER</span>
                                         <span class="text-white font-weight-normal">{{ $course->intro_video_disk === 'rustfs_media' ? 'Vault Stream' : 'Direct Stream' }}</span>
                                     </div>
                                     <video src="{{ $course->intro_video_url }}" controls preload="metadata" style="width:100%;max-height:190px;display:block;background:#000;"></video>

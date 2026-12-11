@@ -1,7 +1,7 @@
 <?php
 
 /**
- * OUT SCLMS — Unified Academic Engine Seeder & Full Synchronization Command.
+ * SCLMS — Unified Academic Engine Seeder & Full Synchronization Command.
  *
  * Seeds institutional Question Banks (multi-type + puzzles), optionally saves
  * the Moodle REST token, and synchronizes all Categories, Courses, Topics,
@@ -27,7 +27,7 @@ class SyncAcademicEngineCommand extends Command
                             {--token= : Store/update encrypted moodle_ws_token in Settings before syncing}
                             {--seed-banks : Seed institutional Question Banks and puzzle questions if missing}';
 
-    protected $description = 'Seed rich Question Banks and sync all OUT SCLMS Categories, Courses, Users, Enrolments, and Banks to OUT Moodle.';
+    protected $description = 'Seed rich Question Banks and sync all SCLMS Categories, Courses, Users, Enrolments, and Banks to OUT Moodle.';
 
     public function handle(SettingsRepository $settings, MoodleBridgeService $bridge): int
     {
@@ -100,7 +100,7 @@ class SyncAcademicEngineCommand extends Command
                     ],
                     [
                         'type' => 'matching',
-                        'question' => 'Match each OUT SCLMS microservice to its primary sovereign responsibility (Concept Matching Puzzle):',
+                        'question' => 'Match each SCLMS microservice to its primary sovereign responsibility (Concept Matching Puzzle):',
                         'options' => [
                             ['prompt' => 'RustFS S3 Vault', 'match' => 'Private object & HLS segment storage'],
                             ['prompt' => 'Academic Engine (Headless)', 'match' => 'Question banks, SCORM/H5P & telemetry'],
@@ -112,7 +112,7 @@ class SyncAcademicEngineCommand extends Command
                     ],
                     [
                         'type' => 'essay',
-                        'question' => 'Explain why decoupling Moodle behind OUT SCLMS APIs protects institutional branding and ensures zero-downtime upgrades.',
+                        'question' => 'Explain why decoupling Moodle behind SCLMS APIs protects institutional branding and ensures zero-downtime upgrades.',
                         'options' => [],
                         'correct_answer' => 'essay',
                         'explanation' => 'Evaluates architectural understanding of upgrade-safe REST contracts.',
@@ -172,7 +172,7 @@ class SyncAcademicEngineCommand extends Command
                 'items' => [
                     [
                         'type' => 'multiple-choice',
-                        'question' => 'Which cryptographic primitive signs OUT SCLMS SSO launch payloads sent to the interactive lab engine?',
+                        'question' => 'Which cryptographic primitive signs SCLMS SSO launch payloads sent to the interactive lab engine?',
                         'options' => ['HMAC-SHA256', 'MD5 plain query', 'Base64 without key', 'ROT13'],
                         'correct_answer' => '0',
                         'explanation' => 'HMAC-SHA256 guarantees integrity and authenticity of short-lived SSO tokens.',

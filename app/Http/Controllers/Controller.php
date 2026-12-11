@@ -13,7 +13,7 @@ use Illuminate\Foundation\Validation\ValidatesRequests;
  * It provides common functionality for all controllers.
  *
  * @package App\Http\Controllers
- * @author Wolinet (OUT SCLMS)
+ * @author Wolinet (SCLMS)
  * @author Renatus Bernardo
  */
 abstract class Controller

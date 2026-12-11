@@ -242,7 +242,7 @@
                     <div class="out-player-shell" id="outBundlePlayerShell">
                         <div class="out-player-topbar">
                             <div class="d-flex align-items-center gap-2 min-w-0">
-                                <span class="out-player-brand-pill"><i class="fa-solid fa-shield-halved me-1"></i> OUT SCLMS</span>
+                                <span class="out-player-brand-pill"><i class="fa-solid fa-shield-halved me-1"></i> SCLMS</span>
                                 <span class="out-player-title text-truncate">{{ $bundle->title }}</span>
                             </div>
                             <span class="out-player-stream-badge">{{ $bundle->intro_video_url ? 'Trailer' : $bundle->courses->count() . ' Courses' }}</span>
@@ -250,7 +250,7 @@
 
                         <div class="out-player-stage">
                             <div class="out-player-watermark d-none" id="outBundleWatermark" aria-hidden="true">
-                                <i class="fa-solid fa-graduation-cap me-1"></i> OUT SCLMS
+                                <i class="fa-solid fa-graduation-cap me-1"></i> SCLMS
                             </div>
 
                             <div class="out-player-poster" id="outBundlePosterOverlay" role="button" tabindex="0"

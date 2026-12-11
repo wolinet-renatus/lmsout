@@ -1206,7 +1206,7 @@ class SettingsController extends Controller
     }
 
     /**
-     * Synchronize all OUT SCLMS Categories, Courses, Curriculum, Users & Question Banks into OUT Moodle.
+     * Synchronize all SCLMS Categories, Courses, Curriculum, Users & Question Banks into OUT Moodle.
      */
     public function syncAllEngine(\App\Services\MoodleBridgeService $moodle)
     {

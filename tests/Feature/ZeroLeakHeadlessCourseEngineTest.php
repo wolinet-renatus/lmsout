@@ -1,7 +1,7 @@
 <?php
 
 /**
- * OUT SCLMS — Zero-Leak White-Label, Private Attachments, Excel Bank Import,
+ * SCLMS — Zero-Leak White-Label, Private Attachments, Excel Bank Import,
  * Auto-Save Multi-Type Quiz, and Silent Engine Sync Feature Tests.
  *
  * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
@@ -517,12 +517,12 @@ class ZeroLeakHeadlessCourseEngineTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.courses.edit', $course->id))
             ->assertStatus(200)
-            ->assertSee('OUT SCLMS Sovereign Media', false)
+            ->assertSee('SCLMS Sovereign Media', false)
             ->assertDontSee('importYoutubeBtn', false);
 
         $this->actingAs($admin)->get(route('admin.courses.show', $course->id))
             ->assertStatus(200)
-            ->assertSee('OUT SCLMS OVERVIEW PLAYER', false);
+            ->assertSee('SCLMS OVERVIEW PLAYER', false);
 
         Queue::fake();
         $this->actingAs($admin)
@@ -540,7 +540,7 @@ class ZeroLeakHeadlessCourseEngineTest extends TestCase
 
         $this->get(route('courses.show', $course->id))
             ->assertStatus(200)
-            ->assertSee('OUT SCLMS', false)
+            ->assertSee('SCLMS', false)
             ->assertDontSee('fa-brands fa-youtube', false);
     }
 
@@ -552,7 +552,7 @@ class ZeroLeakHeadlessCourseEngineTest extends TestCase
 
         Http::fake([
             '*' => Http::response([
-                'release' => '4.5.17 — OUT SCLMS Moodle',
+                'release' => '4.5.17 — SCLMS Moodle',
                 'version' => '2024100717',
                 'features' => ['webservices' => 1, 'badges' => 1, 'competencies' => 1, 'analytics' => 1, 'objectfs_rustfs' => 1, 'h5p_libraries' => 36, 'courses' => 10, 'questions' => 45],
                 'plugins' => [['type' => 'mod', 'name' => 'customcert', 'component' => 'mod_customcert', 'displayname' => 'Custom certificate', 'version' => '2024042230', 'release' => '4.4.18', 'enabled' => 1, 'is_standard' => 0]],
@@ -596,7 +596,7 @@ class ZeroLeakHeadlessCourseEngineTest extends TestCase
         // Admin Ecosystem Inventory & Content Bank & Future-Proof Dynamic WS Proxy APIs
         $this->actingAs($admin)->getJson('/api/ecosystem/moodle/inventory')
             ->assertStatus(200)
-            ->assertJson(['success' => true, 'release' => '4.5.17 — OUT SCLMS Moodle']);
+            ->assertJson(['success' => true, 'release' => '4.5.17 — SCLMS Moodle']);
 
         $this->actingAs($admin)->getJson('/api/ecosystem/moodle/contentbank')
             ->assertStatus(200)
@@ -705,7 +705,7 @@ class ZeroLeakHeadlessCourseEngineTest extends TestCase
                         'message' => [
                             'content' => json_encode([
                                 'tags' => 'cloud, kubernetes, observability',
-                                'seo_title' => 'Applied Cloud Engineering | OUT SCLMS',
+                                'seo_title' => 'Applied Cloud Engineering | SCLMS',
                                 'seo_description' => 'Master container orchestration and telemetry.',
                                 'seo_tags' => 'cloud, kubernetes, devops',
                                 'requirements' => ['Basic Linux CLI', 'Git workflow', 'Container basics'],
@@ -1013,7 +1013,7 @@ class ZeroLeakHeadlessCourseEngineTest extends TestCase
             ->assertSee('webkit-playsinline', false)
             ->assertSee('x5-playsinline="true"', false)
             ->assertSee('x5-video-player-type="h5"', false)
-            ->assertSee('OUT SCLMS', false)
+            ->assertSee('SCLMS', false)
             ->assertSee('outQualitySelect', false)
             ->assertSee('outShareDrawer', false)
             ->assertSee('outEmbedDrawer', false)
@@ -1026,7 +1026,7 @@ class ZeroLeakHeadlessCourseEngineTest extends TestCase
             ->assertStatus(200)
             ->assertSee('outSovereignPlayerShell', false)
             ->assertSee('webkit-playsinline', false)
-            ->assertSee('OUT SCLMS', false)
+            ->assertSee('SCLMS', false)
             ->assertDontSee('<div class="out-player-topbar">', false);
 
         // Admin course show renders curriculum filter & KPI cards; admin pending courses returns 200

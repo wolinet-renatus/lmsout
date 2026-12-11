@@ -39,7 +39,7 @@ class GeminiService
         $result = $this->wolinetAi->generateText(
             $prompt,
             $history,
-            'You are the OUT SCLMS Academic AI Assistant for The Open University of Tanzania (OUT). Be accurate, helpful, and encouraging.'
+            'You are the SCLMS Academic AI Assistant for The Open University of Tanzania (OUT). Be accurate, helpful, and encouraging.'
         );
 
         if ($result['ok'] ?? false) {
@@ -214,7 +214,7 @@ class GeminiService
         $result = $this->wolinetAi->generateText(
             $prompt,
             [],
-            'You are an academic curriculum writer for OUT SCLMS Academic AI powered by Wolinet AI. Output ONLY clean topic-specific HTML without markdown code fences or meta commentary.',
+            'You are an academic curriculum writer for SCLMS Academic AI powered by Wolinet AI. Output ONLY clean topic-specific HTML without markdown code fences or meta commentary.',
             ['temperature' => 0.45, 'max_tokens' => 1400]
         );
 

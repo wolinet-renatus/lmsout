@@ -74,7 +74,7 @@ class CurrencyExchangeSwitchTest extends TestCase
         $settings = settings('platform.general', []);
 
         $response = $this->actingAs($this->admin)->put(route('admin.settings.platform.update'), [
-            'site_name'        => $settings['site_name'] ?? 'OUT SCLMS',
+            'site_name'        => $settings['site_name'] ?? 'SCLMS',
             'tagline'          => $settings['tagline'] ?? 'University Learning',
             'timezone'         => $settings['timezone'] ?? 'Africa/Dar_es_Salaam',
             'default_language' => $settings['default_language'] ?? 'en',

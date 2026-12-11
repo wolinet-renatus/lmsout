@@ -441,7 +441,7 @@ if (!function_exists('site_name')) {
      */
     function site_name(): string
     {
-        return branding_settings('site_name', platform_settings('site_name', config('app.name', 'OUT SCLMS')));
+        return branding_settings('site_name', platform_settings('site_name', config('app.name', 'SCLMS')));
     }
 }
 

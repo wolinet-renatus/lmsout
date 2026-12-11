@@ -1745,7 +1745,7 @@ class CourseEnrollmentController extends Controller
             . '<div class="acct">IEMT OPEN UNIVERSITY</div>'
             . '<p class="meta">1. Pay via your bank branch, mobile banking, or campus finance desk to <strong>IEMT OPEN UNIVERSITY</strong>.<br>'
             . '2. Keep your bank deposit slip or electronic transfer reference number.<br>'
-            . '3. Return to the OUT SCLMS checkout page, enter your Transaction / Bank Reference, and upload your receipt.<br>'
+            . '3. Return to the SCLMS checkout page, enter your Transaction / Bank Reference, and upload your receipt.<br>'
             . '4. Our finance team will verify and activate your course or module access.</p>'
             . '</div></body></html>';
 

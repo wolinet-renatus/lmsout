@@ -1,7 +1,7 @@
 <?php
 
 /**
- * OUT SCLMS — Automated Certificate Clearance & Tutor Alert Service.
+ * SCLMS — Automated Certificate Clearance & Tutor Alert Service.
  *
  * @copyright 2026 Wolinet Technology (The Open University of Tanzania - OUT)
  * @author    Renatus Bernardo

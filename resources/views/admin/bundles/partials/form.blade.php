@@ -161,7 +161,7 @@
                         @if(!empty($bundle->intro_video_url))
                             <div class="mb-2 rounded overflow-hidden border" style="background:#0f172a;">
                                 <div class="px-2 py-1 text-white small d-flex justify-content-between" style="background:#013BA6;font-size:11px;">
-                                    <span>OUT SCLMS BUNDLE TRAILER</span>
+                                    <span>SCLMS BUNDLE TRAILER</span>
                                     <span>{{ $bundle->intro_video_disk === 'rustfs_media' ? 'RustFS' : 'Direct' }}</span>
                                 </div>
                                 <video src="{{ $bundle->intro_video_url }}" controls preload="metadata" style="width:100%;max-height:170px;display:block;background:#000;"></video>
