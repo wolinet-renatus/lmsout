@@ -53,7 +53,7 @@
         <!-- Main 4-Column Footer Grid -->
         <div class="row g-4 justify-content-between lmsout-brand-footer__main">
             <!-- Column 1: Our Identity -->
-            <div class="col-xl-4 col-lg-4 col-md-6">
+            <div class="col-xl-3 col-lg-3 col-md-6">
                 <div class="lmsout-brand-footer__brand">
                     <h4 class="lmsout-brand-footer__heading">Our Identity</h4>
                     <ul class="lmsout-brand-footer__identity-list">
@@ -67,28 +67,28 @@
                 </div>
             </div>
 
-            <!-- Column 2: Shortcuts -->
-            <div class="col-xl-2 col-lg-2 col-md-6">
+            <!-- Column 2: Shortcuts (Matched spacing & bullet style with Our Identity) -->
+            <div class="col-xl-3 col-lg-3 col-md-6">
                 <h4 class="lmsout-brand-footer__heading">Shortcuts</h4>
-                <ul class="lmsout-brand-footer__links">
-                    <li><a href="https://armis.out.ac.tz/login" target="_blank" rel="noopener">ARMIS <i class="fa-solid fa-arrow-up-right-from-square lmsout-ext-icon"></i></a></li>
-                    <li><a href="https://student.out.ac.tz/" target="_blank" rel="noopener">Student Mail <i class="fa-solid fa-arrow-up-right-from-square lmsout-ext-icon"></i></a></li>
-                    <li><a href="https://sso.out.ac.tz/" target="_blank" rel="noopener">Staff Mail <i class="fa-solid fa-arrow-up-right-from-square lmsout-ext-icon"></i></a></li>
-                    <li><a href="https://dlia.out.ac.tz/" target="_blank" rel="noopener">Alumni Portal <i class="fa-solid fa-arrow-up-right-from-square lmsout-ext-icon"></i></a></li>
-                    <li><a href="https://admission.out.ac.tz/" target="_blank" rel="noopener">Undergraduate Admission <i class="fa-solid fa-arrow-up-right-from-square lmsout-ext-icon"></i></a></li>
-                    <li><a href="https://pgoa.out.ac.tz/" target="_blank" rel="noopener">Postgraduate Admission <i class="fa-solid fa-arrow-up-right-from-square lmsout-ext-icon"></i></a></li>
+                <ul class="lmsout-brand-footer__identity-list">
+                    <li><span class="lmsout-id-dot"></span><a href="https://armis.out.ac.tz/login" target="_blank" rel="noopener" class="text-reset text-decoration-none">ARMIS</a></li>
+                    <li><span class="lmsout-id-dot"></span><a href="https://student.out.ac.tz/" target="_blank" rel="noopener" class="text-reset text-decoration-none">Student Mail</a></li>
+                    <li><span class="lmsout-id-dot"></span><a href="https://sso.out.ac.tz/" target="_blank" rel="noopener" class="text-reset text-decoration-none">Staff Mail</a></li>
+                    <li><span class="lmsout-id-dot"></span><a href="https://dlia.out.ac.tz/" target="_blank" rel="noopener" class="text-reset text-decoration-none">Alumni Portal</a></li>
+                    <li><span class="lmsout-id-dot"></span><a href="https://admission.out.ac.tz/" target="_blank" rel="noopener" class="text-reset text-decoration-none">Undergraduate Admission</a></li>
+                    <li><span class="lmsout-id-dot"></span><a href="https://pgoa.out.ac.tz/" target="_blank" rel="noopener" class="text-reset text-decoration-none">Postgraduate Admission</a></li>
                 </ul>
             </div>
 
-            <!-- Column 3: Important Links -->
+            <!-- Column 3: Important Links (Matched spacing & bullet style with Our Identity) -->
             <div class="col-xl-3 col-lg-3 col-md-6">
                 <h4 class="lmsout-brand-footer__heading">Important Links</h4>
-                <ul class="lmsout-brand-footer__links">
-                    <li><a href="https://www.heslb.go.tz/home?lang=english" target="_blank" rel="noopener">Students Loans Board <i class="fa-solid fa-arrow-up-right-from-square lmsout-ext-icon"></i></a></li>
-                    <li><a href="https://www.tcu.go.tz/" target="_blank" rel="noopener">Tanzania Commission for Universities <i class="fa-solid fa-arrow-up-right-from-square lmsout-ext-icon"></i></a></li>
-                    <li><a href="https://www.moe.go.tz/" target="_blank" rel="noopener">Ministry of Education, Science and Technology <i class="fa-solid fa-arrow-up-right-from-square lmsout-ext-icon"></i></a></li>
-                    <li><a href="https://taesa.go.tz/" target="_blank" rel="noopener">Public Service Recruitment Secretariat <i class="fa-solid fa-arrow-up-right-from-square lmsout-ext-icon"></i></a></li>
-                    <li><a href="https://www.eastc.ac.tz/" target="_blank" rel="noopener">East Africa Statistical Training Center <i class="fa-solid fa-arrow-up-right-from-square lmsout-ext-icon"></i></a></li>
+                <ul class="lmsout-brand-footer__identity-list">
+                    <li><span class="lmsout-id-dot"></span><a href="https://www.heslb.go.tz/home?lang=english" target="_blank" rel="noopener" class="text-reset text-decoration-none">Students Loans Board</a></li>
+                    <li><span class="lmsout-id-dot"></span><a href="https://www.tcu.go.tz/" target="_blank" rel="noopener" class="text-reset text-decoration-none">Tanzania Commission for Universities</a></li>
+                    <li><span class="lmsout-id-dot"></span><a href="https://www.moe.go.tz/" target="_blank" rel="noopener" class="text-reset text-decoration-none">Ministry of Education, Science and Technology</a></li>
+                    <li><span class="lmsout-id-dot"></span><a href="https://taesa.go.tz/" target="_blank" rel="noopener" class="text-reset text-decoration-none">Public Service Recruitment Secretariat</a></li>
+                    <li><span class="lmsout-id-dot"></span><a href="https://www.eastc.ac.tz/" target="_blank" rel="noopener" class="text-reset text-decoration-none">East Africa Statistical Training Center</a></li>
                 </ul>
             </div>
 
