@@ -340,21 +340,7 @@
                                             <td>{{ $payment->transaction_id }}</td>
                                         </tr>
                                     @endif
-                                    @if($payment->payment_method == 'stripe')
-                                        <tr>
-                                            <th>Stripe Payment Intent ID</th>
-                                            <td>{{ $payment->stripe_payment_intent_id ?? 'N/A' }}</td>
-                                        </tr>
-                                    @elseif($payment->payment_method == 'flutterwave')
-                                        <tr>
-                                            <th>Flutterwave Transaction ID</th>
-                                            <td>{{ $payment->flutterwave_transaction_id ?? 'N/A' }}</td>
-                                        </tr>
-                                        <tr>
-                                            <th>Flutterwave TX Ref</th>
-                                            <td>{{ $payment->flutterwave_tx_ref ?? 'N/A' }}</td>
-                                        </tr>
-                                    @elseif($payment->payment_method == 'paypal')
+                                    @if($payment->payment_method == 'paypal')
                                         <tr>
                                             <th>PayPal Order ID</th>
                                             <td>{{ $payment->paypal_order_id ?? 'N/A' }}</td>

@@ -38,10 +38,6 @@ class Payment extends Model
         'commission_processed',
         'status',
         'verification_status',
-        'stripe_payment_intent_id',
-        'stripe_client_secret',
-        'flutterwave_transaction_id',
-        'flutterwave_tx_ref',
         'paypal_order_id',
         'paypal_payer_id',
         'paypal_payment_id',
@@ -132,8 +128,6 @@ class Payment extends Model
     }
 
     const PAYMENT_METHOD_OFFLINE = 'offline';
-    const PAYMENT_METHOD_STRIPE = 'stripe';
-    const PAYMENT_METHOD_FLUTTERWAVE = 'flutterwave';
     const PAYMENT_METHOD_PAYPAL = 'paypal';
     const PAYMENT_METHOD_PESAPAL = 'pesapal';
 
@@ -215,22 +209,6 @@ class Payment extends Model
     public function isOffline(): bool
     {
         return $this->payment_method === self::PAYMENT_METHOD_OFFLINE;
-    }
-
-    /**
-     * Check condition: Is stripe.
-     */
-    public function isStripe(): bool
-    {
-        return $this->payment_method === self::PAYMENT_METHOD_STRIPE;
-    }
-
-    /**
-     * Check condition: Is flutterwave.
-     */
-    public function isFlutterwave(): bool
-    {
-        return $this->payment_method === self::PAYMENT_METHOD_FLUTTERWAVE;
     }
 
     /**

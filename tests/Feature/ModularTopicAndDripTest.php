@@ -81,7 +81,7 @@ class ModularTopicAndDripTest extends TestCase
     public function test_topic_checkout_enrolls_free_topic_and_renders_tanqr_for_paid_topic(): void
     {
         $this->seed(PaymentGatewaySettingSeeder::class);
-        PaymentGatewaySetting::where('identifier', 'stripe')->update(['is_enabled' => false]);
+        PaymentGatewaySetting::where('identifier', 'paypal')->update(['is_enabled' => false]);
 
         $instructor = User::factory()->create(['role' => 'instructor', 'is_approved' => true]);
         $student = User::factory()->create(['role' => 'student', 'is_approved' => true]);
@@ -124,19 +124,21 @@ class ModularTopicAndDripTest extends TestCase
             'status' => Enrollment::STATUS_APPROVED,
         ]);
 
-        // Paid topic checkout renders IEMT OPEN UNIVERSITY bank transfer and hides disabled Stripe gateway
+        // Paid topic checkout renders IEMT OPEN UNIVERSITY bank transfer and hides disabled PayPal + retired Stripe/Flutterwave gateways
         $this->actingAs($student)
             ->get(route('courses.checkout', ['id' => $course->id, 'topic_id' => $paidTopic->id]))
             ->assertOk()
             ->assertSee('IEMT OPEN UNIVERSITY')
             ->assertSee('BANK TRANSFER')
-            ->assertDontSee('value="stripe"', false);
+            ->assertDontSee('value="paypal"', false)
+            ->assertDontSee('value="stripe"', false)
+            ->assertDontSee('value="flutterwave"', false);
 
         // Disabled gateway is rejected server-side
         $this->actingAs($student)
             ->postJson(route('courses.checkout.process', ['id' => $course->id]), [
                 'course_topic_id' => $paidTopic->id,
-                'payment_method' => 'stripe',
+                'payment_method' => 'paypal',
             ])
             ->assertStatus(422);
 

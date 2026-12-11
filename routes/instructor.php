@@ -63,7 +63,6 @@ Route::middleware(['auth', 'role:instructor'])->prefix('instructor')->name('inst
 
     // Earnings routes
     Route::get('/earnings', [EarningsController::class, 'index'])->name('earnings');
-    Route::post('/earnings/stripe-connect', [EarningsController::class, 'connectStripe'])->name('earnings.stripe-connect');
     Route::get('/withdrawals', [EarningsController::class, 'withdrawals'])->name('withdrawals');
     Route::post('/withdrawals', [EarningsController::class, 'storeWithdrawal'])->name('withdrawals.store');
 

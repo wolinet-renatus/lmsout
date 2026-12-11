@@ -17,25 +17,10 @@ class PaymentGatewaySettingSeeder extends Seeder
      */
     public function run(): void
     {
+        // Remove retired gateways (Stripe & Flutterwave)
+        PaymentGatewaySetting::whereIn('identifier', ['stripe', 'flutterwave'])->delete();
+
         $gateways = [
-            [
-                'identifier' => 'stripe',
-                'name' => 'Stripe',
-                'type' => 'online',
-                'credentials' => [
-                    'key' => env('STRIPE_KEY'),
-                    'secret' => env('STRIPE_SECRET'),
-                ],
-            ],
-            [
-                'identifier' => 'flutterwave',
-                'name' => 'Flutterwave',
-                'type' => 'online',
-                'credentials' => [
-                    'public_key' => env('FLUTTERWAVE_PUBLIC_KEY'),
-                    'secret_key' => env('FLUTTERWAVE_SECRET_KEY'),
-                ],
-            ],
             [
                 'identifier' => 'paypal',
                 'name' => 'PayPal',

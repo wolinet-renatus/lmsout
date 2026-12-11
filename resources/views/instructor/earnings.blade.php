@@ -15,18 +15,9 @@
                             <h2>{{ __('instructor.earnings_transactions') }}</h2>
                         </div>
                         <div class="dashboard-header-actions mb-4 d-flex flex-wrap gap-2 align-items-center">
-                            @if($user->stripe_connect_onboarded)
-                                <span class="badge bg-success-subtle text-success py-2 px-3">
-                                    <i class="fa-brands fa-stripe me-1"></i>Stripe Connect Linked ({{ $user->stripe_connect_account_id }})
-                                </span>
-                            @else
-                                <form method="POST" action="{{ route('instructor.earnings.stripe-connect') }}" class="d-inline">
-                                    @csrf
-                                    <button type="submit" class="btn btn-sm btn-outline-primary">
-                                        <i class="fa-brands fa-stripe me-1"></i>Connect Stripe Payouts
-                                    </button>
-                                </form>
-                            @endif
+                            <span class="badge bg-primary-subtle text-primary py-2 px-3">
+                                <i class="fa-solid fa-wallet me-1"></i>Payouts via Pesapal, PayPal &amp; Bank Transfer
+                            </span>
                             <a href="{{ route('instructor.withdrawals') }}" class="theme-btn style-2">
                                 <i class="fa-solid fa-wallet"></i>
                                 {{ __('instructor.withdraw_funds') }}

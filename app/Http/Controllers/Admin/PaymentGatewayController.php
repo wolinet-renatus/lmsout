@@ -25,11 +25,12 @@ class PaymentGatewayController extends Controller
      */
     public function index(): View
     {
-        $gateways = PaymentGatewaySetting::orderBy('type')->orderBy('name')->get();
+        $gateways = PaymentGatewaySetting::whereIn('identifier', ['pesapal', 'paypal', 'offline'])
+            ->orderBy('type')
+            ->orderBy('name')
+            ->get();
 
         $credentialFieldMap = [
-            'stripe' => ['key', 'secret'],
-            'flutterwave' => ['public_key', 'secret_key'],
             'paypal' => ['client_id', 'client_secret', 'mode'],
             'pesapal' => ['consumer_key', 'consumer_secret', 'ipn_id', 'mode'],
         ];

@@ -583,7 +583,7 @@ class DemoContentSeeder extends Seeder
                 $paymentId = DB::table('payments')->insertGetId([
                     'user_id' => $students[0]->id,
                     'enrollment_id' => $firstEnrollment->id,
-                    'payment_method' => 'stripe',
+                    'payment_method' => 'pesapal',
                     'amount' => 79.00,
                     'subtotal' => 79.00,
                     'tax_amount' => 0.00,

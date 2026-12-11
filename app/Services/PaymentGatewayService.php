@@ -20,8 +20,6 @@ class PaymentGatewayService
     protected const CACHE_TTL = 300;
 
     protected array $fallbackCredentials = [
-        'stripe' => ['key' => 'STRIPE_KEY', 'secret' => 'STRIPE_SECRET'],
-        'flutterwave' => ['public_key' => 'FLUTTERWAVE_PUBLIC_KEY', 'secret_key' => 'FLUTTERWAVE_SECRET_KEY'],
         'paypal' => ['client_id' => 'PAYPAL_CLIENT_ID', 'client_secret' => 'PAYPAL_CLIENT_SECRET', 'mode' => 'PAYPAL_MODE'],
         'pesapal' => ['consumer_key' => 'PESAPAL_CONSUMER_KEY', 'consumer_secret' => 'PESAPAL_CONSUMER_SECRET', 'ipn_id' => 'PESAPAL_IPN_ID', 'mode' => 'PESAPAL_MODE'],
     ];
@@ -41,7 +39,11 @@ class PaymentGatewayService
      */
     public function onlineGateways(): Collection
     {
-        return $this->all()->where('type', 'online')->where('is_enabled', true);
+        return $this->all()
+            ->where('type', 'online')
+            ->where('is_enabled', true)
+            ->whereIn('identifier', ['pesapal', 'paypal'])
+            ->values();
     }
 
     /**

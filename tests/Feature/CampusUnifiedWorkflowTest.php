@@ -163,8 +163,8 @@ class CampusUnifiedWorkflowTest extends TestCase
             ['name' => 'Bank Transfer / Deposit', 'type' => 'offline', 'is_enabled' => true, 'offline_instructions' => 'Bank Transfer']
         );
         PaymentGatewaySetting::updateOrCreate(
-            ['identifier' => 'stripe'],
-            ['name' => 'Stripe', 'type' => 'online', 'is_enabled' => true]
+            ['identifier' => 'pesapal'],
+            ['name' => 'Pesapal', 'type' => 'online', 'is_enabled' => true]
         );
         Cache::forget('payment_gateway_settings');
 
@@ -342,7 +342,7 @@ class CampusUnifiedWorkflowTest extends TestCase
             'user_id' => $this->student->id,
             'course_id' => $f2fNoComm->id,
             'enrollment_id' => $enrNoComm->id,
-            'payment_method' => 'stripe',
+            'payment_method' => 'pesapal',
             'amount' => 100000,
             'subtotal' => 100000,
             'status' => Payment::STATUS_COMPLETED,
@@ -374,7 +374,7 @@ class CampusUnifiedWorkflowTest extends TestCase
             'user_id' => $this->student->id,
             'course_id' => $f2fWithComm->id,
             'enrollment_id' => $enrWithComm->id,
-            'payment_method' => 'stripe',
+            'payment_method' => 'pesapal',
             'amount' => 100000,
             'subtotal' => 100000,
             'status' => Payment::STATUS_COMPLETED,
@@ -415,7 +415,7 @@ class CampusUnifiedWorkflowTest extends TestCase
             'course_id' => $f2fNoComm->id,
             'enrollment_id' => $enrollment->id,
             'invoice_id' => $invoice->id,
-            'payment_method' => 'stripe',
+            'payment_method' => 'pesapal',
             'amount' => 50000,
             'subtotal' => 50000,
             'platform_commission' => 50000,
@@ -775,7 +775,7 @@ class CampusUnifiedWorkflowTest extends TestCase
 
         $this->withHeader('Authorization', 'Bearer ' . $studentToken)
             ->postJson('/api/courses/' . $f2fCourse->id . '/enroll', [
-                'payment_method' => 'stripe',
+                'payment_method' => 'pesapal',
             ])
             ->assertStatus(422)
             ->assertJsonPath('requires_applicant_form', true);

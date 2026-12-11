@@ -19,8 +19,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Stripe\Stripe;
-use Stripe\PaymentIntent;
 use App\Mail\StudentCourseEnrollmentMail;
 use App\Mail\InstructorCourseEnrollmentMail;
 use Illuminate\Support\Facades\Mail;
@@ -216,59 +214,7 @@ class CourseEnrollmentController extends Controller
                     }
                 }
             }
-            if ($price > 0 && $paymentMethod === Payment::PAYMENT_METHOD_STRIPE) {
-                $credentials = $this->credentials('stripe');
-                $stripeSecret = $credentials['secret'] ?? '';
-
-                if (empty($stripeSecret)) {
-                    throw new \Exception('Stripe credentials are not configured.');
-                }
-
-                Stripe::setApiKey($stripeSecret);
-
-                $paymentIntent = PaymentIntent::create([
-                    'amount' => (int) ($price * 100), // convert to cents
-                    'currency' => strtolower($this->settingsRepository->get('platform.general.default_currency', 'INR')),
-                    'payment_method_types' => ['card'],
-                    'metadata' => [
-                        'course_id' => $courseIdToUse,
-                        'user_id' => $user->id,
-                    ],
-                ]);
-
-                $enrollment = Enrollment::firstOrCreate([
-                    'user_id' => $user->id,
-                    'course_id' => $courseIdToUse,
-                ], [
-                    'status' => Enrollment::STATUS_PENDING,
-                ]);
-
-                $payment = Payment::create([
-                    'enrollment_id' => $enrollment->id,
-                    'bundle_id' => $isBundle ? $course->id : null,
-                    'payment_method' => Payment::PAYMENT_METHOD_STRIPE,
-                    'amount' => $price,
-                    'status' => Payment::STATUS_PENDING,
-                    'stripe_payment_intent_id' => $paymentIntent->id,
-                    'stripe_client_secret' => $paymentIntent->client_secret,
-                    'coupon_id' => $appliedCoupon?->id,
-                    'discount_amount' => $discountAmount,
-                ]);
-
-                $enrollment->update(['payment_id' => $payment->id]);
-
-                DB::commit();
-
-                return response()->json([
-                    'success' => true,
-                    'payment_intent_id' => $paymentIntent->id,
-                    'client_secret' => $paymentIntent->client_secret,
-                    'publishable_key' => $credentials['key'] ?? '',
-                    'enrollment_id' => $enrollment->id,
-                    'bundle_id' => $isBundle ? $course->id : null,
-                    'amount' => $price,
-                ]);
-            } elseif ($price > 0 && $paymentMethod === Payment::PAYMENT_METHOD_PESAPAL) {
+            if ($price > 0 && $paymentMethod === Payment::PAYMENT_METHOD_PESAPAL) {
                 try {
                     $pesapalService = app(\App\Services\PesapalService::class);
 
@@ -435,89 +381,6 @@ class CourseEnrollmentController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage() ?: 'An error occurred during enrollment. Please try again.',
-            ], 500);
-        }
-    }
-
-    /**
-     * Stripe verify.
-     */
-    public function stripeVerify(Request $request)
-    {
-        $request->validate([
-            'payment_intent_id' => 'required|string',
-            'enrollment_id' => 'required|exists:enrollments,id',
-        ]);
-
-        $enrollment = Enrollment::with('payment')->findOrFail($request->enrollment_id);
-
-        if (!$enrollment->payment || $enrollment->payment->stripe_payment_intent_id !== $request->payment_intent_id) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Invalid payment details.'
-            ], 400);
-        }
-
-        $credentials = $this->credentials('stripe');
-        $stripeSecret = $credentials['secret'] ?? '';
-
-        if (empty($stripeSecret)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Stripe credentials are not configured.'
-            ], 500);
-        }
-
-        Stripe::setApiKey($stripeSecret);
-
-        try {
-            $paymentIntent = PaymentIntent::retrieve($request->payment_intent_id);
-
-            if ($paymentIntent->status === 'succeeded') {
-                DB::beginTransaction();
-                try {
-                    $enrollment->payment->update([
-                        'status' => Payment::STATUS_COMPLETED,
-                    ]);
-
-                    $enrollment->update([
-                        'status' => Enrollment::STATUS_APPROVED,
-                        'enrolled_at' => now(),
-                    ]);
-
-                    $this->processRevenueShare($enrollment);
-
-                    DB::commit();
-
-                    $this->sendEnrollmentNotifications($enrollment);
-
-                    $bundleData = $this->buildBundleCoursesData($enrollment->fresh('payment'));
-
-                    return response()->json([
-                        'success'        => true,
-                        'message'        => 'Payment successful! You have been enrolled.',
-                        'enrollment_id'  => $enrollment->id,
-                        'bundle_id'      => $bundleData['bundle_id'] ?? null,
-                        'bundle_title'   => $bundleData['bundle_title'] ?? null,
-                        'bundle_courses' => $bundleData['courses'] ?? [],
-                    ]);
-                } catch (\Exception $e) {
-                    DB::rollBack();
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'An error occurred processing your payment.'
-                    ], 500);
-                }
-            } else {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Stripe payment not succeeded. Status: ' . $paymentIntent->status,
-                ], 400);
-            }
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to retrieve Stripe payment: ' . $e->getMessage()
             ], 500);
         }
     }

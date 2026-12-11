@@ -170,11 +170,8 @@
                                 <select class="form-control" name="payment_method"
                                     onchange="document.getElementById('filterForm').submit()">
                                     <option value="">All Methods</option>
-                                    <option value="stripe" {{ request('payment_method') == 'stripe' ? 'selected' : '' }}>
-                                        Stripe</option>
-                                    <option value="flutterwave"
-                                        {{ request('payment_method') == 'flutterwave' ? 'selected' : '' }}>Flutterwave
-                                    </option>
+                                    <option value="pesapal" {{ request('payment_method') == 'pesapal' ? 'selected' : '' }}>
+                                        Pesapal</option>
                                     <option value="paypal" {{ request('payment_method') == 'paypal' ? 'selected' : '' }}>
                                         PayPal</option>
                                     <option value="pesapal" {{ request('payment_method') == 'pesapal' ? 'selected' : '' }}>

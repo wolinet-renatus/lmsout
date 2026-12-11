@@ -1192,11 +1192,6 @@
                                 </a>
                             @endforeach
                         </div>
-                        <div class="d-flex align-items-center gap-3 small text-white-50">
-                            <span><strong class="text-white">{{ number_format($stats['courses']) }}+</strong> {{ __('frontend.courses') }}</span>
-                            <span><strong class="text-white">{{ number_format($stats['students']) }}+</strong> {{ __('frontend.students') }}</span>
-                            <span><strong class="text-white">{{ number_format($stats['instructors']) }}+</strong> {{ __('frontend.instructors') }}</span>
-                        </div>
                     </div>
                 </div>
             </div>

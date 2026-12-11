@@ -251,7 +251,7 @@ class EarningsController extends Controller
         $minimumWithdrawal = (float) settings('withdrawals.settings.minimum_amount', 10);
 
         $data = $request->validate([
-            'method'         => ['required', 'in:bank_transfer,paypal,stripe,pesapal'],
+            'method'         => ['required', 'in:bank_transfer,paypal,pesapal'],
             'amount'         => ['required', 'numeric', 'min:' . $minimumWithdrawal],
             'method_details' => ['nullable', 'string', 'max:255'],
             'notes'          => ['nullable', 'string', 'max:1000'],
@@ -292,50 +292,6 @@ class EarningsController extends Controller
         ToastMagic::success('Withdrawal request submitted successfully. We will review it shortly.');
 
         return redirect()->route('instructor.withdrawals');
-    }
-
-    /**
-     * Connect stripe.
-     */
-    public function connectStripe(Request $request)
-    {
-        $user = $request->user();
-        $stripeSecret = config('services.stripe.secret');
-
-        if ($stripeSecret && class_exists(\Stripe\StripeClient::class)) {
-            try {
-                $stripe = new \Stripe\StripeClient($stripeSecret);
-                if (!$user->stripe_connect_account_id) {
-                    $account = $stripe->accounts->create([
-                        'type' => 'express',
-                        'email' => $user->email,
-                    ]);
-                    $user->update(['stripe_connect_account_id' => $account->id]);
-                }
-
-                $link = $stripe->accountLinks->create([
-                    'account' => $user->stripe_connect_account_id,
-                    'refresh_url' => route('instructor.earnings'),
-                    'return_url' => route('instructor.earnings', ['stripe_connected' => 1]),
-                    'type' => 'account_onboarding',
-                ]);
-
-                return redirect()->away($link->url);
-            } catch (\Throwable $e) {
-                ToastMagic::error('Stripe Connect error: ' . $e->getMessage());
-                return back();
-            }
-        }
-
-        // Sandbox/local fallback when Stripe Connect secret is not configured
-        $accountId = $user->stripe_connect_account_id ?: ('acct_local_' . $user->id);
-        $user->update([
-            'stripe_connect_account_id' => $accountId,
-            'stripe_connect_onboarded' => true,
-        ]);
-
-        ToastMagic::success('Stripe Connect payout account linked (' . $accountId . ').');
-        return back();
     }
 
     /**

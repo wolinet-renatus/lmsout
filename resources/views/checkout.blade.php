@@ -1100,7 +1100,7 @@
                     if (effectivePrice > 0 && paymentMethod === 'pesapal') {
                         e.preventDefault();
                         initPesapalIframe(true);
-                    } else if (effectivePrice > 0 && (paymentMethod === 'stripe' || paymentMethod === 'flutterwave' || paymentMethod === 'paypal')) {
+                    } else if (effectivePrice > 0 && paymentMethod === 'paypal') {
                         e.preventDefault();
                         handleRedirectGatewayCheckout();
                     }

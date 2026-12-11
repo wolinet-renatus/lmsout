@@ -115,7 +115,6 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     // Enrollment
     Route::post('/courses/{id}/enroll', [CourseEnrollmentController::class, 'enroll']);
     Route::post('/bundles/{id}/checkout', [CourseEnrollmentController::class, 'enrollBundle']);
-    Route::post('/payments/stripe/verify', [CourseEnrollmentController::class, 'stripeVerify']);
     Route::post('/payments/pesapal/verify', [CourseEnrollmentController::class, 'pesapalVerify']);
     Route::get('/user/courses', [CourseController::class, 'myCourses']);
     Route::get('/user/certificates', [CertificateController::class, 'index']);

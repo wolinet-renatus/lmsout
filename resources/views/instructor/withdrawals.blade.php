@@ -89,8 +89,6 @@
                                                     {{ __('instructor.bank_transfer') }}</option>
                                                 <option value="paypal" {{ old('method') === 'paypal' ? 'selected' : '' }}>
                                                     {{ __('instructor.paypal') }}</option>
-                                                <option value="stripe" {{ old('method') === 'stripe' ? 'selected' : '' }}>
-                                                    {{ __('instructor.stripe') }}</option>
                                                 <option value="pesapal" {{ old('method') === 'pesapal' ? 'selected' : '' }}>
                                                     {{ __('instructor.pesapal') }}</option>
                                             </select>

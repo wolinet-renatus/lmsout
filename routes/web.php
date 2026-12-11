@@ -83,8 +83,6 @@ Route::get('/bundles', [BundleController::class, 'index'])->name('bundles.index'
 Route::get('/bundles/{id}', [BundleController::class, 'show'])->name('bundles.show');
 
 // Payment callbacks
-Route::get('/payment/stripe/callback', [CourseEnrollmentController::class, 'stripeCallback'])->name('payment.stripe.callback');
-Route::get('/payment/flutterwave/callback', [CourseEnrollmentController::class, 'flutterwaveCallback'])->name('payment.flutterwave.callback');
 Route::get('/payment/paypal/callback', [CourseEnrollmentController::class, 'paypalCallback'])->name('payment.paypal.callback');
 Route::match(['get', 'post'], '/payment/pesapal/callback', [CourseEnrollmentController::class, 'pesapalCallback'])->name('payment.pesapal.callback');
 Route::match(['get', 'post'], '/payment/pesapal/ipn', [CourseEnrollmentController::class, 'pesapalIpn'])->name('payment.pesapal.ipn');

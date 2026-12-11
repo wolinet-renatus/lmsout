@@ -59,9 +59,7 @@ class PaymentsController extends Controller
         $payment->transaction_id = $payment->transaction_id
             ?: ($payment->pesapal_confirmation_code
                 ?: ($payment->receipt_number
-                    ?: ($payment->pesapal_order_tracking_id
-                        ?: ($payment->flutterwave_transaction_id
-                            ?: $payment->flutterwave_tx_ref))));
+                    ?: $payment->pesapal_order_tracking_id));
 
         $payment->status_class = match ($payment->status) {
             Payment::STATUS_COMPLETED => 'graded',
@@ -263,7 +261,6 @@ class PaymentsController extends Controller
         $defaults = [
             '' => 'All methods',
             Payment::PAYMENT_METHOD_PESAPAL => 'Pesapal',
-            Payment::PAYMENT_METHOD_STRIPE => 'Stripe',
             'cash' => 'Cash',
             'bank_transfer' => 'Bank Transfer',
             'mobile_money' => 'Mobile Money',

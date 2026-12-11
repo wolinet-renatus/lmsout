@@ -48,7 +48,7 @@ class CheckoutRequest extends FormRequest
         }
         
         $rules = [
-            'payment_method' => [$isFree ? 'nullable' : 'required', Rule::in(['offline', 'stripe', 'flutterwave', 'paypal', 'pesapal'])],
+            'payment_method' => [$isFree ? 'nullable' : 'required', Rule::in(['offline', 'paypal', 'pesapal'])],
         ];
 
         if ($paymentMethod === 'offline') {
