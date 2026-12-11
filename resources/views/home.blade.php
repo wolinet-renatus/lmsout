@@ -139,6 +139,17 @@
         line-height: 1.4;
         margin: 0;
     }
+    .lmsout-wide {
+        max-width: 100%;
+        padding-left: 32px;
+        padding-right: 32px;
+    }
+    @media (max-width: 991.98px) {
+        .lmsout-wide { padding-left: 16px; padding-right: 16px; }
+    }
+    .lmsout-home-pagination nav { width: 100%; }
+    .lmsout-home-pagination nav > div.d-sm-flex { width: 100%; justify-content: space-between !important; align-items: center; gap: 10px; }
+    .lmsout-home-pagination nav p.small { margin-bottom: 0; }
     .lmsout-home-catalog-panel {
         background: #ffffff;
         border: 1px solid #e2e8f0;
@@ -1106,7 +1117,7 @@
     <!-- 1. Hero Section -->
     <!-- 1. Compact Hero Strip (Courses visible immediately above the fold) -->
     <section class="lmsout-home-hero">
-        <div class="container">
+        <div class="container-fluid lmsout-wide">
             <div class="row align-items-center g-3">
                 <div class="col-lg-6">
                     <div class="lmsout-home-hero__eyebrow">
@@ -1149,7 +1160,7 @@
 
     <!-- 2. Two-Column Body: Left Sidebar (Why Learn + Categories) & Right Main (Featured + Most Popular Courses) -->
     <section class="lmsout-sec py-4" style="background-color: #f8fafc;">
-        <div class="container">
+        <div class="container-fluid lmsout-wide">
             <div class="row g-4 align-items-start">
                 <!-- Left Sidebar -->
                 <aside class="col-lg-3 col-xl-3">
@@ -1301,9 +1312,6 @@
                         </div>
                         @if(method_exists($featuredCourses, 'hasPages') && $featuredCourses->hasPages())
                             <div class="lmsout-home-pagination">
-                                <span class="small text-muted">
-                                    Showing {{ $featuredCourses->firstItem() }}–{{ $featuredCourses->lastItem() }} of {{ $featuredCourses->total() }} courses
-                                </span>
                                 <div>
                                     {{ $featuredCourses->fragment('featured-courses')->onEachSide(1)->links('pagination::bootstrap-5') }}
                                 </div>
@@ -1330,9 +1338,6 @@
                         </div>
                         @if(isset($popularCourses) && method_exists($popularCourses, 'hasPages') && $popularCourses->hasPages())
                             <div class="lmsout-home-pagination">
-                                <span class="small text-muted">
-                                    Showing {{ $popularCourses->firstItem() }}–{{ $popularCourses->lastItem() }} of {{ $popularCourses->total() }} courses
-                                </span>
                                 <div>
                                     {{ $popularCourses->fragment('popular-courses')->onEachSide(1)->links('pagination::bootstrap-5') }}
                                 </div>
@@ -1346,7 +1351,7 @@
 
     <!-- 8. Learn from top instructors -->
     <section class="lmsout-sec">
-        <div class="container">
+        <div class="container-fluid lmsout-wide">
             <div class="text-center mb-4">
                 <span class="lmsout-sec__eyebrow">INSTRUCTORS</span>
                 <h2 class="lmsout-sec__title mb-1">Learn from top instructors</h2>
@@ -1392,7 +1397,7 @@
 
     <!-- 9. What learners say -->
     <section class="lmsout-sec lmsout-sec--gray">
-        <div class="container">
+        <div class="container-fluid lmsout-wide">
             <div class="text-center mb-4">
                 <span class="lmsout-sec__eyebrow">TESTIMONIALS</span>
                 <h2 class="lmsout-sec__title">What learners say</h2>
@@ -1439,7 +1444,7 @@
 
     <!-- 11. Newsletter Inbox Card -->
     <section class="lmsout-sec pt-2">
-        <div class="container">
+        <div class="container-fluid lmsout-wide">
             <div class="lmsout-inbox-box">
                 <div class="lmsout-inbox-box__left">
                     <span class="lmsout-inbox-box__icon"><i class="fa-regular fa-envelope"></i></span>
