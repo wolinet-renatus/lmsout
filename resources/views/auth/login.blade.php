@@ -9,17 +9,17 @@
 @section('content')
 <div class="out-auth-layout">
     <!-- Left: Clean Institutional Showcase Panel -->
-    <div class="out-auth-showcase" style="justify-content: center; gap: 28px;">
-        <!-- Brand Logo Only (Clear Medium Size) -->
-        <a href="{{ route('home') }}" class="out-auth-showcase__brand" style="text-decoration: none;" aria-label="The Open University of Tanzania">
-            <span style="display: inline-flex; align-items: center; background: #ffffff; padding: 12px 22px; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,0.16);">
-                <img src="{{ $logoUrl }}" alt="The Open University of Tanzania" style="height: 76px; width: auto; max-width: 260px; object-fit: contain; display: block;">
+    <div class="out-auth-showcase" style="justify-content: center; align-items: center; text-align: center; gap: 28px;">
+        <!-- Brand Logo Only (Centered Clear Medium Size) -->
+        <a href="{{ route('home') }}" class="out-auth-showcase__brand" style="text-decoration: none; justify-content: center;" aria-label="The Open University of Tanzania">
+            <span style="display: inline-flex; align-items: center; justify-content: center; background: #ffffff; padding: 14px 24px; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,0.16);">
+                <img src="{{ $logoUrl }}" alt="The Open University of Tanzania" style="height: 82px; width: auto; max-width: 260px; object-fit: contain; display: block;">
             </span>
         </a>
 
         <!-- Main Showcase Title -->
-        <div class="out-auth-showcase__content" style="margin: 0;">
-            <h1 class="out-auth-heading" style="margin-bottom: 0;">
+        <div class="out-auth-showcase__content" style="margin: 0; text-align: center;">
+            <h1 class="out-auth-heading" style="margin-bottom: 0; text-align: center;">
                 Unified Short Course <span>Learning Management System</span>
             </h1>
         </div>
