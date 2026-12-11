@@ -863,10 +863,39 @@
                                         <i class="fa-solid fa-plus"></i>
                                         Add Module
                                     </button>
-                                    <button type="button" class="btn btn-outline-primary btn-sm px-3 py-2 fw-semibold" onclick="addOutModuleTemplate()" title="Scaffold a complete OUT/IEMT Module with Learning Outcomes, Sub-Topics, Practical Activity, Self-Assessment Quiz & Key Terms">
-                                        <i class="fa-solid fa-layer-group me-1"></i>
-                                        Add OUT/IEMT Module Template
-                                    </button>
+                                    <div class="dropdown">
+                                        <button type="button" class="btn btn-outline-primary btn-sm px-3 py-2 fw-semibold dropdown-toggle" id="curriculumTemplateDropdown" data-bs-toggle="dropdown" data-toggle="dropdown" aria-expanded="false" title="Insert reusable OUT/IEMT Module or Multi-Module Course Templates with interactive flashcards, tables, forums, checklists, assignments & quizzes">
+                                            <i class="fa-solid fa-layer-group me-1"></i>
+                                            Use Course / Module Template
+                                        </button>
+                                        <ul class="dropdown-menu shadow-sm border-0" aria-labelledby="curriculumTemplateDropdown" style="min-width: 310px;">
+                                            <li class="px-3 py-1 small text-uppercase text-muted fw-bold" style="font-size:11px;letter-spacing:.04em;">Reusable OUT/IEMT Templates</li>
+                                            <li>
+                                                <button type="button" class="dropdown-item py-2" onclick="applyCurriculumTemplate('out_full_module')">
+                                                    <div class="fw-semibold text-dark"><i class="fa-solid fa-cubes text-primary me-2"></i>OUT/IEMT Full Module (All Features)</div>
+                                                    <div class="small text-muted">Sub-Topics, Video, Flashcards, Data Table, Forum, Checklist, Quiz &amp; Assignment</div>
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <button type="button" class="dropdown-item py-2" onclick="applyCurriculumTemplate('out_short_course_3m')">
+                                                    <div class="fw-semibold text-dark"><i class="fa-solid fa-graduation-cap text-success me-2"></i>3-Module Short Course Starter</div>
+                                                    <div class="small text-muted">Full 3-module course scaffold (Foundations &rarr; Applied &rarr; Capstone)</div>
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <button type="button" class="dropdown-item py-2" onclick="applyCurriculumTemplate('practical_lab')">
+                                                    <div class="fw-semibold text-dark"><i class="fa-solid fa-flask text-info me-2"></i>Practical Lab / Workshop Module</div>
+                                                    <div class="small text-muted">Video Demo, Collaborative Board, Skills Checklist &amp; Rubric Assignment</div>
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <button type="button" class="dropdown-item py-2" onclick="applyCurriculumTemplate('assessment_review')">
+                                                    <div class="fw-semibold text-dark"><i class="fa-solid fa-clipboard-check text-warning me-2"></i>Revision &amp; Assessment Module</div>
+                                                    <div class="small text-muted">Key Terms, Flashcards Game, Multi-Type Quiz &amp; Q&amp;A Forum</div>
+                                                </button>
+                                            </li>
+                                        </ul>
+                                    </div>
                                 </div>
                                 <div class="d-inline-flex align-items-center gap-2 px-3 py-2 rounded border bg-light small text-muted">
                                     <i class="fa-solid fa-shield-halved text-primary"></i>

@@ -248,6 +248,8 @@ class GenerateFullCourseAction
                     'course_id' => $created->id,
                     'title' => mb_substr((string) $topicData['title'], 0, 255),
                     'description' => $topicData['description'] ?? null,
+                    'is_free' => $tIdx === 0 || ($created->pricing_model === 'free'),
+                    'price' => 0,
                     'completion_rule' => 'all_items',
                     'unlock_rule' => $unlockRule,
                     'xp_points' => max(5, (int) ($topicData['xp_points'] ?? 20)),

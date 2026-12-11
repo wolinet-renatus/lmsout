@@ -343,12 +343,13 @@ class GeminiService
             : 'Derive a sharp, specific, university-grade Course Title directly from the request.';
 
         $intelligenceRules = implode("\n", [
-            'DOMAIN INTELLIGENCE & ANTI-TEMPLATE RULES (MANDATORY):',
+            'DOMAIN INTELLIGENCE, OUT/IEMT MODULE->SUB-TOPIC ARCHITECTURE & ANTI-TEMPLATE RULES (MANDATORY):',
             "1. {$titleRule}",
-            '2. Deeply analyze the exact subject domain (e.g., agriculture, law, medicine, accounting, software engineering, Kiswahili literature, nursing, electrical engineering, business, etc.) and use authentic terminology, real-world standards, tools, frameworks, formulas, case studies, and Tanzanian/East African context where appropriate.',
-            '3. STRICTLY FORBIDDEN generic filler titles or boilerplate such as "Module 1: Introduction", "Core Concepts", "Fundamentals Overview", "Advanced Topics", "Lesson 1: Basics", or placeholder sentences like "In this lesson you will learn...". Every module title, lesson title, quiz question, assignment prompt, and FAQ MUST name concrete subject-matter concepts from this exact course.',
-            '4. Every lesson content_text must be genuinely educational HTML (2-3 focused paragraphs + concrete example, steps, or compact comparison table) that actually teaches the concept.',
-            '5. Every quiz question must test real domain knowledge with plausible distractors and a clear technical explanation — never trivial or template questions.',
+            '2. Deeply analyze the exact subject domain (e.g., digital literacy, agriculture, law, medicine, accounting, software engineering, Kiswahili literature, nursing, electrical engineering, business, etc.) and use authentic terminology, real-world standards, tools, frameworks, formulas, case studies, and Tanzanian/East African context where appropriate.',
+            '3. FOLLOW THE OFFICIAL OUT/IEMT CURRICULUM HIERARCHY: Every module title MUST use "Module N: <Specific Domain Title>" and every core lesson MUST use "Sub-Topic N.M: <Specific Concept Title>".',
+            '4. STRICTLY FORBIDDEN generic filler titles or boilerplate such as "Module 1: Introduction", "Core Concepts", "Fundamentals Overview", "Advanced Topics", "Lesson 1: Basics", or placeholder sentences like "In this lesson you will learn...". Every module title, sub-topic title, interactive activity, quiz question, assignment prompt, and FAQ MUST name concrete subject-matter concepts from this exact course.',
+            '5. BLEND ALL INTERACTIVE MOODLE-BACKED LEARNING FORMATS ACROSS MODULES: Each module must combine teachable "rich_page" sub-topics (structured HTML with Learning Outcomes, real examples, and Key Terms) PLUS at least 2 interactive activities chosen from: "interactive" (flashcards/matching game), "table" (editable comparison/data matrix), "board" (3-column collaborative strategy board), "forum" (applied class discussion prompt), and "checklist" (practical competency checklist). Across the full course, include flashcards, a data table, a discussion forum, a skills checklist, practical rubric assignments, and multi-type quizzes.',
+            '6. Every quiz question must test real domain knowledge with plausible distractors and a clear technical explanation — mix "multiple-choice", "true-false", and "short-answer" items.',
         ]);
 
         $schemaSpec = 'Return ONLY one valid JSON object with exact keys: '
@@ -358,8 +359,8 @@ class GeminiService
             . 'seo_title (string), seo_description (string, <=155 chars), seo_tags (comma-separated domain keywords), '
             . 'marketing_copy (object with email and social strings), '
             . 'faqs (array of 4 objects {question, answer} specific to this course), '
-            . 'topics (array of 3-4 module objects, each with: title, description, xp_points (int), unlock_after_previous (bool), unlock_min_score (int), '
-            . 'lessons: array of 2-3 objects {title, lesson_type ("rich_page"|"interactive"|"checklist"), duration_minutes (int), is_preview (bool), content_text (teachable HTML), interactive_config (null or {"activity_type":"flashcards","cards":[{"front":string,"back":string}]})}, '
+            . 'topics (array of 3-4 module objects titled "Module 1: ...", "Module 2: ...", each with: title, description, xp_points (int), unlock_after_previous (bool), unlock_min_score (int), '
+            . 'lessons: array of 4-5 objects {title (e.g. "Sub-Topic 1.1: ...", "Interactive Game: ...", "Data Table: ...", "Discussion Forum: ...", "Practical Checklist: ..."), lesson_type ("rich_page"|"interactive"|"table"|"board"|"forum"|"checklist"), duration_minutes (int), is_preview (bool), content_text (teachable HTML for rich_page, short intro for interactive types), interactive_config (null for rich_page, OR {"activity_type":"flashcards","cards":[{"front":string,"back":string}]} for interactive, OR {"activity_type":"table","columns":[string,...],"rows":[[string,...]]} for table, OR {"activity_type":"board","columns":[string,string,string],"notes":[{"column":string,"text":string}]} for board, OR {"activity_type":"forum","prompt":string} for forum, OR {"activity_type":"checklist","items":[string,...]} for checklist)}, '
             . 'quizzes: array of 1 quiz object {title, description, passing_score (int 60-80), time_limit (int 15), questions: array of 3 objects {question, type ("multiple-choice"|"true-false"|"short-answer"), options (array of 2-4 strings), correct_answer (int 0-3), correct_answer_text (string or null), explanation (string)}}, '
             . 'assignments: array of 1 object {title, description, instructions, max_score (int 100), rubric (array of {criterion, points, description})}).';
 

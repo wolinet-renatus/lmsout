@@ -894,27 +894,29 @@ function addTopic() {
     renderTopics();
 }
 
-function addOutModuleTemplate() {
-    const base = Date.now();
-    const nextNum = topics.length + 1;
+function buildOutFullModuleObject(moduleNum, customTitle = null, customDesc = null, idSeed = null) {
+    const base = idSeed || (Date.now() * 10);
     const sub1Id = base + 1;
     const sub2Id = base + 2;
-    const keyTermsId = base + 3;
-    const quizId = base + 4;
-    const pracId = base + 5;
+    const flashId = base + 3;
+    const tableId = base + 4;
+    const forumId = base + 5;
     const checklistId = base + 6;
+    const keyTermsId = base + 7;
+    const pracId = base + 8;
+    const quizId = base + 9;
 
-    const topic = {
+    return {
         id: base,
-        title: `Module ${nextNum}: Module Title`,
-        description: 'By the end of this module, learners should be able to:\n1. Explain core concepts and foundational principles.\n2. Apply practical workflows in real-world tasks.',
-        isFree: true,
+        title: customTitle || `Module ${moduleNum}: Module Title`,
+        description: customDesc || 'By the end of this module, learners should be able to:\n1. Explain core concepts and foundational principles.\n2. Apply practical workflows in real-world tasks.',
+        isFree: moduleNum === 1,
         price: 0,
-        xpPoints: 30,
+        xpPoints: 50,
         lessons: [
             {
                 id: sub1Id,
-                title: `Sub-Topic ${nextNum}.1: Core Concepts & Learning Outcomes`,
+                title: `Sub-Topic ${moduleNum}.1: Core Concepts & Learning Outcomes`,
                 type: 'lesson',
                 lessonType: 'rich_page',
                 description: 'Foundational concepts, definitions, and module roadmap.',
@@ -923,15 +925,15 @@ function addOutModuleTemplate() {
                 videoType: 'rich_page',
                 videoUrl: '',
                 videoFile: null,
-                duration: '15',
+                duration: '20',
                 completionRule: 'view',
                 xpPoints: 10,
-                isPreview: true,
+                isPreview: moduleNum === 1,
                 isLive: false,
             },
             {
                 id: sub2Id,
-                title: `Sub-Topic ${nextNum}.2: Applied Demonstration & Walkthrough`,
+                title: `Sub-Topic ${moduleNum}.2: Applied Demonstration & Walkthrough`,
                 type: 'lesson',
                 lessonType: 'video',
                 description: 'Step-by-step demonstration and guided practice.',
@@ -941,14 +943,105 @@ function addOutModuleTemplate() {
                 videoUrl: '',
                 videoFile: null,
                 duration: '15',
-                completionRule: 'manual',
+                completionRule: 'view',
+                xpPoints: 10,
+                isPreview: false,
+                isLive: false,
+            },
+            {
+                id: flashId,
+                title: `Interactive Game ${moduleNum}.1: Concept Recall Flashcards`,
+                type: 'lesson',
+                lessonType: 'interactive',
+                description: 'Flip each card to reinforce essential terminology and applied decisions.',
+                contentText: '',
+                interactiveConfig: {
+                    activity_type: 'flashcards',
+                    cards: [
+                        { front: 'Core Concept #1 — Replace with key question or term', back: 'Clear, concise answer or real-world explanation.' },
+                        { front: 'Core Concept #2 — Replace with scenario prompt', back: 'Recommended action or verified principle.' }
+                    ]
+                },
+                videoType: 'interactive',
+                videoUrl: '',
+                videoFile: null,
+                duration: '10',
+                completionRule: 'min_score',
+                xpPoints: 15,
+                isPreview: false,
+                isLive: false,
+            },
+            {
+                id: tableId,
+                title: `Interactive Data Table ${moduleNum}.1: Reference & Comparison Matrix`,
+                type: 'lesson',
+                lessonType: 'table',
+                description: 'Editable comparison table learners can study and extend.',
+                contentText: '',
+                interactiveConfig: {
+                    activity_type: 'table',
+                    columns: ['Concept / Tool', 'Key Characteristic', 'Practical Application'],
+                    rows: [
+                        ['Example Item A', 'Core feature or rule', 'Where learners apply it'],
+                        ['Example Item B', 'Alternative approach', 'When to choose this option']
+                    ]
+                },
+                videoType: 'table',
+                videoUrl: '',
+                videoFile: null,
+                duration: '10',
+                completionRule: 'view',
+                xpPoints: 10,
+                isPreview: false,
+                isLive: false,
+            },
+            {
+                id: forumId,
+                title: `Module ${moduleNum} Discussion Forum: Applied Reflection`,
+                type: 'lesson',
+                lessonType: 'forum',
+                description: 'Peer-to-peer discussion and instructor Q&A.',
+                contentText: '',
+                interactiveConfig: {
+                    activity_type: 'forum',
+                    prompt: 'Share one real-world example of how you applied the concepts from this module and comment on a classmate\'s post.'
+                },
+                videoType: 'forum',
+                videoUrl: '',
+                videoFile: null,
+                duration: '10',
+                completionRule: 'view',
+                xpPoints: 10,
+                isPreview: false,
+                isLive: false,
+            },
+            {
+                id: checklistId,
+                title: `Self-Assessment Section B: Practical Skills Checklist`,
+                type: 'lesson',
+                lessonType: 'checklist',
+                description: 'Tick off each practical competency as you master it.',
+                contentText: '',
+                interactiveConfig: {
+                    activity_type: 'checklist',
+                    items: [
+                        'Explain the core concepts and terminology of this module',
+                        'Complete the guided practical walkthrough independently',
+                        'Review and verify all key terms before attempting the quiz'
+                    ]
+                },
+                videoType: 'checklist',
+                videoUrl: '',
+                videoFile: null,
+                duration: '10',
+                completionRule: 'view',
                 xpPoints: 10,
                 isPreview: false,
                 isLive: false,
             },
             {
                 id: keyTermsId,
-                title: `Key Terms & Module ${nextNum} Summary`,
+                title: `Key Terms & Module ${moduleNum} Glossary`,
                 type: 'lesson',
                 lessonType: 'rich_page',
                 description: 'Glossary of essential terms and module takeaways.',
@@ -962,63 +1055,313 @@ function addOutModuleTemplate() {
                 xpPoints: 5,
                 isPreview: false,
                 isLive: false,
-            },
-            {
-                id: checklistId,
-                title: `Self-Assessment Section B: Practical Skills Checklist`,
-                type: 'lesson',
-                lessonType: 'workspace_checklist',
-                description: 'Tick off each practical skill as you master it.',
-                contentText: '',
-                interactiveConfig: {
-                    kind: 'checklist',
-                    items: [
-                        { label: 'Demonstrate core concept setup', done: false },
-                        { label: 'Complete practical activity independently', done: false }
-                    ]
-                },
-                videoType: 'rich_page',
-                videoUrl: '',
-                videoFile: null,
-                duration: '10',
-                completionRule: 'view',
-                xpPoints: 5,
-                isPreview: false,
-                isLive: false,
             }
         ],
         quizzes: [
             {
                 id: quizId,
-                title: `Module ${nextNum} Self-Assessment Quiz (Section A)`,
+                title: `Module ${moduleNum} Self-Assessment Quiz (Section A)`,
                 type: 'quiz',
-                description: 'Short-answer and objective knowledge check for this module.',
-                questions: [],
+                description: 'Multi-type knowledge check synced with the Sovereign Moodle Engine.',
                 passingScore: 60,
-                timeLimit: 15
+                timeLimit: 15,
+                questions: [
+                    {
+                        id: base + 91,
+                        question: `Which statement best summarizes the main learning outcome of Module ${moduleNum}?`,
+                        type: 'multiple-choice',
+                        options: [
+                            'Applying structured domain principles to solve real-world tasks accurately',
+                            'Memorizing definitions without practical verification',
+                            'Skipping documentation and review steps',
+                            'None of the above'
+                        ],
+                        correctAnswer: 0,
+                        explanation: 'Replace this starter question with a domain-specific check for your module.',
+                        marks: 1
+                    },
+                    {
+                        id: base + 92,
+                        question: 'Reviewing practical checklists and verifying outputs improves long-term skill retention.',
+                        type: 'true-false',
+                        options: ['True', 'False'],
+                        correctAnswer: 0,
+                        explanation: 'True. Active recall and hands-on verification strengthen mastery.',
+                        marks: 1
+                    }
+                ]
             }
         ],
         assignments: [
             {
                 id: pracId,
-                title: `Practical Activity ${nextNum}.1: Hands-On Task`,
+                title: `Practical Activity ${moduleNum}.1: Hands-On Task`,
                 type: 'assignment',
                 description: 'Complete the practical exercise and submit your work.',
-                instructions: 'Follow the step-by-step instructions and upload your output.',
+                instructions: 'Follow the step-by-step instructions and upload your PDF, screenshot, or document.',
+                maxScore: 100,
+                rubric: [
+                    { criterion: 'Accuracy & Completeness', points: 40, description: 'All required steps completed accurately.' },
+                    { criterion: 'Applied Analysis / Execution', points: 40, description: 'Demonstrates practical mastery of module skills.' },
+                    { criterion: 'Clarity & Presentation', points: 20, description: 'Clean, well-structured submission.' }
+                ],
                 attachments: []
             }
         ],
         items: [
             { id: sub1Id, type: 'lesson' },
             { id: sub2Id, type: 'lesson' },
+            { id: flashId, type: 'lesson' },
+            { id: tableId, type: 'lesson' },
+            { id: forumId, type: 'lesson' },
+            { id: checklistId, type: 'lesson' },
             { id: pracId, type: 'assignment' },
             { id: quizId, type: 'quiz' },
-            { id: checklistId, type: 'lesson' },
             { id: keyTermsId, type: 'lesson' }
         ]
     };
-    topics.push(topic);
+}
+
+function applyCurriculumTemplate(templateKey) {
+    const startNum = topics.length + 1;
+    const seedBase = Date.now() * 100;
+
+    if (templateKey === 'out_full_module') {
+        topics.push(buildOutFullModuleObject(startNum, null, null, seedBase));
+    } else if (templateKey === 'out_short_course_3m') {
+        const defs = [
+            {
+                title: `Module ${startNum}: Foundations & Core Principles`,
+                desc: 'Establish foundational concepts, terminology, and essential workflows.'
+            },
+            {
+                title: `Module ${startNum + 1}: Applied Tools & Practical Workflows`,
+                desc: 'Apply core concepts using real-world tools, data tables, and collaborative labs.'
+            },
+            {
+                title: `Module ${startNum + 2}: Capstone Practice & Competency Evaluation`,
+                desc: 'Synthesize skills in a graded capstone assignment and final self-assessment.'
+            }
+        ];
+        defs.forEach((d, idx) => {
+            topics.push(buildOutFullModuleObject(startNum + idx, d.title, d.desc, seedBase + (idx * 200)));
+        });
+    } else if (templateKey === 'practical_lab') {
+        const base = seedBase;
+        const vidId = base + 1;
+        const boardId = base + 2;
+        const chkId = base + 3;
+        const pracId = base + 4;
+        topics.push({
+            id: base,
+            title: `Module ${startNum}: Practical Lab & Workshop`,
+            description: 'Hands-on demonstration, collaborative strategy board, skills checklist, and rubric-graded lab submission.',
+            isFree: startNum === 1,
+            price: 0,
+            xpPoints: 50,
+            lessons: [
+                {
+                    id: vidId,
+                    title: `Sub-Topic ${startNum}.1: Live Lab Walkthrough Video`,
+                    type: 'lesson',
+                    lessonType: 'video',
+                    description: 'Step-by-step demonstration of the lab workflow.',
+                    contentText: '',
+                    interactiveConfig: null,
+                    videoType: 'rustfs',
+                    videoUrl: '',
+                    videoFile: null,
+                    duration: '15',
+                    completionRule: 'view',
+                    xpPoints: 10,
+                    isPreview: false,
+                    isLive: false,
+                },
+                {
+                    id: boardId,
+                    title: `Collaborative Strategy Board: Plan -> Build -> Verify`,
+                    type: 'lesson',
+                    lessonType: 'board',
+                    description: 'Organize lab observations and action items across 3 columns.',
+                    contentText: '',
+                    interactiveConfig: {
+                        activity_type: 'board',
+                        prompt: 'Track your lab progress across Plan, Build, and Verify.',
+                        columns: ['Plan', 'Build', 'Verify'],
+                        notes: [
+                            { column: 'Plan', text: 'Define requirements and gather sample data' },
+                            { column: 'Build', text: 'Execute core practical steps cleanly' },
+                            { column: 'Verify', text: 'Test outputs against rubric criteria' }
+                        ]
+                    },
+                    videoType: 'board',
+                    videoUrl: '',
+                    videoFile: null,
+                    duration: '15',
+                    completionRule: 'view',
+                    xpPoints: 15,
+                    isPreview: false,
+                    isLive: false,
+                },
+                {
+                    id: chkId,
+                    title: `Lab Competency Checklist`,
+                    type: 'lesson',
+                    lessonType: 'checklist',
+                    description: 'Verify every lab requirement before submitting.',
+                    contentText: '',
+                    interactiveConfig: {
+                        activity_type: 'checklist',
+                        items: [
+                            'Environment or workspace prepared cleanly',
+                            'All practical steps executed and tested',
+                            'Screenshots or final deliverable exported for submission'
+                        ]
+                    },
+                    videoType: 'checklist',
+                    videoUrl: '',
+                    videoFile: null,
+                    duration: '10',
+                    completionRule: 'view',
+                    xpPoints: 10,
+                    isPreview: false,
+                    isLive: false,
+                }
+            ],
+            quizzes: [],
+            assignments: [
+                {
+                    id: pracId,
+                    title: `Lab Deliverable ${startNum}.1: Practical Submission`,
+                    type: 'assignment',
+                    description: 'Submit your completed lab artifact and brief reflection.',
+                    instructions: 'Upload your final output (PDF, ZIP, screenshot, or link) along with a 3-sentence summary of what you verified.',
+                    maxScore: 100,
+                    rubric: [
+                        { criterion: 'Technical Execution', points: 60, description: 'Working, verified lab output.' },
+                        { criterion: 'Documentation & Reflection', points: 40, description: 'Clear explanation of steps and results.' }
+                    ],
+                    attachments: []
+                }
+            ],
+            items: [
+                { id: vidId, type: 'lesson' },
+                { id: boardId, type: 'lesson' },
+                { id: chkId, type: 'lesson' },
+                { id: pracId, type: 'assignment' }
+            ]
+        });
+    } else if (templateKey === 'assessment_review') {
+        const base = seedBase;
+        const termsId = base + 1;
+        const flashId = base + 2;
+        const forumId = base + 3;
+        const quizId = base + 4;
+        topics.push({
+            id: base,
+            title: `Module ${startNum}: Revision & Competency Assessment`,
+            description: 'Consolidate key terms, play flashcards recall, discuss open questions, and pass the final quiz.',
+            isFree: false,
+            price: 0,
+            xpPoints: 40,
+            lessons: [
+                {
+                    id: termsId,
+                    title: `Key Terms & Exam Summary Sheet`,
+                    type: 'lesson',
+                    lessonType: 'rich_page',
+                    description: 'Concise revision notes and essential glossary.',
+                    contentText: '<h4>Revision Summary</h4><p>Summarize the top takeaways and key terms learners should master before taking the assessment.</p>',
+                    interactiveConfig: null,
+                    videoType: 'rich_page',
+                    videoUrl: '',
+                    videoFile: null,
+                    duration: '15',
+                    completionRule: 'view',
+                    xpPoints: 10,
+                    isPreview: false,
+                    isLive: false,
+                },
+                {
+                    id: flashId,
+                    title: `Revision Game: Quick-Recall Flashcards`,
+                    type: 'lesson',
+                    lessonType: 'interactive',
+                    description: 'Rapid recall practice before the graded quiz.',
+                    contentText: '',
+                    interactiveConfig: {
+                        activity_type: 'flashcards',
+                        cards: [
+                            { front: 'Key Revision Question 1', back: 'Concise verified answer.' },
+                            { front: 'Key Revision Question 2', back: 'Concise verified answer.' }
+                        ]
+                    },
+                    videoType: 'interactive',
+                    videoUrl: '',
+                    videoFile: null,
+                    duration: '10',
+                    completionRule: 'min_score',
+                    xpPoints: 15,
+                    isPreview: false,
+                    isLive: false,
+                },
+                {
+                    id: forumId,
+                    title: `Exam Prep Q&A Discussion Forum`,
+                    type: 'lesson',
+                    lessonType: 'forum',
+                    description: 'Ask final questions and help peers prepare.',
+                    contentText: '',
+                    interactiveConfig: {
+                        activity_type: 'forum',
+                        prompt: 'Post any remaining question from the course modules or share one study tip that helped you prepare.'
+                    },
+                    videoType: 'forum',
+                    videoUrl: '',
+                    videoFile: null,
+                    duration: '10',
+                    completionRule: 'view',
+                    xpPoints: 5,
+                    isPreview: false,
+                    isLive: false,
+                }
+            ],
+            quizzes: [
+                {
+                    id: quizId,
+                    title: `Module ${startNum} Final Assessment Quiz`,
+                    type: 'quiz',
+                    description: 'Comprehensive mastery evaluation.',
+                    passingScore: 70,
+                    timeLimit: 25,
+                    questions: [
+                        {
+                            id: base + 41,
+                            question: 'Replace with a capstone multiple-choice question testing applied mastery.',
+                            type: 'multiple-choice',
+                            options: ['Correct applied answer', 'Plausible distractor A', 'Plausible distractor B', 'Plausible distractor C'],
+                            correctAnswer: 0,
+                            explanation: 'Explain why Option A is correct.',
+                            marks: 2
+                        }
+                    ]
+                }
+            ],
+            assignments: [],
+            items: [
+                { id: termsId, type: 'lesson' },
+                { id: flashId, type: 'lesson' },
+                { id: forumId, type: 'lesson' },
+                { id: quizId, type: 'quiz' }
+            ]
+        });
+    }
+
     renderTopics();
+}
+
+function addOutModuleTemplate() {
+    applyCurriculumTemplate('out_full_module');
 }
 
 function renderTopics() {

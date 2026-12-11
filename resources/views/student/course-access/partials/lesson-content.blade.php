@@ -171,9 +171,10 @@
                                 @php $tasks = is_array($icfg['items'] ?? null) ? $icfg['items'] : ['Complete lesson reading', 'Verify key takeaways']; @endphp
                                 <div class="list-group">
                                     @foreach ($tasks as $tIdx => $taskText)
+                                        @php $taskLabel = is_array($taskText) ? ($taskText['label'] ?? $taskText['text'] ?? '') : (string) $taskText; @endphp
                                         <label class="list-group-item d-flex align-items-center gap-3" style="cursor:pointer;">
                                             <input type="checkbox" class="form-check-input mt-0" onchange="const all=this.closest('.list-group').querySelectorAll('input[type=checkbox]');const done=[...all].filter(i=>i.checked).length;if(done===all.length){document.getElementById('mark-complete-btn')?.removeAttribute('disabled');}">
-                                            <span>{{ $taskText }}</span>
+                                            <span>{{ $taskLabel }}</span>
                                         </label>
                                     @endforeach
                                 </div>
@@ -196,13 +197,23 @@
                                 </div>
                                 <button type="button" class="btn btn-sm btn-outline-primary" onclick="const tb=document.querySelector('#nativeCollabTable-{{ $lesson->id }} tbody');const tr=tb.rows[0].cloneNode(true);[...tr.cells].forEach(c=>c.textContent='New entry');tb.appendChild(tr);"><i class="fas fa-plus me-1"></i>Add Row</button>
                             @elseif ($actType === 'board')
-                                @php $bCols = is_array($icfg['columns'] ?? null) ? $icfg['columns'] : ['Ideas', 'In Progress', 'Verified']; @endphp
+                                @php
+                                    $bCols = is_array($icfg['columns'] ?? null) ? $icfg['columns'] : ['Ideas', 'In Progress', 'Verified'];
+                                    $bNotes = is_array($icfg['notes'] ?? null) ? $icfg['notes'] : [];
+                                @endphp
                                 <div class="row g-3">
                                     @foreach ($bCols as $bCol)
+                                        @php
+                                            $colNotes = array_values(array_filter($bNotes, fn ($n) => is_array($n) && (($n['column'] ?? '') === $bCol)));
+                                        @endphp
                                         <div class="col-md-4">
                                             <div class="p-3 rounded-3 bg-light border h-100">
                                                 <h6 class="fw-bold text-primary mb-2">{{ $bCol }}</h6>
-                                                <div class="p-2 rounded bg-white border small mb-2">{{ $icfg['prompt'] ?? 'Post ideas and reflections for ' . $bCol }}</div>
+                                                @forelse ($colNotes as $cNote)
+                                                    <div class="p-2 rounded bg-white border small mb-2">{{ $cNote['text'] ?? '' }}</div>
+                                                @empty
+                                                    <div class="p-2 rounded bg-white border small mb-2">{{ $icfg['prompt'] ?? 'Post ideas and reflections for ' . $bCol }}</div>
+                                                @endforelse
                                             </div>
                                         </div>
                                     @endforeach
