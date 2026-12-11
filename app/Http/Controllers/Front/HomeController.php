@@ -110,9 +110,9 @@ class HomeController extends Controller
                 },
             ])
             ->latest()
-            ->take(4)
-            ->get()
-            ->map($transformHomeCourse);
+            ->paginate(6, ['*'], 'featured_page')
+            ->withQueryString()
+            ->through($transformHomeCourse);
 
         $popularCourses = Course::query()
             ->where('status', 'published')
@@ -131,9 +131,9 @@ class HomeController extends Controller
             ])
             ->orderByDesc('students_count')
             ->latest()
-            ->take(8)
-            ->get()
-            ->map($transformHomeCourse);
+            ->paginate(6, ['*'], 'popular_page')
+            ->withQueryString()
+            ->through($transformHomeCourse);
 
         $featuredInstructors = User::query()
             ->where('role', 'instructor')

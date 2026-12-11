@@ -139,6 +139,58 @@
         line-height: 1.4;
         margin: 0;
     }
+    .lmsout-home-catalog-panel {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+    }
+    .lmsout-home-catalog-panel .course-card,
+    .lmsout-home-catalog-panel .mz-course-card,
+    .lmsout-home-catalog-panel .lmsout-course-card {
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 14px !important;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05) !important;
+        overflow: hidden;
+        height: 100%;
+        background: #ffffff;
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .lmsout-home-catalog-panel .course-card:hover,
+    .lmsout-home-catalog-panel .mz-course-card:hover,
+    .lmsout-home-catalog-panel .lmsout-course-card:hover {
+        border-color: var(--theme) !important;
+        box-shadow: 0 10px 24px rgba(1, 59, 166, 0.12) !important;
+        transform: translateY(-2px);
+    }
+    .lmsout-home-pagination {
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid #f1f5f9;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .lmsout-home-pagination .pagination {
+        margin-bottom: 0;
+        gap: 4px;
+    }
+    .lmsout-home-pagination .page-link {
+        border-radius: 8px !important;
+        font-size: 12.5px;
+        font-weight: 600;
+        padding: 5px 11px;
+        color: #334155;
+        border-color: #e2e8f0;
+    }
+    .lmsout-home-pagination .page-item.active .page-link {
+        background-color: var(--theme);
+        border-color: var(--theme);
+        color: #ffffff;
+    }
     .lmsout-home-hero__tags {
         display: flex;
         align-items: center;
@@ -1228,10 +1280,10 @@
                     </div>
                 </aside>
 
-                <!-- Right Main Content: Featured + Most Popular Courses -->
+                <!-- Right Main Content: Featured + Most Popular Courses (2 Rows x 3 Columns with Pagination) -->
                 <div class="col-lg-9 col-xl-9">
                     <!-- Handpicked For You: Featured courses -->
-                    <div class="mb-5">
+                    <div class="lmsout-home-catalog-panel mb-4" id="featured-courses">
                         <div class="lmsout-sec__header-row mb-3">
                             <div>
                                 <span class="lmsout-sec__eyebrow">HANDPICKED FOR YOU</span>
@@ -1241,16 +1293,26 @@
                                 View all <i class="fa-solid fa-arrow-right"></i>
                             </a>
                         </div>
-                        <div class="row g-3">
+                        <div class="row g-3 align-items-stretch">
                             @include('courses.partials.course-list', [
                                 'courses' => $featuredCourses,
-                                'colClass' => 'col-xl-4 col-md-6',
+                                'colClass' => 'col-xl-4 col-md-6 d-flex',
                             ])
                         </div>
+                        @if(method_exists($featuredCourses, 'hasPages') && $featuredCourses->hasPages())
+                            <div class="lmsout-home-pagination">
+                                <span class="small text-muted">
+                                    Showing {{ $featuredCourses->firstItem() }}–{{ $featuredCourses->lastItem() }} of {{ $featuredCourses->total() }} courses
+                                </span>
+                                <div>
+                                    {{ $featuredCourses->fragment('featured-courses')->onEachSide(1)->links('pagination::bootstrap-5') }}
+                                </div>
+                            </div>
+                        @endif
                     </div>
 
                     <!-- Trending Now: Most popular -->
-                    <div>
+                    <div class="lmsout-home-catalog-panel" id="popular-courses">
                         <div class="lmsout-sec__header-row mb-3">
                             <div>
                                 <span class="lmsout-sec__eyebrow">TRENDING NOW</span>
@@ -1260,12 +1322,22 @@
                                 See all <i class="fa-solid fa-arrow-right"></i>
                             </a>
                         </div>
-                        <div class="row g-3">
+                        <div class="row g-3 align-items-stretch">
                             @include('courses.partials.course-list', [
                                 'courses' => $popularCourses ?? $featuredCourses,
-                                'colClass' => 'col-xl-4 col-md-6',
+                                'colClass' => 'col-xl-4 col-md-6 d-flex',
                             ])
                         </div>
+                        @if(isset($popularCourses) && method_exists($popularCourses, 'hasPages') && $popularCourses->hasPages())
+                            <div class="lmsout-home-pagination">
+                                <span class="small text-muted">
+                                    Showing {{ $popularCourses->firstItem() }}–{{ $popularCourses->lastItem() }} of {{ $popularCourses->total() }} courses
+                                </span>
+                                <div>
+                                    {{ $popularCourses->fragment('popular-courses')->onEachSide(1)->links('pagination::bootstrap-5') }}
+                                </div>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>
