@@ -18,41 +18,9 @@ return [
     | so credentials, RBAC permissions, and branch/portal isolation stay aligned.
     */
     'roles' => [
-        // ──────────────── Cross-Branch & Global Governance (6) ────────────────
+        // ──────────────── Cross-Branch & Global Governance (2) ────────────────
         [
             'spatie_role' => 'super-admin',
-            'role' => 'admin',
-            'group' => 'global',
-            'label' => 'Super Admin',
-            'name' => 'Super Administrator',
-            'email' => 'superadmin@lsmout.ac.tz',
-            'password' => 'password',
-            'branch_name' => null,
-            'icon' => 'fa-solid fa-crown',
-            'scope_type' => 'global',
-            'scope_badge' => 'Global • All 17 Branches',
-            'short_rbac' => 'Unrestricted manage-all, roles, backups & system security',
-            'allowed_modules' => 'All LMS & SCMS modules, Roles & Permissions, Backups, Staff Security, Audit Logs, All Centers',
-            'restricted_from' => 'None — full cross-branch and system-level governance',
-        ],
-        [
-            'spatie_role' => 'admin',
-            'role' => 'admin',
-            'group' => 'global',
-            'label' => 'Admin',
-            'name' => 'Admin User',
-            'email' => 'admin@lsmout.ac.tz',
-            'password' => 'password',
-            'branch_name' => null,
-            'icon' => 'fa-solid fa-shield-halved',
-            'scope_type' => 'global',
-            'scope_badge' => 'Global • All 17 Branches',
-            'short_rbac' => 'Full academy governance, courses, finance, staff & settings',
-            'allowed_modules' => 'Courses, Bundles, Campus Ops, Reports, Analytics, Finance, Staff, Roles, Backups, CMS',
-            'restricted_from' => 'None — full cross-branch academy & SCMS administration',
-        ],
-        [
-            'spatie_role' => 'system-administrator',
             'role' => 'admin',
             'group' => 'global',
             'label' => 'System Admin',
@@ -62,10 +30,10 @@ return [
             'branch_name' => null,
             'icon' => 'fa-solid fa-server',
             'scope_type' => 'global',
-            'scope_badge' => 'Global • IT & Security',
-            'short_rbac' => 'All modules, staff blocks/resets, backups & audit trails',
-            'allowed_modules' => 'Full manage-all access, Staff Security Controls, Idle/Lockout Settings, Backups, Security Audit Logs',
-            'restricted_from' => 'None — full cross-branch technical & RBAC administration',
+            'scope_badge' => 'Global • All 17 Branches & IT',
+            'short_rbac' => 'Unrestricted administrative governance, IT, security, roles, backups, courses & finance',
+            'allowed_modules' => 'All 17 Branches, Courses, Bundles, Finance, Staff & IT Security, Roles, Backups, Audit Logs, CMS, Settings',
+            'restricted_from' => 'None — full cross-branch administrative, academic, finance & IT governance',
         ],
         [
             'spatie_role' => 'marketing-officer',

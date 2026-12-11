@@ -359,7 +359,7 @@ class ScmsFullParityAndRbacTest extends TestCase
         $this->seed(\Database\Seeders\AdminSeeder::class);
 
         $demoRoles = config('demo_accounts.roles', []);
-        $this->assertCount(8, $demoRoles);
+        $this->assertCount(6, $demoRoles);
 
         $loginResponse = $this->get(route('login'))->assertOk();
         $loginResponse->assertDontSee('admin@edux.com');
@@ -434,7 +434,7 @@ class ScmsFullParityAndRbacTest extends TestCase
     {
         $this->seed(\Database\Seeders\AdminSeeder::class);
 
-        $superAdmin = User::where('email', 'superadmin@lsmout.ac.tz')->firstOrFail();
+        $superAdmin = User::where('email', 'sysadmin@lsmout.ac.tz')->firstOrFail();
         $marketing = User::where('email', 'marketing@lsmout.ac.tz')->firstOrFail();
         $coordinator = User::where('email', 'coordinator@lsmout.ac.tz')->firstOrFail();
         $accountant = User::where('email', 'accountant@lsmout.ac.tz')->firstOrFail();

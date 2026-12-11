@@ -36,7 +36,7 @@ class AdminSeeder extends Seeder
 
         // Legacy email prefixes that should be migrated cleanly to @lsmout.ac.tz
         $legacyDomainMap = [
-            'admin@lsmout.ac.tz'      => ['admin@out.ac.tz', 'admin@edux.com', 'admin@eduex.com'],
+            'sysadmin@lsmout.ac.tz'   => ['admin@out.ac.tz', 'admin@edux.com', 'admin@eduex.com'],
             'instructor@lsmout.ac.tz' => ['instructor@out.ac.tz', 'instructor@edux.com', 'instructor@eduex.com'],
             'student@lsmout.ac.tz'    => ['student@out.ac.tz', 'student@edux.com', 'student@eduex.com'],
         ];
@@ -82,7 +82,12 @@ class AdminSeeder extends Seeder
             $user = User::updateOrCreate(['email' => $email], $attributes);
 
             $spatieRole = Role::where('name', $account['spatie_role'])->first();
-            if ($spatieRole) {
+            if ($account['email'] === 'sysadmin@lsmout.ac.tz') {
+                $sysRoles = Role::whereIn('name', ['super-admin', 'admin', 'system-administrator'])->pluck('name')->all();
+                if (!empty($sysRoles)) {
+                    $user->syncRoles($sysRoles);
+                }
+            } elseif ($spatieRole) {
                 $user->syncRoles([$spatieRole->name]);
             }
 
@@ -96,5 +101,23 @@ class AdminSeeder extends Seeder
                 ));
             }
         }
+
+        // Remove merged/retired demo accounts safely after migrating any authored courses to sysadmin
+        $sysAdminUser = User::where('email', 'sysadmin@lsmout.ac.tz')->first();
+        $retiredDemoEmails = [
+            'superadmin@lsmout.ac.tz',
+            'admin@lsmout.ac.tz',
+            'director@lsmout.ac.tz',
+            'deputy.director@lsmout.ac.tz',
+            'branch.manager@lsmout.ac.tz',
+            'staff@lsmout.ac.tz',
+        ];
+        User::whereIn('email', $retiredDemoEmails)->each(function (User $u) use ($sysAdminUser) {
+            if ($sysAdminUser) {
+                \App\Models\Course::where('instructor_id', $u->id)->update(['instructor_id' => $sysAdminUser->id]);
+            }
+            $u->syncRoles([]);
+            $u->delete();
+        });
     }
 }

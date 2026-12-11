@@ -258,7 +258,7 @@
                             <span class="out-demo-scope out-demo-scope--global" id="inspectorScopeBadge">Hover any role card</span>
                         </div>
                         <div class="out-demo-inspector__meta">
-                            <div><strong>Credential:</strong> <code id="inspectorEmail">admin@lsmout.ac.tz</code> / <code>{{ config('demo_accounts.default_password', 'password') }}</code></div>
+                            <div><strong>Credential:</strong> <code id="inspectorEmail">sysadmin@lsmout.ac.tz</code> / <code>{{ config('demo_accounts.default_password', 'password') }}</code></div>
                             <div><strong>Allowed Modules:</strong> <span id="inspectorAllowed">Select or hover a role above to inspect its permitted routes &amp; modules.</span></div>
                             <div><strong>Isolation &amp; Restrictions:</strong> <span id="inspectorRestricted">Global roles span all 17 branches; Branch roles enforce BranchScoped center isolation; Tutor/Student roles isolate to dedicated portals.</span></div>
                         </div>
