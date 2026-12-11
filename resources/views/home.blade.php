@@ -96,12 +96,29 @@
     .lmsout-home-hero__search button:hover {
         opacity: 0.92;
     }
+    .lmsout-sidebar-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        height: 100%;
+    }
     .lmsout-sidebar-box {
         background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        padding: 16px;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        border: 1px solid #cbd5e1;
+        border-radius: 16px;
+        padding: 18px 20px;
+        box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .lmsout-why-list {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        flex: 1 1 auto;
+        gap: 4px;
     }
     .lmsout-why-row {
         display: flex;
@@ -1189,140 +1206,154 @@
     <!-- 2. Two-Column Body: Left Sidebar (Why Learn + Categories) & Right Main (Featured + Most Popular Courses) -->
     <section class="lmsout-sec py-4" style="background-color: #f8fafc;">
         <div class="container-fluid lmsout-wide">
-            <div class="row g-4 align-items-start">
-                <!-- Left Sidebar -->
-                <aside class="col-lg-3 col-xl-3">
-                    <!-- Why learn with us -->
-                    <div class="lmsout-sidebar-box mb-4">
-                        <h2 class="lmsout-sec__title mb-2" style="font-size: 17px;">Why learn with us</h2>
-                        <div class="lmsout-why-row">
-                            <div class="lmsout-why-row__icon"><i class="fa-solid fa-chalkboard-user"></i></div>
-                            <div>
-                                <h3 class="lmsout-why-row__title">Expert Instructors</h3>
-                                <p class="lmsout-why-row__desc">Learn directly from seasoned industry practitioners and domain specialists.</p>
+            <div class="row g-4 align-items-stretch">
+                <!-- Left Sidebar (Stretched flush top & bottom with Course Cards — Zero Empty Space) -->
+                <aside class="col-lg-3 col-xl-3 d-flex flex-column">
+                    <div class="lmsout-sidebar-stack">
+                        <!-- Why learn with us -->
+                        <div class="lmsout-sidebar-box">
+                            <div class="mb-2">
+                                <span class="lmsout-sec__eyebrow">{{ $featureSettings['eyebrow'] ?? 'WHY SCLMS' }}</span>
+                                <h2 class="lmsout-sec__title" style="font-size: 17px;">{{ $featureSettings['title'] ?? 'Why learn with us' }}</h2>
+                            </div>
+                            <div class="lmsout-why-list">
+                                <div class="lmsout-why-row">
+                                    <div class="lmsout-why-row__icon"><i class="fa-solid fa-chalkboard-user"></i></div>
+                                    <div>
+                                        <h3 class="lmsout-why-row__title">Expert Instructors ({{ number_format($stats['instructors']) }}+)</h3>
+                                        <p class="lmsout-why-row__desc">Learn directly from seasoned industry practitioners and domain specialists.</p>
+                                    </div>
+                                </div>
+                                <div class="lmsout-why-row">
+                                    <div class="lmsout-why-row__icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                                    <div>
+                                        <h3 class="lmsout-why-row__title">Self-Paced &amp; Live</h3>
+                                        <p class="lmsout-why-row__desc">Study across {{ number_format($stats['courses']) }} courses on your schedule with adaptive HLS &amp; live classes.</p>
+                                    </div>
+                                </div>
+                                <div class="lmsout-why-row">
+                                    <div class="lmsout-why-row__icon"><i class="fa-solid fa-certificate"></i></div>
+                                    <div>
+                                        <h3 class="lmsout-why-row__title">Verified Certificates</h3>
+                                        <p class="lmsout-why-row__desc">Earn shareable QR-verified certificates upon completing your courses.</p>
+                                    </div>
+                                </div>
+                                <div class="lmsout-why-row">
+                                    <div class="lmsout-why-row__icon"><i class="fa-solid fa-layer-group"></i></div>
+                                    <div>
+                                        <h3 class="lmsout-why-row__title">Hands-On Projects</h3>
+                                        <p class="lmsout-why-row__desc">Reinforce every concept with real-world assignments, quizzes, and feedback.</p>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        <div class="lmsout-why-row">
-                            <div class="lmsout-why-row__icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
-                            <div>
-                                <h3 class="lmsout-why-row__title">Self-Paced &amp; Live</h3>
-                                <p class="lmsout-why-row__desc">Study on your schedule with lifetime video access and interactive live classes.</p>
-                            </div>
-                        </div>
-                        <div class="lmsout-why-row">
-                            <div class="lmsout-why-row__icon"><i class="fa-solid fa-certificate"></i></div>
-                            <div>
-                                <h3 class="lmsout-why-row__title">Verified Certificates</h3>
-                                <p class="lmsout-why-row__desc">Earn shareable QR-verified certificates upon completing your courses.</p>
-                            </div>
-                        </div>
-                        <div class="lmsout-why-row">
-                            <div class="lmsout-why-row__icon"><i class="fa-solid fa-layer-group"></i></div>
-                            <div>
-                                <h3 class="lmsout-why-row__title">Hands-On Projects</h3>
-                                <p class="lmsout-why-row__desc">Reinforce every concept with real-world assignments, quizzes, and feedback.</p>
-                            </div>
-                        </div>
-                    </div>
 
-                    <!-- Explore top categories -->
-                    <div class="lmsout-sidebar-box mb-4">
-                        <div class="mb-3">
-                            <span class="lmsout-sec__eyebrow">CATEGORIES</span>
-                            <h2 class="lmsout-sec__title" style="font-size: 17px;">Explore top categories</h2>
-                        </div>
-                        <div class="d-flex flex-column gap-2">
-                            @foreach($topCategories->take(5) as $catItem)
-                                <a href="{{ route('courses', ['category' => $catItem['name']]) }}" class="lmsout-cat-item p-2">
+                        <!-- Explore top categories -->
+                        <div class="lmsout-sidebar-box">
+                            <div class="mb-2">
+                                <span class="lmsout-sec__eyebrow">CATEGORIES</span>
+                                <h2 class="lmsout-sec__title" style="font-size: 17px;">Explore top categories</h2>
+                            </div>
+                            <div class="d-flex flex-column gap-2 justify-content-between flex-grow-1">
+                                @foreach($topCategories->take(6) as $catItem)
+                                    <a href="{{ route('courses', ['category' => $catItem['name']]) }}" class="lmsout-cat-item p-2">
+                                        <div class="lmsout-cat-item__left">
+                                            <span class="lmsout-cat-item__icon"><i class="{{ $catItem['icon_class'] }}"></i></span>
+                                            <div>
+                                                <h3 class="lmsout-cat-item__name" style="font-size: 13px;">{{ $catItem['name'] }}</h3>
+                                                <p class="lmsout-cat-item__count" style="font-size: 11px;">{{ $catItem['courses_count'] }} {{ $catItem['courses_count'] === 1 ? 'course' : 'courses' }}</p>
+                                            </div>
+                                        </div>
+                                        <i class="fa-solid fa-chevron-right lmsout-cat-item__arrow"></i>
+                                    </a>
+                                @endforeach
+
+                                <a href="{{ route('courses') }}" class="lmsout-cat-item lmsout-cat-item--highlight p-2">
                                     <div class="lmsout-cat-item__left">
-                                        <span class="lmsout-cat-item__icon"><i class="{{ $catItem['icon_class'] }}"></i></span>
+                                        <span class="lmsout-cat-item__icon"><i class="fa-solid fa-table-cells-large"></i></span>
                                         <div>
-                                            <h3 class="lmsout-cat-item__name" style="font-size: 13px;">{{ $catItem['name'] }}</h3>
-                                            <p class="lmsout-cat-item__count" style="font-size: 11px;">{{ $catItem['courses_count'] }} {{ $catItem['courses_count'] === 1 ? 'course' : 'courses' }}</p>
+                                            <h3 class="lmsout-cat-item__name" style="font-size: 13px;">Browse All Categories</h3>
+                                            <p class="lmsout-cat-item__count" style="font-size: 11px;">Explore {{ number_format($stats['courses']) }} courses &rarr;</p>
                                         </div>
                                     </div>
                                     <i class="fa-solid fa-chevron-right lmsout-cat-item__arrow"></i>
                                 </a>
-                            @endforeach
+                            </div>
+                        </div>
 
-                            <a href="{{ route('courses') }}" class="lmsout-cat-item lmsout-cat-item--highlight p-2">
-                                <div class="lmsout-cat-item__left">
-                                    <span class="lmsout-cat-item__icon"><i class="fa-solid fa-table-cells-large"></i></span>
-                                    <div>
-                                        <h3 class="lmsout-cat-item__name" style="font-size: 13px;">Browse All Categories</h3>
-                                        <p class="lmsout-cat-item__count" style="font-size: 11px;">Explore full catalog &rarr;</p>
+                        <!-- Trusted by learners worldwide -->
+                        <div class="lmsout-sidebar-box">
+                            <div class="mb-2 d-flex align-items-center justify-content-between gap-2">
+                                <h2 class="lmsout-sec__title" style="font-size: 17px;">{{ $aboutSettings['stats_title'] ?? 'Trusted by learners worldwide' }}</h2>
+                                @if(!empty($stats['branches']))
+                                    <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 10.5px;">{{ $stats['branches'] }} Centers</span>
+                                @endif
+                            </div>
+                            <div class="row g-2 my-auto">
+                                <div class="col-6">
+                                    <div class="p-2 rounded-3 bg-light text-center border h-100">
+                                        <div class="fw-bold text-primary" style="font-size: 18px;">{{ number_format($stats['courses']) }}</div>
+                                        <div class="text-muted" style="font-size: 11px;">{{ __('frontend.courses_published') }}</div>
                                     </div>
                                 </div>
-                                <i class="fa-solid fa-chevron-right lmsout-cat-item__arrow"></i>
-                            </a>
+                                <div class="col-6">
+                                    <div class="p-2 rounded-3 bg-light text-center border h-100">
+                                        <div class="fw-bold text-primary" style="font-size: 18px;">{{ number_format($stats['students']) }}</div>
+                                        <div class="text-muted" style="font-size: 11px;">Active Learners</div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="p-2 rounded-3 bg-light text-center border h-100">
+                                        <div class="fw-bold text-primary" style="font-size: 18px;">{{ number_format($stats['instructors']) }}</div>
+                                        <div class="text-muted" style="font-size: 11px;">{{ __('frontend.expert_instructors') }}</div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="p-2 rounded-3 bg-light text-center border h-100">
+                                        <div class="fw-bold text-primary" style="font-size: 18px;">{{ number_format($stats['enrollments']) }}</div>
+                                        <div class="text-muted" style="font-size: 11px;">{{ __('frontend.enrollments_completed') }}</div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                    </div>
 
-                    <!-- Trusted by learners worldwide -->
-                    <div class="lmsout-sidebar-box mb-4">
-                        <h2 class="lmsout-sec__title mb-3" style="font-size: 17px;">Trusted by learners worldwide</h2>
-                        <div class="row g-2">
-                            <div class="col-6">
-                                <div class="p-2 rounded-3 bg-light text-center border">
-                                    <div class="fw-bold text-primary" style="font-size: 18px;">{{ number_format($stats['courses']) }}</div>
-                                    <div class="text-muted" style="font-size: 11px;">{{ __('frontend.courses_published') }}</div>
+                        <!-- How it works: 3 simple steps -->
+                        <div class="lmsout-sidebar-box">
+                            <div class="mb-2">
+                                <span class="lmsout-sec__eyebrow">HOW IT WORKS</span>
+                                <h2 class="lmsout-sec__title" style="font-size: 17px;">Start learning in 3 simple steps</h2>
+                            </div>
+                            <div class="lmsout-why-list">
+                                <div class="lmsout-why-row">
+                                    <div class="lmsout-why-row__icon fw-bold">1</div>
+                                    <div>
+                                        <h3 class="lmsout-why-row__title">Find your course</h3>
+                                        <p class="lmsout-why-row__desc">Explore {{ number_format($topCategories->count()) }} active subject areas across technology, design, and business.</p>
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="col-6">
-                                <div class="p-2 rounded-3 bg-light text-center border">
-                                    <div class="fw-bold text-primary" style="font-size: 18px;">{{ number_format($stats['students']) }}</div>
-                                    <div class="text-muted" style="font-size: 11px;">Active Learners</div>
+                                <div class="lmsout-why-row">
+                                    <div class="lmsout-why-row__icon fw-bold">2</div>
+                                    <div>
+                                        <h3 class="lmsout-why-row__title">Learn at your pace</h3>
+                                        <p class="lmsout-why-row__desc">Watch HD lessons, practice with quizzes, and complete hands-on assignments.</p>
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="col-6">
-                                <div class="p-2 rounded-3 bg-light text-center border">
-                                    <div class="fw-bold text-primary" style="font-size: 18px;">{{ number_format($stats['instructors']) }}</div>
-                                    <div class="text-muted" style="font-size: 11px;">{{ __('frontend.expert_instructors') }}</div>
+                                <div class="lmsout-why-row">
+                                    <div class="lmsout-why-row__icon fw-bold">3</div>
+                                    <div>
+                                        <h3 class="lmsout-why-row__title">Get certified</h3>
+                                        <p class="lmsout-why-row__desc">Receive an official verifiable certificate to highlight your new skills.</p>
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="col-6">
-                                <div class="p-2 rounded-3 bg-light text-center border">
-                                    <div class="fw-bold text-primary" style="font-size: 18px;">{{ number_format($stats['enrollments']) }}</div>
-                                    <div class="text-muted" style="font-size: 11px;">{{ __('frontend.enrollments_completed') }}</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- How it works: 3 simple steps -->
-                    <div class="lmsout-sidebar-box">
-                        <div class="mb-2">
-                            <span class="lmsout-sec__eyebrow">HOW IT WORKS</span>
-                            <h2 class="lmsout-sec__title" style="font-size: 17px;">Start learning in 3 simple steps</h2>
-                        </div>
-                        <div class="lmsout-why-row">
-                            <div class="lmsout-why-row__icon fw-bold">1</div>
-                            <div>
-                                <h3 class="lmsout-why-row__title">Find your course</h3>
-                                <p class="lmsout-why-row__desc">Explore courses across technology, design, business, and data science.</p>
-                            </div>
-                        </div>
-                        <div class="lmsout-why-row">
-                            <div class="lmsout-why-row__icon fw-bold">2</div>
-                            <div>
-                                <h3 class="lmsout-why-row__title">Learn at your pace</h3>
-                                <p class="lmsout-why-row__desc">Watch HD lessons, practice with quizzes, and complete hands-on assignments.</p>
-                            </div>
-                        </div>
-                        <div class="lmsout-why-row">
-                            <div class="lmsout-why-row__icon fw-bold">3</div>
-                            <div>
-                                <h3 class="lmsout-why-row__title">Get certified</h3>
-                                <p class="lmsout-why-row__desc">Receive an official verifiable certificate to highlight your new skills.</p>
                             </div>
                         </div>
                     </div>
                 </aside>
 
-                <!-- Right Main Content: Featured + Most Popular Courses (2 Rows x 3 Columns with Pagination) -->
-                <div class="col-lg-9 col-xl-9">
+                <!-- Right Main Content: Featured + Most Popular Courses (Aligned Top & Bottom with Left Sidebar) -->
+                <div class="col-lg-9 col-xl-9 d-flex flex-column gap-3">
                     <!-- Handpicked For You: Featured courses -->
-                    <div class="lmsout-home-catalog-panel mb-4" id="featured-courses">
+                    <div class="lmsout-home-catalog-panel mb-0" id="featured-courses">
                         <div class="lmsout-sec__header-row mb-3">
                             <div>
                                 <span class="lmsout-sec__eyebrow">HANDPICKED FOR YOU</span>
@@ -1348,7 +1379,7 @@
                     </div>
 
                     <!-- Trending Now: Most popular -->
-                    <div class="lmsout-home-catalog-panel" id="popular-courses">
+                    <div class="lmsout-home-catalog-panel flex-grow-1" id="popular-courses">
                         <div class="lmsout-sec__header-row mb-3">
                             <div>
                                 <span class="lmsout-sec__eyebrow">TRENDING NOW</span>

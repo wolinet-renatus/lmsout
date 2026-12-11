@@ -44,6 +44,7 @@ class HomeController extends Controller
             'enrollments' => Enrollment::query()
                 ->whereIn('status', [Enrollment::STATUS_APPROVED, Enrollment::STATUS_COMPLETED])
                 ->count(),
+            'branches' => \App\Models\Branch::where('is_active', true)->count(),
             'subscribers' => \App\Models\NewsletterSubscriber::count(),
         ];
 
@@ -63,8 +64,10 @@ class HomeController extends Controller
                     ->where('visibility', 'public');
             }])
             ->orderByDesc('courses_count')
-            ->take(6)
+            ->take(8)
             ->get()
+            ->filter(fn (CourseCategory $c) => $c->courses_count > 0)
+            ->values()
             ->map(function (CourseCategory $category, int $index) use ($defaultCategoryIcons) {
                 $iconClass = $category->icon;
                 if (blank($iconClass)) {
