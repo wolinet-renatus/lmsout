@@ -225,6 +225,8 @@ fi
 
 log "Installing Composer dependencies (--no-dev --optimize-autoloader)..."
 CACHE_STORE=array "${COMPOSER_CMD[@]}" install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-scripts
+rm -f "${APP_DIR}/bootstrap/cache/packages.php" "${APP_DIR}/bootstrap/cache/services.php" "${APP_DIR}/bootstrap/cache/config.php"
+"${PHP_BIN}" artisan package:discover --ansi
 
 if ! grep -qE '^APP_KEY=base64:' "${APP_DIR}/.env"; then
   log "Generating missing APP_KEY..."
