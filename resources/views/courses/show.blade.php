@@ -1463,12 +1463,12 @@
                                             $showFullPrice = ($course->sale_price !== null && (float) $course->sale_price > 0) ? (float) $course->sale_price : (float) ($course->regular_price ?? 0);
                                         @endphp
                                         @if($showLockedPaidTopics->count() > 0 && $showFullPrice > 0)
-                                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 mb-3 rounded-3 text-white" style="background: #0b162a;">
+                                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 mb-3 rounded-3 text-white" style="background: linear-gradient(135deg, var(--theme, #013BA6) 0%, var(--theme-2, #228DDD) 100%); box-shadow: 0 6px 16px rgba(1, 59, 166, 0.18);">
                                                 <div>
-                                                    <div class="fw-bold small"><i class="fa-solid fa-lock text-warning me-1"></i> {{ $showLockedPaidTopics->count() }} {{ $showLockedPaidTopics->count() === 1 ? 'paid module' : 'paid modules' }} available</div>
-                                                    <div style="font-size: 11.5px; color: #cbd5e1;">Start free modules right away, unlock a single module below, or save with the full course.</div>
+                                                    <div class="fw-bold small"><i class="fa-solid fa-lock me-1" style="color: var(--theme-yellow, #F4ED2D);"></i> {{ $showLockedPaidTopics->count() }} {{ $showLockedPaidTopics->count() === 1 ? 'paid module' : 'paid modules' }} available</div>
+                                                    <div style="font-size: 11.5px; color: rgba(255, 255, 255, 0.9);">Start free modules right away, unlock a single module below, or save with the full course.</div>
                                                 </div>
-                                                <a href="{{ route('courses.checkout', ['id' => $course->id]) }}" class="btn btn-sm fw-bold px-3" style="background: #f59e0b; color: #0b162a; border-radius: 8px; font-size: 12px;">
+                                                <a href="{{ route('courses.checkout', ['id' => $course->id]) }}" class="btn btn-sm fw-bold px-3" style="background: var(--theme-yellow, #F4ED2D); color: #013BA6; border-radius: 8px; font-size: 12px;">
                                                     <i class="fa-solid fa-bolt me-1"></i>Full Course ({{ currency_format($showFullPrice) }})
                                                 </a>
                                             </div>

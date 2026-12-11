@@ -136,11 +136,11 @@
 </div>
 <style>
     .sclms-unlock-banner {
-        background: #0b162a;
+        background: linear-gradient(135deg, var(--theme, #013BA6) 0%, var(--theme-2, #228DDD) 100%);
         border-radius: 12px;
         padding: 12px 13px;
         color: #ffffff;
-        box-shadow: 0 4px 12px rgba(11, 22, 42, 0.16);
+        box-shadow: 0 6px 16px rgba(1, 59, 166, 0.22);
     }
     .sclms-unlock-banner__head {
         display: flex;
@@ -152,13 +152,13 @@
         margin-bottom: 4px;
     }
     .sclms-unlock-banner__head i {
-        color: #fbbf24;
+        color: var(--theme-yellow, #F4ED2D);
         font-size: 11px;
     }
     .sclms-unlock-banner__sub {
         font-size: 11px;
         line-height: 1.4;
-        color: #cbd5e1;
+        color: rgba(255, 255, 255, 0.88);
         margin: 0 0 10px;
     }
     .sclms-unlock-banner__btn {
@@ -167,24 +167,25 @@
         justify-content: center;
         gap: 6px;
         width: 100%;
-        background: #f59e0b;
-        color: #0b162a !important;
+        background: var(--theme-yellow, #F4ED2D);
+        color: #013BA6 !important;
         font-size: 11.5px;
         font-weight: 800;
         padding: 8px 10px;
         border-radius: 8px;
         text-decoration: none;
-        transition: background-color 0.15s ease, transform 0.15s ease;
+        box-shadow: 0 2px 8px rgba(1, 59, 166, 0.18);
+        transition: filter 0.15s ease, transform 0.15s ease;
     }
     .sclms-unlock-banner__btn:hover {
-        background: #fbbf24;
+        filter: brightness(1.04);
         transform: translateY(-1px);
     }
     .sclms-mod-price-pill {
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        background: #0b162a;
+        background: var(--theme, #013BA6);
         color: #ffffff !important;
         font-size: 10px;
         font-weight: 700;
@@ -195,11 +196,11 @@
         transition: background-color 0.15s ease;
     }
     .sclms-mod-price-pill:hover {
-        background: #013ba6;
+        background: var(--theme-2, #228DDD);
     }
     .sclms-mod-price-pill i {
         font-size: 9px;
-        color: #fbbf24;
+        color: var(--theme-yellow, #F4ED2D);
     }
     .sclms-mod-free-pill {
         display: inline-flex;
