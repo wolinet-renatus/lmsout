@@ -1135,7 +1135,7 @@
                     </div>
 
                     <!-- Explore top categories -->
-                    <div class="lmsout-sidebar-box">
+                    <div class="lmsout-sidebar-box mb-4">
                         <div class="mb-3">
                             <span class="lmsout-sec__eyebrow">CATEGORIES</span>
                             <h2 class="lmsout-sec__title" style="font-size: 17px;">Explore top categories</h2>
@@ -1164,6 +1164,66 @@
                                 </div>
                                 <i class="fa-solid fa-chevron-right lmsout-cat-item__arrow"></i>
                             </a>
+                        </div>
+                    </div>
+
+                    <!-- Trusted by learners worldwide -->
+                    <div class="lmsout-sidebar-box mb-4">
+                        <h2 class="lmsout-sec__title mb-3" style="font-size: 17px;">Trusted by learners worldwide</h2>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <div class="p-2 rounded-3 bg-light text-center border">
+                                    <div class="fw-bold text-primary" style="font-size: 18px;">{{ number_format($stats['courses']) }}</div>
+                                    <div class="text-muted" style="font-size: 11px;">{{ __('frontend.courses_published') }}</div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-2 rounded-3 bg-light text-center border">
+                                    <div class="fw-bold text-primary" style="font-size: 18px;">{{ number_format($stats['students']) }}</div>
+                                    <div class="text-muted" style="font-size: 11px;">Active Learners</div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-2 rounded-3 bg-light text-center border">
+                                    <div class="fw-bold text-primary" style="font-size: 18px;">{{ number_format($stats['instructors']) }}</div>
+                                    <div class="text-muted" style="font-size: 11px;">{{ __('frontend.expert_instructors') }}</div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-2 rounded-3 bg-light text-center border">
+                                    <div class="fw-bold text-primary" style="font-size: 18px;">{{ number_format($stats['enrollments']) }}</div>
+                                    <div class="text-muted" style="font-size: 11px;">{{ __('frontend.enrollments_completed') }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- How it works: 3 simple steps -->
+                    <div class="lmsout-sidebar-box">
+                        <div class="mb-2">
+                            <span class="lmsout-sec__eyebrow">HOW IT WORKS</span>
+                            <h2 class="lmsout-sec__title" style="font-size: 17px;">Start learning in 3 simple steps</h2>
+                        </div>
+                        <div class="lmsout-why-row">
+                            <div class="lmsout-why-row__icon fw-bold">1</div>
+                            <div>
+                                <h3 class="lmsout-why-row__title">Find your course</h3>
+                                <p class="lmsout-why-row__desc">Explore courses across technology, design, business, and data science.</p>
+                            </div>
+                        </div>
+                        <div class="lmsout-why-row">
+                            <div class="lmsout-why-row__icon fw-bold">2</div>
+                            <div>
+                                <h3 class="lmsout-why-row__title">Learn at your pace</h3>
+                                <p class="lmsout-why-row__desc">Watch HD lessons, practice with quizzes, and complete hands-on assignments.</p>
+                            </div>
+                        </div>
+                        <div class="lmsout-why-row">
+                            <div class="lmsout-why-row__icon fw-bold">3</div>
+                            <div>
+                                <h3 class="lmsout-why-row__title">Get certified</h3>
+                                <p class="lmsout-why-row__desc">Receive an official verifiable certificate to highlight your new skills.</p>
+                            </div>
                         </div>
                     </div>
                 </aside>
@@ -1206,89 +1266,6 @@
                                 'colClass' => 'col-xl-4 col-md-6',
                             ])
                         </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 6. Trusted by learners worldwide -->
-    <section class="lmsout-sec">
-        <div class="container">
-            <div class="text-center mb-4">
-                <h2 class="lmsout-sec__title">Trusted by learners worldwide</h2>
-            </div>
-            <div class="lmsout-stats-box">
-                <div class="row g-3">
-                    <div class="col-6 col-md-3">
-                        <div class="lmsout-stats-item">
-                            <span class="lmsout-stats-item__icon"><i class="fa-solid fa-book-open"></i></span>
-                            <div class="lmsout-stats-item__num">{{ number_format($stats['courses']) }}</div>
-                            <p class="lmsout-stats-item__label">{{ __('frontend.courses_published') }}</p>
-                        </div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <div class="lmsout-stats-item">
-                            <span class="lmsout-stats-item__icon"><i class="fa-solid fa-user-graduate"></i></span>
-                            <div class="lmsout-stats-item__num">{{ number_format($stats['students']) }}</div>
-                            <p class="lmsout-stats-item__label">Active Learners</p>
-                        </div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <div class="lmsout-stats-item">
-                            <span class="lmsout-stats-item__icon"><i class="fa-solid fa-chalkboard-user"></i></span>
-                            <div class="lmsout-stats-item__num">{{ number_format($stats['instructors']) }}</div>
-                            <p class="lmsout-stats-item__label">{{ __('frontend.expert_instructors') }}</p>
-                        </div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <div class="lmsout-stats-item">
-                            <span class="lmsout-stats-item__icon"><i class="fa-solid fa-award"></i></span>
-                            <div class="lmsout-stats-item__num">{{ number_format($stats['enrollments']) }}</div>
-                            <p class="lmsout-stats-item__label">{{ __('frontend.enrollments_completed') }}</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 7. Start learning in 3 simple steps -->
-    <section class="lmsout-sec lmsout-sec--gray">
-        <div class="container">
-            <div class="text-center mb-4">
-                <span class="lmsout-sec__eyebrow">HOW IT WORKS</span>
-                <h2 class="lmsout-sec__title">Start learning in 3 simple steps</h2>
-            </div>
-            <div class="row g-4">
-                <div class="col-md-4">
-                    <div class="lmsout-step-item">
-                        <div class="lmsout-step-item__icon-wrap">
-                            <i class="fa-solid fa-magnifying-glass"></i>
-                            <span class="lmsout-step-item__num">1</span>
-                        </div>
-                        <h3 class="lmsout-step-item__title">Find your course</h3>
-                        <p class="lmsout-step-item__desc">Explore courses across technology, design, business, and data science.</p>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="lmsout-step-item">
-                        <div class="lmsout-step-item__icon-wrap">
-                            <i class="fa-solid fa-circle-play"></i>
-                            <span class="lmsout-step-item__num">2</span>
-                        </div>
-                        <h3 class="lmsout-step-item__title">Learn at your pace</h3>
-                        <p class="lmsout-step-item__desc">Watch HD lessons, practice with quizzes, and complete hands-on assignments.</p>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="lmsout-step-item">
-                        <div class="lmsout-step-item__icon-wrap">
-                            <i class="fa-solid fa-award"></i>
-                            <span class="lmsout-step-item__num">3</span>
-                        </div>
-                        <h3 class="lmsout-step-item__title">Get certified</h3>
-                        <p class="lmsout-step-item__desc">Receive an official verifiable certificate to highlight your new skills.</p>
                     </div>
                 </div>
             </div>
