@@ -9,6 +9,37 @@
     <div id="search-results" class="search-results" style="display: none;"></div>
 </div>
 
+@php
+    $lockedPaidTopics = collect($topicsData)->filter(fn ($td) => ! empty($td['is_paid']) && empty($td['has_access']));
+    $lockedPaidCount = $lockedPaidTopics->count();
+    $effectiveCoursePrice = ($course->sale_price !== null && (float) $course->sale_price > 0)
+        ? (float) $course->sale_price
+        : (float) ($course->regular_price ?? 0);
+    if ($effectiveCoursePrice <= 0 && $lockedPaidCount > 0) {
+        $effectiveCoursePrice = (float) $lockedPaidTopics->sum('price');
+    }
+@endphp
+
+@if ($lockedPaidCount > 0)
+    <div class="px-3 pb-3">
+        <div class="sclms-unlock-banner">
+            <div class="sclms-unlock-banner__head">
+                <i class="fas fa-lock"></i>
+                <span>{{ $lockedPaidCount }} {{ $lockedPaidCount === 1 ? 'locked module' : 'locked modules' }}</span>
+            </div>
+            <p class="sclms-unlock-banner__sub">
+                Watch free modules or unlock a single module / full course.
+            </p>
+            @if ($effectiveCoursePrice > 0)
+                <a href="{{ route('courses.checkout', ['id' => $course->id]) }}" class="sclms-unlock-banner__btn">
+                    <i class="fas fa-bolt"></i>
+                    <span>Full Course ({{ currency_format($effectiveCoursePrice) }})</span>
+                </a>
+            @endif
+        </div>
+    </div>
+@endif
+
 <!-- Course Curriculum -->
 <div class="course-curriculum">
     @foreach ($topicsData as $topicData)
@@ -20,45 +51,38 @@
         @endphp
         <div class="chapter-section">
             <div class="chapter-header" data-chapter="{{ $topicData['index'] + 1 }}">
-                <div class="chapter-header-left">
+                <div class="chapter-header-left" style="min-width: 0; flex: 1;">
                     <i class="fas fa-chevron-down chapter-toggle-icon"></i>
                     <span class="chapter-number">Module {{ $topicData['index'] + 1 }}</span>
-                    <span class="chapter-title">{{ $topicData['topic']->title }}</span>
-                    <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
-                        @if ($isPaidMod && ! $hasModAccess)
-                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 10px; font-weight: 700;">
-                                <i class="fas fa-lock me-1"></i>Paid &bull; {{ currency_format($modPrice) }}
-                            </span>
-                        @elseif ($isPaidMod && $hasModAccess)
-                            <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 10px; font-weight: 700;">
-                                <i class="fas fa-check-circle me-1"></i>Unlocked
-                            </span>
-                        @else
-                            <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 10px; font-weight: 700;">
-                                Free Module
-                            </span>
-                        @endif
-                        @if (! empty($topicData['is_drip_locked']) && ! empty($topicData['drip_unlock_at']))
-                            <span class="badge bg-warning-subtle text-dark" style="font-size: 10px;">
-                                <i class="fas fa-clock me-1"></i>Unlocks {{ $topicData['drip_unlock_at']->format('M d') }}
-                            </span>
-                        @endif
-                    </div>
+                    <span class="chapter-title text-truncate">{{ $topicData['topic']->title }}</span>
                 </div>
-                <span class="chapter-progress">{{ $topicData['progress']['completed_items'] }}/{{ $topicData['progress']['total_items'] }}</span>
+                <div class="d-flex align-items-center gap-1 flex-shrink-0 ms-1">
+                    @if ($isPaidMod && ! $hasModAccess)
+                        <a href="{{ $modCheckoutUrl }}"
+                           onclick="event.stopPropagation();"
+                           class="sclms-mod-price-pill"
+                           title="Pay for this module only">
+                            <i class="fas fa-lock"></i>
+                            <span>{{ currency_format($modPrice) }}</span>
+                        </a>
+                    @elseif ($isPaidMod && $hasModAccess)
+                        <span class="sclms-mod-free-pill">Unlocked</span>
+                    @else
+                        <span class="sclms-mod-free-pill">Free</span>
+                    @endif
+                    <span class="chapter-progress">{{ $topicData['progress']['completed_items'] }}/{{ $topicData['progress']['total_items'] }}</span>
+                </div>
             </div>
             <div class="chapter-content">
-                @if ($isPaidMod && ! $hasModAccess)
-                    <div class="px-3 py-2 border-bottom d-flex align-items-center justify-content-between gap-2" style="background: #f0f6ff;">
-                        <span class="small text-primary fw-semibold" style="font-size: 11px;">
-                            <i class="fas fa-lock-open me-1"></i>Pay-Per-Module
-                        </span>
-                        <a href="{{ $modCheckoutUrl }}" class="btn btn-primary btn-sm py-0 px-2 fw-semibold" style="font-size: 11px; line-height: 22px;">
-                            Unlock ({{ currency_format($modPrice) }})
-                        </a>
+                @if (! empty($topicData['is_drip_locked']) && ! empty($topicData['drip_unlock_at']))
+                    <div class="px-3 py-1 border-bottom small text-warning-emphasis" style="background: #fffbeb; font-size: 11px;">
+                        <i class="fas fa-clock me-1"></i>Scheduled release: {{ $topicData['drip_unlock_at']->format('M d, Y') }}
                     </div>
                 @endif
                 @foreach ($topicData['items'] as $item)
+                    @php
+                        $isPaidLockedItem = ! $item['is_accessible'] && (($item['lock_reason'] ?? '') === 'paid_topic');
+                    @endphp
                     <div class="curriculum-item {{ $item['type'] }}-item {{ $item['is_active'] ? 'active' : '' }} {{ !$item['is_accessible'] ? 'locked' : '' }}"
                         data-item-id="{{ $item['id'] }}" data-item-type="{{ $item['type'] }}"
                         data-course-id="{{ $course->id }}"
@@ -84,18 +108,20 @@
                         </div>
                         <div class="curriculum-item-content">
                             <span class="curriculum-item-title">{{ $item['title'] }}</span>
-                            <div class="d-flex align-items-center gap-2">
-                                @if ($item['duration_formatted'])
-                                    <span class="curriculum-item-duration">{{ $item['duration_formatted'] }}</span>
-                                @endif
-                                @if (! empty($item['is_free_preview']) && $isPaidMod && ! $hasModAccess)
-                                    <span class="badge bg-success-subtle text-success" style="font-size: 9.5px; padding: 2px 6px;">Free Preview</span>
-                                @endif
-                            </div>
+                            @if ($isPaidLockedItem)
+                                <span class="sclms-paid-item-tag">Paid module</span>
+                            @elseif (! empty($item['is_free_preview']) && $isPaidMod && ! $hasModAccess)
+                                <span class="sclms-preview-item-tag">Free Preview</span>
+                            @endif
+                            @if ($item['duration_formatted'])
+                                <span class="curriculum-item-duration">{{ $item['duration_formatted'] }}</span>
+                            @endif
                         </div>
                         <div class="curriculum-item-status">
                             @if ($item['is_completed'])
                                 <i class="fas fa-check-circle status-completed"></i>
+                            @elseif($isPaidLockedItem)
+                                <i class="fas fa-lock" style="color: #d97706; font-size: 12px;"></i>
                             @elseif(!$item['is_accessible'])
                                 <i class="fas fa-lock status-locked"></i>
                             @else
@@ -109,6 +135,106 @@
     @endforeach
 </div>
 <style>
+    .sclms-unlock-banner {
+        background: #0b162a;
+        border-radius: 12px;
+        padding: 12px 13px;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(11, 22, 42, 0.16);
+    }
+    .sclms-unlock-banner__head {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #ffffff;
+        margin-bottom: 4px;
+    }
+    .sclms-unlock-banner__head i {
+        color: #fbbf24;
+        font-size: 11px;
+    }
+    .sclms-unlock-banner__sub {
+        font-size: 11px;
+        line-height: 1.4;
+        color: #cbd5e1;
+        margin: 0 0 10px;
+    }
+    .sclms-unlock-banner__btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        width: 100%;
+        background: #f59e0b;
+        color: #0b162a !important;
+        font-size: 11.5px;
+        font-weight: 800;
+        padding: 8px 10px;
+        border-radius: 8px;
+        text-decoration: none;
+        transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+    .sclms-unlock-banner__btn:hover {
+        background: #fbbf24;
+        transform: translateY(-1px);
+    }
+    .sclms-mod-price-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: #0b162a;
+        color: #ffffff !important;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 999px;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: background-color 0.15s ease;
+    }
+    .sclms-mod-price-pill:hover {
+        background: #013ba6;
+    }
+    .sclms-mod-price-pill i {
+        font-size: 9px;
+        color: #fbbf24;
+    }
+    .sclms-mod-free-pill {
+        display: inline-flex;
+        align-items: center;
+        background: #ecfdf5;
+        color: #047857;
+        border: 1px solid #a7f3d0;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
+    .sclms-paid-item-tag {
+        display: inline-block;
+        background: #fef3c7;
+        color: #92400e;
+        font-size: 10px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 4px;
+        margin-top: 3px;
+        width: fit-content;
+    }
+    .sclms-preview-item-tag {
+        display: inline-block;
+        background: #ecfdf5;
+        color: #047857;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 4px;
+        margin-top: 3px;
+        width: fit-content;
+    }
     @keyframes liveDot {
         0%, 100% { opacity: 1; transform: scale(1); }
         50% { opacity: 0.4; transform: scale(0.8); }

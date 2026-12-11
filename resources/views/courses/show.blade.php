@@ -1454,9 +1454,25 @@
                                         <div class="lmsout-cd-card__header mb-2">
                                             <h2 class="lmsout-cd-card__title mb-0" style="font-size: 14px;">Course Content</h2>
                                             <span class="lmsout-cd-card__summary-meta">
-                                                {{ $course->topics->count() }} {{ $course->topics->count() === 1 ? 'section' : 'sections' }} &bull; {{ $lessonCount }} {{ $lessonCount === 1 ? 'lesson' : 'lessons' }} &bull; {{ $formattedDuration }}
+                                                {{ $course->topics->count() }} {{ $course->topics->count() === 1 ? 'module' : 'modules' }} &bull; {{ $lessonCount }} {{ $lessonCount === 1 ? 'lesson' : 'lessons' }} &bull; {{ $formattedDuration }}
                                             </span>
                                         </div>
+
+                                        @php
+                                            $showLockedPaidTopics = $course->topics->filter(fn ($t) => !$t->is_free && (float) $t->price > 0 && !($hasFullCourseEnrollment ?? false) && !in_array((int) $t->id, $unlockedTopicIds ?? [], true));
+                                            $showFullPrice = ($course->sale_price !== null && (float) $course->sale_price > 0) ? (float) $course->sale_price : (float) ($course->regular_price ?? 0);
+                                        @endphp
+                                        @if($showLockedPaidTopics->count() > 0 && $showFullPrice > 0)
+                                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 mb-3 rounded-3 text-white" style="background: #0b162a;">
+                                                <div>
+                                                    <div class="fw-bold small"><i class="fa-solid fa-lock text-warning me-1"></i> {{ $showLockedPaidTopics->count() }} {{ $showLockedPaidTopics->count() === 1 ? 'paid module' : 'paid modules' }} available</div>
+                                                    <div style="font-size: 11.5px; color: #cbd5e1;">Start free modules right away, unlock a single module below, or save with the full course.</div>
+                                                </div>
+                                                <a href="{{ route('courses.checkout', ['id' => $course->id]) }}" class="btn btn-sm fw-bold px-3" style="background: #f59e0b; color: #0b162a; border-radius: 8px; font-size: 12px;">
+                                                    <i class="fa-solid fa-bolt me-1"></i>Full Course ({{ currency_format($showFullPrice) }})
+                                                </a>
+                                            </div>
+                                        @endif
 
                                         @if($course->topics->count() > 0)
                                             <div class="lmsout-cd-curriculum" id="courseCurriculumAccordion">
