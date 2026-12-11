@@ -16,17 +16,6 @@ class LanguageManagerService
      */
     protected const PREDEFINED_LOCALES = [
         'en' => ['name' => 'English', 'native' => 'English', 'flag' => '🇺🇸'],
-        'bn' => ['name' => 'Bengali', 'native' => 'বাংলা',  'flag' => '🇧🇩'],
-        'es' => ['name' => 'Spanish', 'native' => 'Español', 'flag' => '🇪🇸'],
-        'hi' => ['name' => 'Hindi', 'native' => 'हिन्दी',   'flag' => '🇮🇳'],
-        'fr' => ['name' => 'French',  'native' => 'Français','flag' => '🇫🇷'],
-        'de' => ['name' => 'German',  'native' => 'Deutsch', 'flag' => '🇩🇪'],
-        'it' => ['name' => 'Italian', 'native' => 'Italiano', 'flag' => '🇮🇹'],
-        'ja' => ['name' => 'Japanese','native' => '日本語',  'flag' => '🇯🇵'],
-        'pt' => ['name' => 'Portuguese','native' => 'Português','flag' => '🇵🇹'],
-        'ru' => ['name' => 'Russian', 'native' => 'Русский', 'flag' => '🇷🇺'],
-        'zh' => ['name' => 'Chinese', 'native' => '中文',    'flag' => '🇨🇳'],
-        'tr' => ['name' => 'Turkish', 'native' => 'Türkçe',  'flag' => '🇹🇷'],
         'sw' => ['name' => 'Swahili', 'native' => 'Kiswahili', 'flag' => '🇹🇿'],
     ];
 

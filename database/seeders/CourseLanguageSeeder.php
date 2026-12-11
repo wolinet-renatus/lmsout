@@ -26,22 +26,10 @@ class CourseLanguageSeeder extends Seeder
                 'display_order' => 1,
             ],
             [
-                'name' => 'Spanish',
-                'code' => 'es',
-                'native_name' => 'Español',
+                'name' => 'Swahili',
+                'code' => 'sw',
+                'native_name' => 'Kiswahili',
                 'display_order' => 2,
-            ],
-            [
-                'name' => 'French',
-                'code' => 'fr',
-                'native_name' => 'Français',
-                'display_order' => 3,
-            ],
-            [
-                'name' => 'German',
-                'code' => 'de',
-                'native_name' => 'Deutsch',
-                'display_order' => 4,
             ],
         ];
 
@@ -55,6 +43,19 @@ class CourseLanguageSeeder extends Seeder
                     'display_order' => Arr::get($language, 'display_order', 0),
                 ]
             );
+        }
+
+        // Remove non-EN/SW languages safely (re-pointing any courses to English first)
+        $englishId = CourseLanguage::where('code', 'en')->value('id');
+        $removedIds = CourseLanguage::whereNotIn('code', ['en', 'sw'])->pluck('id');
+        if ($removedIds->isNotEmpty()) {
+            if ($englishId) {
+                \App\Models\Course::whereIn('course_language_id', $removedIds)->update([
+                    'course_language_id' => $englishId,
+                    'language' => 'English',
+                ]);
+            }
+            CourseLanguage::whereIn('id', $removedIds)->delete();
         }
     }
 }

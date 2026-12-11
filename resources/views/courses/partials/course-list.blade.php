@@ -100,11 +100,10 @@
                     </h4>
 
                     <div class="lmsout-catalog-card__instructor">
-                        @if(!empty($course->instructor->avatar))
-                            <img src="{{ $course->instructor->profile_photo_url }}" alt="{{ $instructorName }}" class="lmsout-catalog-card__avatar">
-                        @else
-                            <span class="lmsout-catalog-card__avatar-initials">{{ $initials ?: 'IN' }}</span>
-                        @endif
+                        <img src="{{ !empty($course->instructor?->avatar) ? $course->instructor->profile_photo_url : asset('assets/admin/img/avatar/avatar-1.png') }}"
+                             alt="{{ $instructorName }}"
+                             class="lmsout-catalog-card__avatar"
+                             style="object-fit: cover;">
                         <span class="lmsout-catalog-card__instructor-name">{{ $instructorName }}</span>
                     </div>
 

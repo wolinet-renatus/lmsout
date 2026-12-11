@@ -1214,7 +1214,7 @@
                         <div class="lmsout-sidebar-box">
                             <div class="mb-2">
                                 <span class="lmsout-sec__eyebrow">{{ $featureSettings['eyebrow'] ?? 'WHY SCLMS' }}</span>
-                                <h2 class="lmsout-sec__title" style="font-size: 17px;">{{ $featureSettings['title'] ?? 'Why learn with us' }}</h2>
+                                <h2 class="lmsout-sec__title" style="font-size: 17px;">{{ $featureSettings['title'] ?? __('frontend.why_learn_with_us') }}</h2>
                             </div>
                             <div class="lmsout-why-list">
                                 <div class="lmsout-why-row">
@@ -1251,8 +1251,8 @@
                         <!-- Explore top categories -->
                         <div class="lmsout-sidebar-box">
                             <div class="mb-2">
-                                <span class="lmsout-sec__eyebrow">CATEGORIES</span>
-                                <h2 class="lmsout-sec__title" style="font-size: 17px;">Explore top categories</h2>
+                                <span class="lmsout-sec__eyebrow">{{ strtoupper(__('frontend.categories')) }}</span>
+                                <h2 class="lmsout-sec__title" style="font-size: 17px;">{{ __('frontend.explore_top_categories') }}</h2>
                             </div>
                             <div class="d-flex flex-column gap-2 justify-content-between flex-grow-1">
                                 @foreach($topCategories->take(6) as $catItem)
@@ -1272,7 +1272,7 @@
                                     <div class="lmsout-cat-item__left">
                                         <span class="lmsout-cat-item__icon"><i class="fa-solid fa-table-cells-large"></i></span>
                                         <div>
-                                            <h3 class="lmsout-cat-item__name" style="font-size: 13px;">Browse All Categories</h3>
+                                            <h3 class="lmsout-cat-item__name" style="font-size: 13px;">{{ __('frontend.browse_all_categories') }}</h3>
                                             <p class="lmsout-cat-item__count" style="font-size: 11px;">Explore {{ number_format($stats['courses']) }} courses &rarr;</p>
                                         </div>
                                     </div>
@@ -1357,7 +1357,7 @@
                         <div class="lmsout-sec__header-row mb-3">
                             <div>
                                 <span class="lmsout-sec__eyebrow">HANDPICKED FOR YOU</span>
-                                <h2 class="lmsout-sec__title">Featured courses</h2>
+                                <h2 class="lmsout-sec__title">{{ __('frontend.featured_courses') }}</h2>
                             </div>
                             <a href="{{ route('courses') }}" class="lmsout-sec__link">
                                 View all <i class="fa-solid fa-arrow-right"></i>
@@ -1383,7 +1383,7 @@
                         <div class="lmsout-sec__header-row mb-3">
                             <div>
                                 <span class="lmsout-sec__eyebrow">TRENDING NOW</span>
-                                <h2 class="lmsout-sec__title">Most popular</h2>
+                                <h2 class="lmsout-sec__title">{{ __('frontend.most_popular') }}</h2>
                             </div>
                             <a href="{{ route('courses', ['sort' => 'popular']) }}" class="lmsout-sec__link">
                                 See all <i class="fa-solid fa-arrow-right"></i>
@@ -1415,7 +1415,7 @@
             <div class="lmsout-sec__header-row mb-3">
                 <div>
                     <span class="lmsout-sec__eyebrow">{{ $instructorSettings['eyebrow'] ?? 'INSTRUCTORS' }}</span>
-                    <h2 class="lmsout-sec__title">{{ $instructorSettings['title'] ?? 'Learn from top instructors' }}</h2>
+                    <h2 class="lmsout-sec__title">{{ $instructorSettings['title'] ?? __('frontend.learn_from_top_instructors') }}</h2>
                 </div>
                 <a href="{{ route('instructors.index') }}" class="lmsout-sec__link">
                     View all ({{ number_format($stats['instructors']) }}) <i class="fa-solid fa-arrow-right"></i>
@@ -1433,13 +1433,7 @@
                     @endphp
                     <div class="lmsout-inst-cell">
                         <div>
-                            @if(!empty($instructor['avatar']))
-                                <img src="{{ $instructor['avatar'] }}" alt="{{ $instructor['name'] }}" class="lmsout-inst-cell__avatar">
-                            @else
-                                <span class="lmsout-inst-cell__initials" style="background: {{ $instBg }};">
-                                    {{ $instInitials ?: 'IN' }}
-                                </span>
-                            @endif
+                            <img src="{{ !empty($instructor['avatar']) ? $instructor['avatar'] : asset('assets/admin/img/avatar/avatar-1.png') }}" alt="{{ $instructor['name'] }}" class="lmsout-inst-cell__avatar">
                             <a href="{{ route('instructors.show', $instructor['id']) }}" class="lmsout-inst-cell__name">
                                 {{ $instructor['name'] }}
                             </a>
@@ -1468,7 +1462,7 @@
             <div class="lmsout-sec__header-row mb-3">
                 <div>
                     <span class="lmsout-sec__eyebrow">{{ $testimonialSettings['eyebrow'] ?? 'TESTIMONIALS' }}</span>
-                    <h2 class="lmsout-sec__title">{{ $testimonialSettings['title'] ?? 'What learners say' }}</h2>
+                    <h2 class="lmsout-sec__title">{{ $testimonialSettings['title'] ?? __('frontend.what_learners_say') }}</h2>
                 </div>
                 <span class="small text-muted fw-semibold">{{ number_format($stats['enrollments']) }} verified course enrollments</span>
             </div>
@@ -1495,13 +1489,7 @@
                             <p class="lmsout-testi-card__text">"{{ $testi['comment'] }}"</p>
                         </div>
                         <div class="lmsout-testi-card__author pt-2 border-top">
-                            @if(!empty($testi['student_avatar']))
-                                <img src="{{ $testi['student_avatar'] }}" alt="{{ $testi['student_name'] }}" class="lmsout-testi-card__avatar">
-                            @else
-                                <span class="lmsout-testi-card__initials" style="background: {{ $instColors[$tIdx % count($instColors)] }};">
-                                    {{ $tInitials ?: 'ST' }}
-                                </span>
-                            @endif
+                            <img src="{{ !empty($testi['student_avatar']) ? $testi['student_avatar'] : asset('assets/front/img/home-2/testimonial/client-01.png') }}" alt="{{ $testi['student_name'] }}" class="lmsout-testi-card__avatar">
                             <div class="min-w-0">
                                 <div class="lmsout-testi-card__name">{{ $testi['student_name'] }}</div>
                                 @if(!empty($testi['course_id']) && !empty($testi['course_title']))
@@ -1536,7 +1524,7 @@
                 <form action="{{ route('newsletter.subscribe') }}" method="POST" class="lmsout-inbox-box__form">
                     @csrf
                     <input type="email" name="email" class="lmsout-inbox-box__input" placeholder="Enter your email..." required>
-                    <button type="submit" class="lmsout-inbox-box__btn">Subscribe</button>
+                    <button type="submit" class="lmsout-inbox-box__btn">{{ __('frontend.subscribe') }}</button>
                 </form>
             </div>
         </div>
