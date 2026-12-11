@@ -166,11 +166,10 @@
         {{-- Single Clean Logo + Institution Address + Invoice Meta --}}
         <div class="inv-header">
             <div class="inv-brand-block">
-                <img src="{{ $logoUrl }}" alt="{{ $siteName }} Logo" class="inv-logo">
+                <img src="{{ $logoUrl }}" alt="The Open University of Tanzania" class="inv-logo" style="height: 62px; max-width: 150px;">
                 <div>
-                    <h1 class="inv-org-name">The Open University of Tanzania ({{ $siteName }})</h1>
-                    <p class="inv-address">
-                        <strong>{{ $branchName }}</strong><br>
+                    <p class="inv-address" style="margin-top: 2px;">
+                        <strong style="color: #0f172a; font-size: 13px;">{{ $branchName }}</strong><br>
                         {{ $branchAddress }}<br>
                         Tel: {{ $branchPhone }} &bull; Email: {{ $branchEmail }}
                     </p>

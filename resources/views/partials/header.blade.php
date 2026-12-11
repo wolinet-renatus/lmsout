@@ -13,7 +13,7 @@
                 <!-- Left: Official Logo Only (No Redundant Brand Text) -->
                 <div class="logo lmsout-navbar__logo-wrap">
                     <a href="{{ route('home') }}" class="lmsout-header-brand" aria-label="The Open University of Tanzania">
-                        <img src="{{ $logoUrl }}" alt="The Open University of Tanzania" style="height: 44px; width: auto; max-width: 170px; object-fit: contain; display: block;">
+                        <img src="{{ $logoUrl }}" alt="The Open University of Tanzania" style="height: 48px; width: auto; max-width: 185px; object-fit: contain; display: block;">
                     </a>
                 </div>
 
