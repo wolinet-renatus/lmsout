@@ -15,7 +15,7 @@
     /* 1. Compact Gradient Hero Strip (Above-the-fold Courses) */
     .lmsout-home-hero {
         background: linear-gradient(135deg, var(--theme) 0%, var(--theme-2, #228ddd) 100%);
-        padding: 18px 0 20px;
+        padding: 14px 0 16px;
         color: #ffffff;
         position: relative;
         overflow: hidden;
@@ -45,7 +45,7 @@
         line-height: 1.22;
         letter-spacing: -0.02em;
         color: #ffffff;
-        margin: 0 0 6px;
+        margin: 0;
     }
     .lmsout-home-hero__title span {
         color: var(--theme-yellow, #f4ed2d);
@@ -223,24 +223,33 @@
         display: flex;
         align-items: center;
         flex-wrap: wrap;
-        gap: 6px;
-        margin-bottom: 18px;
+        gap: 7px;
+        margin: 0;
         font-size: 11.5px;
-        color: rgba(255, 255, 255, 0.78);
+        color: rgba(255, 255, 255, 0.85);
+    }
+    .lmsout-home-hero__tags > span {
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        opacity: 0.9;
+        margin-right: 2px;
     }
     .lmsout-home-hero__tag {
-        background: rgba(255, 255, 255, 0.14);
-        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.28);
         color: #ffffff;
-        padding: 3px 10px;
+        padding: 4px 11px;
         border-radius: 999px;
-        font-size: 11px;
-        font-weight: 500;
+        font-size: 11.5px;
+        font-weight: 600;
+        line-height: 1.2;
         text-decoration: none;
-        transition: background-color 0.15s ease;
+        white-space: nowrap;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
     }
     .lmsout-home-hero__tag:hover {
-        background: rgba(255, 255, 255, 0.25);
+        background: rgba(255, 255, 255, 0.28);
+        border-color: rgba(255, 255, 255, 0.48);
         color: #ffffff;
     }
     .lmsout-home-hero__trust {
@@ -1163,7 +1172,7 @@
     <section class="lmsout-home-hero">
         <div class="container-fluid lmsout-wide">
             <div class="row align-items-center g-3">
-                <div class="col-lg-7">
+                <div class="col-lg-6">
                     <div class="lmsout-home-hero__eyebrow">
                         <span class="lmsout-home-hero__eyebrow-dot"></span>
                         <span>{{ site_name() }} &bull; The Open University of Tanzania</span>
@@ -1171,26 +1180,21 @@
                     <h1 class="lmsout-home-hero__title">
                         Short Courses Management <span>Information System</span>
                     </h1>
-                    <p class="lmsout-home-hero__desc">
-                        Explore accredited short courses, interactive self-paced modules, practical workshops, and QR-verified certificates.
-                    </p>
                 </div>
 
-                <div class="col-lg-5">
+                <div class="col-lg-6">
                     <form action="{{ route('courses') }}" method="GET" class="lmsout-home-hero__search">
                         <i class="fa-solid fa-magnifying-glass"></i>
-                        <input type="text" name="search" placeholder="What do you want to learn today?">
+                        <input type="text" name="search" placeholder="Search short courses or modules...">
                         <button type="submit">{{ __('frontend.search') }}</button>
                     </form>
-                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                        <div class="lmsout-home-hero__tags mb-0">
-                            <span>Popular:</span>
-                            @foreach($topCategories->take(4) as $catChip)
-                                <a href="{{ route('courses', ['category' => $catChip['name']]) }}" class="lmsout-home-hero__tag">
-                                    {{ $catChip['name'] }}
-                                </a>
-                            @endforeach
-                        </div>
+                    <div class="lmsout-home-hero__tags">
+                        <span>Popular:</span>
+                        @foreach($topCategories->take(4) as $catChip)
+                            <a href="{{ route('courses', ['category' => $catChip['name']]) }}" class="lmsout-home-hero__tag">
+                                {{ $catChip['name'] }}
+                            </a>
+                        @endforeach
                     </div>
                 </div>
             </div>
