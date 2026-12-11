@@ -294,50 +294,6 @@
                 @include('partials.portal-card-pagination', ['paginator' => $recentInvoices ?? null])
             </div>
 
-            <!-- Recent Notifications (Compact Max 3) -->
-            <div class="out-card">
-                <div class="out-card-header">
-                    <h3 class="out-card-title">
-                        <i class="fa-solid fa-bell text-warning"></i> Recent Notifications &amp; Events
-                        <span id="dashboardNotifBadge" class="badge rounded-pill ms-2 {{ ($stats['unread_notifications'] ?? 0) > 0 ? 'bg-danger' : 'bg-secondary' }}" style="font-size: 11px;">
-                            {{ $stats['unread_notifications'] ?? 0 }} Unread
-                        </span>
-                    </h3>
-                    <div class="d-flex align-items-center gap-2">
-                        @if(($stats['unread_notifications'] ?? 0) > 0)
-                            <a href="{{ route('student.notifications.readAll') }}" class="btn btn-sm btn-light border rounded-pill px-3 py-1" style="font-size: 11.5px; font-weight: 600;">
-                                Mark All Read
-                            </a>
-                        @endif
-                        <a href="{{ route('student.notifications.index') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1" style="font-size: 12px; font-weight: 600;">
-                            View All
-                        </a>
-                    </div>
-                </div>
-                <div class="out-card-body p-3" id="dashboardNotifFeed">
-                    @forelse(collect($recentNotifications ?? [])->take(3) as $notif)
-                        @php
-                            $ndata = is_array($notif->data) ? $notif->data : [];
-                            $isUnread = $notif->read_at === null;
-                        @endphp
-                        <a href="{{ route('student.notifications.read', $notif->id) }}"
-                           class="d-flex align-items-start justify-content-between gap-3 p-2 rounded-3 text-decoration-none mb-2 border {{ $isUnread ? 'bg-light border-primary-subtle' : 'bg-white' }}">
-                            <div class="d-flex align-items-start gap-2" style="min-width: 0;">
-                                <i class="fa-solid fa-circle-dot mt-1 {{ $isUnread ? 'text-primary' : 'text-muted' }}" style="font-size: 11px;"></i>
-                                <div style="min-width: 0;">
-                                    <div class="fw-semibold text-dark text-truncate" style="font-size: 13px;">{{ $ndata['title'] ?? 'Notification' }}</div>
-                                    <div class="text-muted text-truncate" style="font-size: 12px;">{{ $ndata['message'] ?? '' }}</div>
-                                </div>
-                            </div>
-                            <span class="text-muted flex-shrink-0" style="font-size: 11px;">{{ $notif->created_at?->diffForHumans(null, true) }}</span>
-                        </a>
-                    @empty
-                        <div class="text-center text-muted py-3" style="font-size: 13px;">
-                            No recent notifications.
-                        </div>
-                    @endforelse
-                </div>
-            </div>
         </div>
 
         <!-- Right Column: Communication, Campus Timetable & Advising -->

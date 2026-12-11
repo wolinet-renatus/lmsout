@@ -1200,7 +1200,6 @@ class CampusUnifiedWorkflowTest extends TestCase
             ->assertOk()
             ->assertSee('Unread Alerts')
             ->assertSee('Instructor Messages')
-            ->assertSee('Recent Notifications')
             ->assertSee('portalBellDropdown')
             ->assertSee('portalBellBadge')
             ->assertSee($invoice->invoice_number)
