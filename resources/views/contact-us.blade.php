@@ -1,23 +1,23 @@
 @extends('layouts.app')
 
 @section('content')
-    <!-- Gradient Hero Header -->
-    <section class="lmsout-page-hero">
-        <div class="container">
-            <span class="lmsout-page-hero__eyebrow">
-                <i class="fa-regular fa-envelope"></i> {{ $heroSettings['eyebrow'] ?? __('frontend.need_any_help') }}
-            </span>
-            <h1 class="lmsout-page-hero__title">
-                {{ $heroSettings['heading'] ?? __('frontend.get_in_touch') }}
-            </h1>
-            <p class="lmsout-page-hero__desc">
-                {{ $heroSettings['description'] ?? 'Have questions about admissions, courses, examinations, or regional centers? Reach out to The Open University of Tanzania team.' }}
-            </p>
-        </div>
-    </section>
-
     <section class="lmsout-page-wrap">
         <div class="container">
+            <!-- Clean Compact Header (Zero Blue Hero, matching Instructors page) -->
+            <div class="lmsout-inner-header mb-4">
+                <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+                    <div>
+                        <div class="lmsout-inner-header__eyebrow">{{ $heroSettings['eyebrow'] ?? __('frontend.need_any_help') }}</div>
+                        <h1 class="lmsout-inner-header__title mb-1">
+                            {{ $heroSettings['heading'] ?? __('frontend.get_in_touch') }}
+                        </h1>
+                        <p class="lmsout-inner-header__sub mb-0" style="max-width: 720px;">
+                            {{ $heroSettings['description'] ?? 'Have questions about admissions, courses, examinations, or regional centers? Reach out to The Open University of Tanzania team.' }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
             <div class="row g-4">
                 <!-- Left Column: Official Contact Information & Shortcuts -->
                 <div class="col-lg-5">

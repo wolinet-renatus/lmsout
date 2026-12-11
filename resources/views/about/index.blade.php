@@ -1,35 +1,28 @@
 @extends('layouts.app')
 
 @section('content')
-    <!-- 1. Brand Gradient Hero Banner -->
-    <section class="lmsout-page-hero">
+    <div class="lmsout-page-wrap">
         <div class="container">
-            <div class="row align-items-center g-4">
-                <div class="col-lg-8">
-                    <span class="lmsout-page-hero__eyebrow">
-                        <i class="fa-solid fa-building-columns"></i> {{ $heroSettings['subheading'] ?? __('frontend.about_us') }}
-                    </span>
-                    <h1 class="lmsout-page-hero__title">
-                        {{ $heroSettings['heading'] ?? 'Transforming Learning Into Lasting Impact' }}
-                    </h1>
-                    <p class="lmsout-page-hero__desc">
-                        {{ $heroSettings['description'] ?? 'The Open University of Tanzania provides open, online, and blended higher education—delivering affordable and quality education accessible across all regions.' }}
-                    </p>
-                </div>
-                <div class="col-lg-4 text-lg-end">
-                    <a href="{{ $heroSettings['cta_url'] ?? route('courses') }}" class="lmsout-btn-primary" style="background: var(--theme-yellow, #f4ed2d); color: #04153b !important;">
-                        <span>{{ $heroSettings['cta_label'] ?? __('frontend.explore_courses') }}</span>
-                        <i class="fa-solid fa-arrow-right"></i>
+            <!-- Clean Compact Header (Zero Blue Hero, matching Instructors page) -->
+            <div class="lmsout-inner-header mb-4">
+                <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+                    <div>
+                        <div class="lmsout-inner-header__eyebrow">{{ $heroSettings['subheading'] ?? __('frontend.about_us') }}</div>
+                        <h1 class="lmsout-inner-header__title mb-1">
+                            {{ $heroSettings['heading'] ?? 'Transforming Learning Into Lasting Impact' }}
+                        </h1>
+                        <p class="lmsout-inner-header__sub mb-0" style="max-width: 720px;">
+                            {{ $heroSettings['description'] ?? 'The Open University of Tanzania provides open, online, and blended higher education—delivering affordable and quality education accessible across all regions.' }}
+                        </p>
+                    </div>
+                    <a href="{{ $heroSettings['cta_url'] ?? route('courses') }}" class="btn btn-sm btn-primary px-3 py-2 fw-semibold" style="background: var(--theme, #013BA6); border-color: var(--theme, #013BA6); border-radius: 10px;">
+                        {{ $heroSettings['cta_label'] ?? __('frontend.explore_courses') }} <i class="fa-solid fa-arrow-right ms-1"></i>
                     </a>
                 </div>
             </div>
-        </div>
-    </section>
 
-    <div class="lmsout-page-wrap">
-        <div class="container">
             <!-- 2. Key Platform Stats Strip -->
-            <div class="lmsout-surface-card mb-5" style="margin-top: -58px; position: relative; z-index: 3;">
+            <div class="lmsout-surface-card mb-4">
                 <div class="row g-3 text-center">
                     <div class="col-6 col-md-3">
                         <span class="d-inline-flex align-items-center justify-content-center rounded-3 mb-2" style="width: 38px; height: 38px; background: var(--theme); color: #ffffff;">
