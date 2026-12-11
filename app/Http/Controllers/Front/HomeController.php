@@ -64,7 +64,7 @@ class HomeController extends Controller
                     ->where('visibility', 'public');
             }])
             ->orderByDesc('courses_count')
-            ->take(16)
+            ->take(8)
             ->get()
             ->filter(fn (CourseCategory $c) => $c->courses_count > 0)
             ->values()
