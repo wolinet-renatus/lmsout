@@ -33,7 +33,7 @@
         gap: 8px;
         width: 100%;
         box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
-        margin-bottom: 8px;
+        margin-bottom: 0;
     }
     .lmsout-courses-hero__search i {
         color: #94a3b8;
@@ -824,9 +824,6 @@
 @endpush
 
 @section('content')
-    @php
-        $heroPopCategories = collect($categories ?? [])->take(4);
-    @endphp
     <!-- Compact Institutional Hero Strip (Matched with Home Page) -->
     <section class="lmsout-courses-hero">
         <div class="container">
@@ -842,19 +839,6 @@
                         <input type="text" name="search" value="{{ request('search') }}" placeholder="Search short courses or modules...">
                         <button type="submit">{{ __('frontend.search') }}</button>
                     </form>
-                    @if($heroPopCategories->isNotEmpty())
-                        <div class="lmsout-courses-hero__tags">
-                            <span>Popular:</span>
-                            @foreach($heroPopCategories as $popCat)
-                                @php $catLabel = is_string($popCat) ? $popCat : ($popCat['name'] ?? $popCat->name ?? ''); @endphp
-                                @if($catLabel !== '')
-                                    <a href="{{ route('courses', ['category' => $catLabel]) }}" class="lmsout-courses-hero__tag">
-                                        {{ $catLabel }}
-                                    </a>
-                                @endif
-                            @endforeach
-                        </div>
-                    @endif
                 </div>
             </div>
         </div>
@@ -862,22 +846,6 @@
 
     <section class="lmsout-catalog-section">
         <div class="container">
-            <!-- Top Collapsible Helper Bar -->
-            <div class="lmsout-helper-bar">
-                <button class="lmsout-helper-bar__trigger" type="button" data-bs-toggle="collapse" data-bs-target="#howToFindCourseCollapse" aria-expanded="false" aria-controls="howToFindCourseCollapse">
-                    <span class="lmsout-helper-bar__left">
-                        <span class="lmsout-helper-bar__icon"><i class="fa-regular fa-lightbulb"></i></span>
-                        <span>How to find the right course</span>
-                    </span>
-                    <i class="fa-solid fa-chevron-down lmsout-helper-bar__chevron"></i>
-                </button>
-                <div class="collapse" id="howToFindCourseCollapse">
-                    <div class="lmsout-helper-bar__content">
-                        Use the filters on the left to narrow down courses by <strong>Category</strong>, <strong>Skill Level</strong> (Beginner, Intermediate, Advanced), <strong>Price</strong>, or <strong>Student Rating</strong> to quickly find and enroll in the course that fits your goals.
-                    </div>
-                </div>
-            </div>
-
             <!-- Catalog Header Row -->
             <div class="lmsout-catalog-header">
                 <div class="lmsout-catalog-header__left">
