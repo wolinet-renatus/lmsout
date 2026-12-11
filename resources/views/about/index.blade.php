@@ -3,59 +3,7 @@
 @section('content')
     <div class="lmsout-page-wrap">
         <div class="container">
-            <!-- Clean Compact Header (Zero Blue Hero, matching Instructors page) -->
-            <div class="lmsout-inner-header mb-4">
-                <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
-                    <div>
-                        <div class="lmsout-inner-header__eyebrow">{{ $heroSettings['subheading'] ?? __('frontend.about_us') }}</div>
-                        <h1 class="lmsout-inner-header__title mb-1">
-                            {{ $heroSettings['heading'] ?? 'Transforming Learning Into Lasting Impact' }}
-                        </h1>
-                        <p class="lmsout-inner-header__sub mb-0" style="max-width: 720px;">
-                            {{ $heroSettings['description'] ?? 'The Open University of Tanzania provides open, online, and blended higher education—delivering affordable and quality education accessible across all regions.' }}
-                        </p>
-                    </div>
-                    <a href="{{ $heroSettings['cta_url'] ?? route('courses') }}" class="btn btn-sm btn-primary px-3 py-2 fw-semibold" style="background: var(--theme, #013BA6); border-color: var(--theme, #013BA6); border-radius: 10px;">
-                        {{ $heroSettings['cta_label'] ?? __('frontend.explore_courses') }} <i class="fa-solid fa-arrow-right ms-1"></i>
-                    </a>
-                </div>
-            </div>
-
-            <!-- 2. Key Platform Stats Strip -->
-            <div class="lmsout-surface-card mb-4">
-                <div class="row g-3 text-center">
-                    <div class="col-6 col-md-3">
-                        <span class="d-inline-flex align-items-center justify-content-center rounded-3 mb-2" style="width: 38px; height: 38px; background: var(--theme); color: #ffffff;">
-                            <i class="fa-solid fa-book-open"></i>
-                        </span>
-                        <div style="font-size: 24px; font-weight: 800; color: #0f172a;">{{ number_format($stats['courses'] ?? 0) }}+</div>
-                        <div class="text-muted small">{{ __('frontend.active_courses') }}</div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <span class="d-inline-flex align-items-center justify-content-center rounded-3 mb-2" style="width: 38px; height: 38px; background: var(--theme); color: #ffffff;">
-                            <i class="fa-solid fa-chalkboard-user"></i>
-                        </span>
-                        <div style="font-size: 24px; font-weight: 800; color: #0f172a;">{{ number_format($stats['instructors'] ?? 0) }}+</div>
-                        <div class="text-muted small">{{ __('frontend.expert_instructors') }}</div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <span class="d-inline-flex align-items-center justify-content-center rounded-3 mb-2" style="width: 38px; height: 38px; background: var(--theme); color: #ffffff;">
-                            <i class="fa-solid fa-user-graduate"></i>
-                        </span>
-                        <div style="font-size: 24px; font-weight: 800; color: #0f172a;">{{ number_format($stats['students'] ?? 0) }}+</div>
-                        <div class="text-muted small">{{ __('frontend.learners_enrolled') }}</div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <span class="d-inline-flex align-items-center justify-content-center rounded-3 mb-2" style="width: 38px; height: 38px; background: var(--theme); color: #ffffff;">
-                            <i class="fa-solid fa-globe"></i>
-                        </span>
-                        <div style="font-size: 24px; font-weight: 800; color: #0f172a;">All Regions</div>
-                        <div class="text-muted small">Open &amp; Blended Access</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 3. Our Identity & Why Choose Us (2-Column Cards) -->
+            <!-- 1. Our Identity & Why Choose Us (2-Column Cards) -->
             <div class="row g-4 mb-5">
                 <div class="col-lg-6">
                     <div class="lmsout-surface-card">

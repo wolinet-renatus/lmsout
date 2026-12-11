@@ -5,6 +5,92 @@
     /* ==========================================================================
        Courses Catalog Redesign (Modern 3-Column + Unified Filter Sidebar)
        ========================================================================== */
+    /* Compact Brand Hero Strip (Matching Home Page) */
+    .lmsout-courses-hero {
+        background: linear-gradient(135deg, var(--theme, #013BA6) 0%, var(--theme-2, #228DDD) 100%);
+        padding: 14px 0 16px;
+        color: #ffffff;
+        font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .lmsout-courses-hero__title {
+        font-size: clamp(20px, 1.9vw, 25px);
+        font-weight: 800;
+        line-height: 1.22;
+        letter-spacing: -0.02em;
+        color: #ffffff;
+        margin: 0;
+    }
+    .lmsout-courses-hero__title span {
+        color: var(--theme-yellow, #f4ed2d);
+        display: inline;
+    }
+    .lmsout-courses-hero__search {
+        background: #ffffff;
+        border-radius: 999px;
+        padding: 4px 4px 4px 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+        margin-bottom: 8px;
+    }
+    .lmsout-courses-hero__search i {
+        color: #94a3b8;
+        font-size: 13px;
+    }
+    .lmsout-courses-hero__search input {
+        flex: 1;
+        border: 0;
+        outline: none;
+        font-size: 13px;
+        color: #0f172a;
+        background: transparent;
+        min-width: 0;
+    }
+    .lmsout-courses-hero__search button {
+        background: var(--theme, #013BA6);
+        color: #ffffff;
+        border: 0;
+        border-radius: 999px;
+        padding: 7px 18px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .lmsout-courses-hero__tags {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin: 0;
+        font-size: 11.5px;
+        color: rgba(255, 255, 255, 0.85);
+    }
+    .lmsout-courses-hero__tags > span {
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        opacity: 0.9;
+        margin-right: 2px;
+    }
+    .lmsout-courses-hero__tag {
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        color: #ffffff !important;
+        padding: 4px 11px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 600;
+        line-height: 1.2;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .lmsout-courses-hero__tag:hover {
+        background: rgba(255, 255, 255, 0.28);
+        border-color: rgba(255, 255, 255, 0.48);
+    }
+
     .lmsout-catalog-section {
         background-color: #f8fafc;
         padding: 32px 0 72px;
@@ -738,6 +824,42 @@
 @endpush
 
 @section('content')
+    @php
+        $heroPopCategories = collect($categories ?? [])->take(4);
+    @endphp
+    <!-- Compact Institutional Hero Strip (Matched with Home Page) -->
+    <section class="lmsout-courses-hero">
+        <div class="container">
+            <div class="row align-items-center g-3">
+                <div class="col-lg-6">
+                    <h1 class="lmsout-courses-hero__title">
+                        Unified Short Course <span>Learning Management System</span>
+                    </h1>
+                </div>
+                <div class="col-lg-6">
+                    <form action="{{ route('courses') }}" method="GET" class="lmsout-courses-hero__search">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" name="search" value="{{ request('search') }}" placeholder="Search short courses or modules...">
+                        <button type="submit">{{ __('frontend.search') }}</button>
+                    </form>
+                    @if($heroPopCategories->isNotEmpty())
+                        <div class="lmsout-courses-hero__tags">
+                            <span>Popular:</span>
+                            @foreach($heroPopCategories as $popCat)
+                                @php $catLabel = is_string($popCat) ? $popCat : ($popCat['name'] ?? $popCat->name ?? ''); @endphp
+                                @if($catLabel !== '')
+                                    <a href="{{ route('courses', ['category' => $catLabel]) }}" class="lmsout-courses-hero__tag">
+                                        {{ $catLabel }}
+                                    </a>
+                                @endif
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </section>
+
     <section class="lmsout-catalog-section">
         <div class="container">
             <!-- Top Collapsible Helper Bar -->
