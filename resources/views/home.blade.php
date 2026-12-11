@@ -885,15 +885,25 @@
         margin: 0 auto;
     }
 
-    /* 8. Learn from top instructors (Full-Width Adaptive Grid — Zero Empty Space) */
+    /* 8. Learn from top instructors (4 Columns x Up to 4 Rows Grid) */
     .lmsout-inst-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 16px;
         background: transparent;
         border: 0;
         box-shadow: none;
         overflow: visible;
+    }
+    @media (max-width: 991.98px) {
+        .lmsout-inst-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (max-width: 575.98px) {
+        .lmsout-inst-grid {
+            grid-template-columns: 1fr;
+        }
     }
     .lmsout-inst-cell {
         background: #ffffff;

@@ -64,7 +64,7 @@ class HomeController extends Controller
                     ->where('visibility', 'public');
             }])
             ->orderByDesc('courses_count')
-            ->take(8)
+            ->take(16)
             ->get()
             ->filter(fn (CourseCategory $c) => $c->courses_count > 0)
             ->values()
@@ -158,7 +158,7 @@ class HomeController extends Controller
                     ->withAvg('reviews as reviews_avg_rating', 'rating');
             }])
             ->orderByDesc('courses_count')
-            ->take(8)
+            ->take(16)
             ->get()
             ->map(function (User $instructor) {
                 $students = (int) $instructor->courses->sum('students_count');
