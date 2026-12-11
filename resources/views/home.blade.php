@@ -859,20 +859,34 @@
         margin: 0 auto;
     }
 
-    /* 8. Learn from top instructors */
+    /* 8. Learn from top instructors (Full-Width Adaptive Grid — Zero Empty Space) */
     .lmsout-inst-grid {
-        background: #ffffff;
-        border: 1px solid #f1f5f9;
-        border-radius: 16px;
-        overflow: hidden;
-        box-shadow: 0 2px 12px rgba(15, 23, 42, 0.02);
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 16px;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        overflow: visible;
     }
     .lmsout-inst-cell {
-        padding: 24px 16px;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 16px;
+        padding: 22px 20px;
         text-align: center;
-        border-bottom: 1px solid #f8fafc;
-        border-right: 1px solid #f8fafc;
         height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .lmsout-inst-cell:hover {
+        border-color: var(--theme);
+        box-shadow: 0 10px 24px rgba(1, 59, 166, 0.1);
+        transform: translateY(-2px);
     }
     .lmsout-inst-cell__avatar {
         width: 64px;
@@ -897,36 +911,50 @@
         border: 2.5px solid rgba(1, 59, 166, 0.2);
     }
     .lmsout-inst-cell__name {
-        font-size: 13.5px;
+        font-size: 14.5px;
         font-weight: 700;
         color: #0f172a;
         text-decoration: none;
         display: block;
-        margin-bottom: 2px;
+        margin-bottom: 3px;
     }
     .lmsout-inst-cell__name:hover {
         color: var(--theme);
     }
     .lmsout-inst-cell__role {
-        font-size: 11.5px;
+        font-size: 12px;
         color: #64748b;
-        margin-bottom: 6px;
+        margin-bottom: 10px;
     }
     .lmsout-inst-cell__meta {
-        font-size: 11px;
-        color: #94a3b8;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #475569;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 999px;
+        padding: 4px 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
     }
 
-    /* 9. What learners say */
+    /* 9. What learners say (Full-Width Adaptive Grid) */
+    .lmsout-testi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 16px;
+    }
     .lmsout-testi-card {
         background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 14px;
+        border: 1px solid #cbd5e1;
+        border-radius: 16px;
         padding: 20px;
         height: 100%;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
     .lmsout-testi-card__top {
         display: flex;
@@ -1349,108 +1377,129 @@
         </div>
     </section>
 
-    <!-- 8. Learn from top instructors -->
-    <section class="lmsout-sec">
+    <!-- 8. Learn from top instructors (Dynamic DB Instructors, Zero Empty Space) -->
+    @if($featuredInstructors->isNotEmpty())
+    <section class="lmsout-sec py-4">
         <div class="container-fluid lmsout-wide">
-            <div class="text-center mb-4">
-                <span class="lmsout-sec__eyebrow">INSTRUCTORS</span>
-                <h2 class="lmsout-sec__title mb-1">Learn from top instructors</h2>
+            <div class="lmsout-sec__header-row mb-3">
+                <div>
+                    <span class="lmsout-sec__eyebrow">{{ $instructorSettings['eyebrow'] ?? 'INSTRUCTORS' }}</span>
+                    <h2 class="lmsout-sec__title">{{ $instructorSettings['title'] ?? 'Learn from top instructors' }}</h2>
+                </div>
                 <a href="{{ route('instructors.index') }}" class="lmsout-sec__link">
-                    View all <i class="fa-solid fa-arrow-right"></i>
+                    View all ({{ number_format($stats['instructors']) }}) <i class="fa-solid fa-arrow-right"></i>
                 </a>
             </div>
             <div class="lmsout-inst-grid">
-                <div class="row g-0">
-                    @foreach($featuredInstructors as $instIdx => $instructor)
-                        @php
-                            $instInitials = collect(explode(' ', trim($instructor['name'])))
-                                ->filter()
-                                ->map(fn($part) => mb_strtoupper(mb_substr($part, 0, 1)))
-                                ->take(2)
-                                ->implode('');
-                            $instBg = $instColors[$instIdx % count($instColors)];
-                        @endphp
-                        <div class="col-lg-4 col-md-6">
-                            <div class="lmsout-inst-cell">
-                                @if(!empty($instructor['avatar']))
-                                    <img src="{{ $instructor['avatar'] }}" alt="{{ $instructor['name'] }}" class="lmsout-inst-cell__avatar">
-                                @else
-                                    <span class="lmsout-inst-cell__initials" style="background: {{ $instBg }};">
-                                        {{ $instInitials ?: 'IN' }}
-                                    </span>
-                                @endif
-                                <a href="{{ route('instructors.show', $instructor['id']) }}" class="lmsout-inst-cell__name">
-                                    {{ $instructor['name'] }}
-                                </a>
-                                <div class="lmsout-inst-cell__role">{{ $instructor['headline'] }}</div>
-                                <div class="lmsout-inst-cell__meta">
-                                    {{ $instructor['courses_count'] }} {{ $instructor['courses_count'] === 1 ? 'course' : 'courses' }}
-                                    &bull; {{ number_format($instructor['students_count']) }} {{ $instructor['students_count'] === 1 ? 'student' : 'students' }}
-                                </div>
-                            </div>
+                @foreach($featuredInstructors as $instIdx => $instructor)
+                    @php
+                        $instInitials = collect(explode(' ', trim($instructor['name'])))
+                            ->filter()
+                            ->map(fn($part) => mb_strtoupper(mb_substr($part, 0, 1)))
+                            ->take(2)
+                            ->implode('');
+                        $instBg = $instColors[$instIdx % count($instColors)];
+                    @endphp
+                    <div class="lmsout-inst-cell">
+                        <div>
+                            @if(!empty($instructor['avatar']))
+                                <img src="{{ $instructor['avatar'] }}" alt="{{ $instructor['name'] }}" class="lmsout-inst-cell__avatar">
+                            @else
+                                <span class="lmsout-inst-cell__initials" style="background: {{ $instBg }};">
+                                    {{ $instInitials ?: 'IN' }}
+                                </span>
+                            @endif
+                            <a href="{{ route('instructors.show', $instructor['id']) }}" class="lmsout-inst-cell__name">
+                                {{ $instructor['name'] }}
+                            </a>
+                            <div class="lmsout-inst-cell__role">{{ $instructor['headline'] }}</div>
                         </div>
-                    @endforeach
-                </div>
+                        <div class="lmsout-inst-cell__meta">
+                            <span>{{ $instructor['courses_count'] }} {{ $instructor['courses_count'] === 1 ? 'course' : 'courses' }}</span>
+                            <span>&bull;</span>
+                            <span>{{ number_format($instructor['students_count']) }} {{ $instructor['students_count'] === 1 ? 'student' : 'students' }}</span>
+                            @if(!empty($instructor['rating']))
+                                <span>&bull;</span>
+                                <span style="color:#d97706;"><i class="fa-solid fa-star"></i> {{ number_format($instructor['rating'], 1) }}</span>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
             </div>
         </div>
     </section>
+    @endif
 
-    <!-- 9. What learners say -->
-    <section class="lmsout-sec lmsout-sec--gray">
+    <!-- 9. What learners say (Real DB Reviews & Ratings, Zero Empty Space) -->
+    @if($testimonials->isNotEmpty())
+    <section class="lmsout-sec lmsout-sec--gray py-4">
         <div class="container-fluid lmsout-wide">
-            <div class="text-center mb-4">
-                <span class="lmsout-sec__eyebrow">TESTIMONIALS</span>
-                <h2 class="lmsout-sec__title">What learners say</h2>
+            <div class="lmsout-sec__header-row mb-3">
+                <div>
+                    <span class="lmsout-sec__eyebrow">{{ $testimonialSettings['eyebrow'] ?? 'TESTIMONIALS' }}</span>
+                    <h2 class="lmsout-sec__title">{{ $testimonialSettings['title'] ?? 'What learners say' }}</h2>
+                </div>
+                <span class="small text-muted fw-semibold">{{ number_format($stats['enrollments']) }} verified course enrollments</span>
             </div>
-            <div class="row g-4">
-                @forelse($testimonials->take(3) as $tIdx => $testi)
+            <div class="lmsout-testi-grid">
+                @foreach($testimonials as $tIdx => $testi)
                     @php
                         $tInitials = collect(explode(' ', trim($testi['student_name'])))
                             ->filter()
                             ->map(fn($part) => mb_strtoupper(mb_substr($part, 0, 1)))
                             ->take(2)
                             ->implode('');
+                        $realRating = (int) ($testi['rating'] ?? 5);
                     @endphp
-                    <div class="col-lg-4 col-md-6">
-                        <div class="lmsout-testi-card">
-                            <div>
-                                <div class="lmsout-testi-card__top">
-                                    <div class="lmsout-testi-card__stars">
-                                        @for($s = 1; $s <= 5; $s++)
-                                            <i class="fa-solid fa-star"></i>
-                                        @endfor
-                                    </div>
-                                    <i class="fa-solid fa-quote-right lmsout-testi-card__quote-icon"></i>
+                    <div class="lmsout-testi-card">
+                        <div>
+                            <div class="lmsout-testi-card__top">
+                                <div class="lmsout-testi-card__stars" aria-label="{{ $realRating }} out of 5 stars">
+                                    @for($s = 1; $s <= 5; $s++)
+                                        <i class="fa-solid fa-star" style="{{ $s <= $realRating ? 'color:#f59e0b;' : 'color:#e2e8f0;' }}"></i>
+                                    @endfor
                                 </div>
-                                <p class="lmsout-testi-card__text">"{{ $testi['comment'] }}"</p>
+                                <i class="fa-solid fa-quote-right lmsout-testi-card__quote-icon"></i>
                             </div>
-                            <div class="lmsout-testi-card__author">
+                            <p class="lmsout-testi-card__text">"{{ $testi['comment'] }}"</p>
+                        </div>
+                        <div class="lmsout-testi-card__author pt-2 border-top">
+                            @if(!empty($testi['student_avatar']))
+                                <img src="{{ $testi['student_avatar'] }}" alt="{{ $testi['student_name'] }}" class="lmsout-testi-card__avatar">
+                            @else
                                 <span class="lmsout-testi-card__initials" style="background: {{ $instColors[$tIdx % count($instColors)] }};">
                                     {{ $tInitials ?: 'ST' }}
                                 </span>
-                                <div>
-                                    <div class="lmsout-testi-card__name">{{ $testi['student_name'] }}</div>
-                                    <div class="lmsout-testi-card__course">{{ Str::limit($testi['course_title'] ?? 'Verified Learner', 34) }}</div>
-                                </div>
+                            @endif
+                            <div class="min-w-0">
+                                <div class="lmsout-testi-card__name">{{ $testi['student_name'] }}</div>
+                                @if(!empty($testi['course_id']) && !empty($testi['course_title']))
+                                    <a href="{{ route('courses.show', $testi['course_id']) }}" class="lmsout-testi-card__course text-decoration-none d-block text-truncate">
+                                        {{ $testi['course_title'] }}
+                                    </a>
+                                @else
+                                    <div class="lmsout-testi-card__course">{{ $testi['date'] ?? '' }}</div>
+                                @endif
                             </div>
                         </div>
                     </div>
-                @empty
-                    <div class="col-12 text-center text-muted small">No reviews available yet.</div>
-                @endforelse
+                @endforeach
             </div>
         </div>
     </section>
+    @endif
 
-    <!-- 11. Newsletter Inbox Card -->
-    <section class="lmsout-sec pt-2">
+    <!-- 11. Compact Newsletter Inbox Banner (DB-Backed Stats & Settings) -->
+    <section class="lmsout-sec py-3">
         <div class="container-fluid lmsout-wide">
-            <div class="lmsout-inbox-box">
+            <div class="lmsout-inbox-box" style="border: 1px solid #cbd5e1; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);">
                 <div class="lmsout-inbox-box__left">
                     <span class="lmsout-inbox-box__icon"><i class="fa-regular fa-envelope"></i></span>
                     <div>
-                        <h3 class="lmsout-inbox-box__title">Get new courses in your inbox</h3>
-                        <p class="lmsout-inbox-box__desc">Monthly digest of newly launched courses, study guides, and member offers.</p>
+                        <h3 class="lmsout-inbox-box__title">{{ $newsletterSettings['title'] ?? 'Get new courses in your inbox' }}</h3>
+                        <p class="lmsout-inbox-box__desc">
+                            {{ $newsletterSettings['description'] ?? 'Stay updated across all ' . number_format($stats['courses']) . ' published courses, study guides, and member offers.' }}
+                        </p>
                     </div>
                 </div>
                 <form action="{{ route('newsletter.subscribe') }}" method="POST" class="lmsout-inbox-box__form">

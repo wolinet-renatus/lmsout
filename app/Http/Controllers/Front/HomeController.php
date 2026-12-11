@@ -44,6 +44,7 @@ class HomeController extends Controller
             'enrollments' => Enrollment::query()
                 ->whereIn('status', [Enrollment::STATUS_APPROVED, Enrollment::STATUS_COMPLETED])
                 ->count(),
+            'subscribers' => \App\Models\NewsletterSubscriber::count(),
         ];
 
         $defaultCategoryIcons = [
@@ -80,16 +81,16 @@ class HomeController extends Controller
 
         $transformHomeCourse = function (Course $course) {
             $course->setAttribute('display_image', $this->resolveMedia($course->featured_image, 'storage/courses/images/out-campus-ict.jpg'));
-            $course->setAttribute('instructor_avatar', $this->resolveMedia(optional($course->instructor)->profile_photo, 'assets/front/img/home-1/courses/client-01.png'));
+            $course->setAttribute('instructor_avatar', $course->instructor?->profile_photo ? $this->resolveMedia($course->instructor->profile_photo, '') : null);
             $course->setAttribute('display_price', $this->resolvePrice($course));
             $course->setAttribute('is_free', $course->pricing_model === 'free' || $course->getAttribute('display_price') <= 0);
-            $course->setAttribute('average_rating', $this->formatRating($course->average_rating) ?? 5.0);
+            $course->setAttribute('average_rating', $this->formatRating($course->average_rating) ?? 0.0);
             $course->setAttribute('display_category', $course->categoryRelation?->name ?? $course->category ?? 'General');
 
-            $lessonCount = $course->topics->sum(fn ($t) => $t->lessons->count());
-            $totalMins = $course->topics->sum(fn ($t) => $t->lessons->sum(fn ($l) => (int) ($l->duration ?? 25)));
-            $course->setAttribute('computed_lessons_count', $lessonCount > 0 ? $lessonCount : 12);
-            $course->setAttribute('computed_duration_minutes', $totalMins > 0 ? $totalMins : (($lessonCount > 0 ? $lessonCount : 12) * 25));
+            $lessonCount = (int) $course->topics->sum(fn ($t) => $t->lessons->count());
+            $totalMins = (int) $course->topics->sum(fn ($t) => $t->lessons->sum(fn ($l) => (int) ($l->duration ?? 0)));
+            $course->setAttribute('computed_lessons_count', $lessonCount);
+            $course->setAttribute('computed_duration_minutes', $totalMins);
 
             return $course;
         };
@@ -138,6 +139,9 @@ class HomeController extends Controller
         $featuredInstructors = User::query()
             ->where('role', 'instructor')
             ->where('is_approved', true)
+            ->whereHas('courses', function ($query) {
+                $query->where('status', 'published')->where('visibility', 'public');
+            })
             ->withCount(['courses' => function ($query) {
                 $query->where('status', 'published')->where('visibility', 'public');
             }])
@@ -151,36 +155,45 @@ class HomeController extends Controller
                     ->withAvg('reviews as reviews_avg_rating', 'rating');
             }])
             ->orderByDesc('courses_count')
-            ->take(6)
+            ->take(8)
             ->get()
             ->map(function (User $instructor) {
-                $students = $instructor->courses->sum('students_count');
+                $students = (int) $instructor->courses->sum('students_count');
                 $rating = $this->formatRating($instructor->courses->avg('reviews_avg_rating'));
+                $avatar = $instructor->profile_photo ? $this->resolveMedia($instructor->profile_photo, '') : null;
 
                 return [
                     'id' => $instructor->id,
                     'name' => $instructor->name,
-                    'headline' => $instructor->specialization ?? 'Instructor',
-                    'avatar' => $instructor->profile_photo ? $this->resolveMedia($instructor->profile_photo, 'assets/front/img/home-1/team/team-01.jpg') : null,
-                    'courses_count' => $instructor->courses_count,
+                    'headline' => $instructor->specialization ?: ($instructor->instructorProfile?->headline ?? 'Course Instructor'),
+                    'avatar' => $avatar ?: null,
+                    'courses_count' => (int) $instructor->courses_count,
                     'students_count' => $students,
                     'rating' => $rating,
                 ];
-            });
+            })
+            ->sortByDesc('students_count')
+            ->values();
 
         $testimonials = Review::query()
             ->with(['user:id,name,profile_photo', 'course:id,title'])
             ->where('is_approved', true)
+            ->whereNotNull('comment')
             ->latest()
-            ->take(8)
+            ->take(24)
             ->get()
+            ->unique(fn (Review $r) => mb_strtolower(trim((string) $r->comment)))
+            ->take(3)
+            ->values()
             ->map(function (Review $review) {
                 $comment = $review->comment ?? $review->body ?? $review->title ?? '';
+                $photo = optional($review->user)->profile_photo;
                 return [
-                    'rating' => (int) ($review->rating ?? 0),
-                    'comment' => Str::limit(strip_tags($comment), 260),
+                    'rating' => max(1, min(5, (int) ($review->rating ?? 0))),
+                    'comment' => Str::limit(strip_tags($comment), 220),
                     'student_name' => optional($review->user)->name ?? 'Learner',
-                    'student_avatar' => $this->resolveMedia(optional($review->user)->profile_photo, 'assets/front/img/home-1/testimonial/client-01.png'),
+                    'student_avatar' => $photo ? $this->resolveMedia($photo, '') : null,
+                    'course_id' => $review->course_id,
                     'course_title' => optional($review->course)->title,
                     'date' => optional($review->created_at)->format('M d, Y'),
                 ];
@@ -203,6 +216,8 @@ class HomeController extends Controller
         ];
 
         $testimonialSettings = frontend_setting('pages.home.testimonial', []);
+        $instructorSettings = frontend_setting('pages.home.instructors', []);
+        $newsletterSettings = frontend_setting('pages.home.newsletter', []);
         $aboutSettings = frontend_setting('pages.home.about', []);
         $discountSettings = frontend_setting('pages.home.discount', []);
         $featureSettings = frontend_setting('pages.home.features', []);
@@ -222,6 +237,8 @@ class HomeController extends Controller
             'featuredBundles' => $featuredBundles,
             'testimonials' => $testimonials,
             'testimonialSettings' => $testimonialSettings,
+            'instructorSettings' => $instructorSettings,
+            'newsletterSettings' => $newsletterSettings,
             'aboutSettings' => $aboutSettings,
             'discountSettings' => $discountSettings,
             'featureSettings' => $featureSettings,
@@ -232,10 +249,10 @@ class HomeController extends Controller
     /**
      * Resolve media.
      */
-    private function resolveMedia(?string $path, string $fallback): string
+    private function resolveMedia(?string $path, ?string $fallback = null): ?string
     {
         if (blank($path)) {
-            return asset($fallback);
+            return blank($fallback) ? null : asset($fallback);
         }
 
         if (Str::startsWith($path, ['http://', 'https://'])) {
@@ -252,7 +269,7 @@ class HomeController extends Controller
             return asset('storage/' . $normalized);
         }
 
-        return asset($fallback);
+        return blank($fallback) ? null : asset($fallback);
     }
 
     /**
