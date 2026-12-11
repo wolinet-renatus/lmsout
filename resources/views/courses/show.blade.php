@@ -1466,7 +1466,7 @@
                                                         $isTopicUnlocked = !$isTopicPaid || ($hasFullCourseEnrollment ?? false) || in_array((int) $topic->id, $unlockedTopicIds ?? [], true);
                                                         $firstTopicLesson = $topic->lessons->sortBy('order')->first();
                                                         $topicOpenUrl = $firstTopicLesson
-                                                            ? route('student.courses.access', ['id' => $course->id, 'item_type' => 'lesson', 'item_id' => $firstTopicLesson->id])
+                                                            ? route('student.courses.access', ['courseId' => $course->id, 'item_type' => 'lesson', 'item_id' => $firstTopicLesson->id])
                                                             : route('student.courses.access', $course->id);
                                                     @endphp
                                                     <div class="lmsout-cd-section">
