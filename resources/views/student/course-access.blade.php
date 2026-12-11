@@ -159,7 +159,7 @@
                 <ul class="course-header-tabs">
                     <li class="active" id="tab-learning"><a href="javascript:void(0)" onclick="switchTab('learning')"><i class="fas fa-graduation-cap"></i> {{ __('student.curriculum') ?? 'Curriculum' }}</a></li>
                     <li id="tab-forum"><a href="javascript:void(0)" onclick="switchTab('forum')"><i class="fas fa-comments"></i> {{ __('student.discussion_forum') ?? 'Forum' }}</a></li>
-                    <li id="tab-gradebook"><a href="javascript:void(0)" onclick="switchTab('gradebook')"><i class="fas fa-chart-bar"></i> {{ __('Gradebook & XP') }}</a></li>
+                    <li id="tab-gradebook"><a href="javascript:void(0)" onclick="switchTab('gradebook')"><i class="fas fa-chart-bar"></i> {{ __('Grades & Progress') }}</a></li>
                 </ul>
             </div>
 
@@ -250,20 +250,20 @@
                 </div>
             </div>
 
-            <!-- Gradebook & XP View Wrapper -->
+            <!-- Grades & Progress View Wrapper -->
             <div class="forum-view-wrapper" id="gradebook-view-wrapper" style="display: none; width: 100%; height: 100%; overflow-y: auto; background: #f8f9fa;">
                 <div class="container-fluid py-4 px-md-5" style="max-width: 1100px;">
                     @php $gb = $gradebook ?? ['rows' => [], 'earned_xp' => 0, 'total_xp' => 0, 'certificate_ready' => false]; @endphp
                     <div class="row g-3 mb-4">
                         <div class="col-md-4"><div class="card border-0 shadow-sm p-3"><div class="small text-muted">Course Completion</div><div class="h4 fw-bold text-primary mb-0">{{ $summary['percentage'] ?? 0 }}%</div></div></div>
-                        <div class="col-md-4"><div class="card border-0 shadow-sm p-3"><div class="small text-muted">Gamification XP</div><div class="h4 fw-bold text-success mb-0">{{ $gb['earned_xp'] ?? 0 }} / {{ $gb['total_xp'] ?? 0 }} XP</div></div></div>
+                        <div class="col-md-4"><div class="card border-0 shadow-sm p-3"><div class="small text-muted">Points Earned</div><div class="h4 fw-bold text-success mb-0">{{ $gb['earned_xp'] ?? 0 }} / {{ $gb['total_xp'] ?? 0 }} pts</div></div></div>
                         <div class="col-md-4"><div class="card border-0 shadow-sm p-3"><div class="small text-muted">Certificate Status</div><div class="h5 fw-bold mb-0">{{ !empty($gb['certificate_ready']) ? 'Cleared & Available ✓' : 'In Progress' }}</div></div></div>
                     </div>
                     <div class="card border-0 shadow-sm">
-                        <div class="card-header bg-white fw-bold"><i class="fas fa-award text-primary me-2"></i>Unified Course Gradebook</div>
+                        <div class="card-header bg-white fw-bold"><i class="fas fa-award text-primary me-2"></i>Course Grades &amp; Progress</div>
                         <div class="table-responsive">
                             <table class="table table-hover align-middle mb-0">
-                                <thead class="table-light"><tr><th>Module</th><th>Activity</th><th>Type</th><th>Score</th><th>Status</th><th>XP</th></tr></thead>
+                                <thead class="table-light"><tr><th>Module</th><th>Activity</th><th>Type</th><th>Score</th><th>Status</th><th>Points</th></tr></thead>
                                 <tbody>
                                     @forelse ($gb['rows'] ?? [] as $row)
                                         <tr>

@@ -808,8 +808,8 @@ class ZeroLeakHeadlessCourseEngineTest extends TestCase
         $accessRes->assertStatus(200)
             ->assertSee('FLASHCARDS', false)
             ->assertSee('Virtual Private Cloud', false)
-            ->assertSee('Gradebook & XP', false)
-            ->assertSee('Unified Course Gradebook', false)
+            ->assertSee('Grades & Progress', false)
+            ->assertSee('Course Grades &amp; Progress', false)
             ->assertDontSee('pluginfile.php', false);
 
         // Module 2 lesson should remain locked before Module 1 quiz passes >= 70%
