@@ -12,10 +12,10 @@
         background-color: #ffffff;
     }
 
-    /* 1. Gradient Hero Section */
+    /* 1. Compact Gradient Hero Strip (Above-the-fold Courses) */
     .lmsout-home-hero {
         background: linear-gradient(135deg, var(--theme) 0%, var(--theme-2, #228ddd) 100%);
-        padding: 56px 0 68px;
+        padding: 18px 0 20px;
         color: #ffffff;
         position: relative;
         overflow: hidden;
@@ -23,51 +23,51 @@
     .lmsout-home-hero__eyebrow {
         display: inline-flex;
         align-items: center;
-        gap: 7px;
+        gap: 6px;
         background: rgba(255, 255, 255, 0.14);
         border: 1px solid rgba(255, 255, 255, 0.24);
         color: #ffffff;
-        font-size: 11px;
+        font-size: 10.5px;
         font-weight: 600;
-        padding: 4px 12px;
+        padding: 3px 10px;
         border-radius: 999px;
-        margin-bottom: 16px;
+        margin-bottom: 8px;
     }
     .lmsout-home-hero__eyebrow-dot {
-        width: 7px;
-        height: 7px;
+        width: 6px;
+        height: 6px;
         border-radius: 50%;
         background: var(--theme-yellow, #f4ed2d);
     }
     .lmsout-home-hero__title {
-        font-size: 38px;
+        font-size: 24px;
         font-weight: 800;
-        line-height: 1.16;
-        letter-spacing: -0.025em;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
         color: #ffffff;
-        margin: 0 0 14px;
+        margin: 0 0 6px;
     }
     .lmsout-home-hero__title span {
         color: var(--theme-yellow, #f4ed2d);
-        display: block;
+        display: inline;
     }
     .lmsout-home-hero__desc {
-        font-size: 14px;
-        color: rgba(255, 255, 255, 0.86);
-        line-height: 1.6;
-        margin: 0 0 22px;
-        max-width: 500px;
+        font-size: 12.5px;
+        color: rgba(255, 255, 255, 0.88);
+        line-height: 1.45;
+        margin: 0;
+        max-width: 540px;
     }
     .lmsout-home-hero__search {
         background: #ffffff;
         border-radius: 999px;
-        padding: 5px 5px 5px 18px;
+        padding: 4px 4px 4px 16px;
         display: flex;
         align-items: center;
         gap: 8px;
-        max-width: 490px;
-        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
-        margin-bottom: 14px;
+        width: 100%;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+        margin-bottom: 8px;
     }
     .lmsout-home-hero__search i {
         color: #94a3b8;
@@ -87,14 +87,57 @@
         color: #ffffff;
         border: 0;
         border-radius: 999px;
-        padding: 8px 20px;
-        font-size: 12.5px;
+        padding: 7px 18px;
+        font-size: 12px;
         font-weight: 700;
         cursor: pointer;
         transition: opacity 0.15s ease;
     }
     .lmsout-home-hero__search button:hover {
         opacity: 0.92;
+    }
+    .lmsout-sidebar-box {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 16px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .lmsout-why-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 9px 0;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    .lmsout-why-row:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
+    }
+    .lmsout-why-row__icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: rgba(1, 59, 166, 0.08);
+        color: var(--theme);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        flex-shrink: 0;
+        margin-top: 2px;
+    }
+    .lmsout-why-row__title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0 0 2px;
+    }
+    .lmsout-why-row__desc {
+        font-size: 11.5px;
+        color: #64748b;
+        line-height: 1.4;
+        margin: 0;
     }
     .lmsout-home-hero__tags {
         display: flex;
@@ -1009,251 +1052,162 @@
 
 <div class="lmsout-home">
     <!-- 1. Hero Section -->
+    <!-- 1. Compact Hero Strip (Courses visible immediately above the fold) -->
     <section class="lmsout-home-hero">
         <div class="container">
-            <div class="row align-items-center g-5">
+            <div class="row align-items-center g-3">
                 <div class="col-lg-6">
                     <div class="lmsout-home-hero__eyebrow">
                         <span class="lmsout-home-hero__eyebrow-dot"></span>
                         <span>{{ $hero['preheading'] }}</span>
                     </div>
-
                     <h1 class="lmsout-home-hero__title">
-                        Learn without limits,
-                        <span>grow without fear.</span>
+                        Learn without limits, <span>grow without fear.</span>
                     </h1>
-
                     <p class="lmsout-home-hero__desc">
-                        {{ $hero['description'] }}
+                        {{ Str::limit($hero['description'], 115) }}
                     </p>
+                </div>
 
+                <div class="col-lg-6">
                     <form action="{{ route('courses') }}" method="GET" class="lmsout-home-hero__search">
                         <i class="fa-solid fa-magnifying-glass"></i>
                         <input type="text" name="search" placeholder="What do you want to learn today?">
                         <button type="submit">{{ __('frontend.search') }}</button>
                     </form>
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="lmsout-home-hero__tags mb-0">
+                            <span>Popular:</span>
+                            @foreach($topCategories->take(4) as $catChip)
+                                <a href="{{ route('courses', ['category' => $catChip['name']]) }}" class="lmsout-home-hero__tag">
+                                    {{ $catChip['name'] }}
+                                </a>
+                            @endforeach
+                        </div>
+                        <div class="d-flex align-items-center gap-3 small text-white-50">
+                            <span><strong class="text-white">{{ number_format($stats['courses']) }}+</strong> {{ __('frontend.courses') }}</span>
+                            <span><strong class="text-white">{{ number_format($stats['students']) }}+</strong> {{ __('frontend.students') }}</span>
+                            <span><strong class="text-white">{{ number_format($stats['instructors']) }}+</strong> {{ __('frontend.instructors') }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
 
-                    <div class="lmsout-home-hero__tags">
-                        <span>Popular:</span>
-                        @foreach($topCategories->take(4) as $catChip)
-                            <a href="{{ route('courses', ['category' => $catChip['name']]) }}" class="lmsout-home-hero__tag">
-                                {{ $catChip['name'] }}
+    <!-- 2. Two-Column Body: Left Sidebar (Why Learn + Categories) & Right Main (Featured + Most Popular Courses) -->
+    <section class="lmsout-sec py-4" style="background-color: #f8fafc;">
+        <div class="container">
+            <div class="row g-4 align-items-start">
+                <!-- Left Sidebar -->
+                <aside class="col-lg-3 col-xl-3">
+                    <!-- Why learn with us -->
+                    <div class="lmsout-sidebar-box mb-4">
+                        <h2 class="lmsout-sec__title mb-2" style="font-size: 17px;">Why learn with us</h2>
+                        <div class="lmsout-why-row">
+                            <div class="lmsout-why-row__icon"><i class="fa-solid fa-chalkboard-user"></i></div>
+                            <div>
+                                <h3 class="lmsout-why-row__title">Expert Instructors</h3>
+                                <p class="lmsout-why-row__desc">Learn directly from seasoned industry practitioners and domain specialists.</p>
+                            </div>
+                        </div>
+                        <div class="lmsout-why-row">
+                            <div class="lmsout-why-row__icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                            <div>
+                                <h3 class="lmsout-why-row__title">Self-Paced &amp; Live</h3>
+                                <p class="lmsout-why-row__desc">Study on your schedule with lifetime video access and interactive live classes.</p>
+                            </div>
+                        </div>
+                        <div class="lmsout-why-row">
+                            <div class="lmsout-why-row__icon"><i class="fa-solid fa-certificate"></i></div>
+                            <div>
+                                <h3 class="lmsout-why-row__title">Verified Certificates</h3>
+                                <p class="lmsout-why-row__desc">Earn shareable QR-verified certificates upon completing your courses.</p>
+                            </div>
+                        </div>
+                        <div class="lmsout-why-row">
+                            <div class="lmsout-why-row__icon"><i class="fa-solid fa-layer-group"></i></div>
+                            <div>
+                                <h3 class="lmsout-why-row__title">Hands-On Projects</h3>
+                                <p class="lmsout-why-row__desc">Reinforce every concept with real-world assignments, quizzes, and feedback.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Explore top categories -->
+                    <div class="lmsout-sidebar-box">
+                        <div class="mb-3">
+                            <span class="lmsout-sec__eyebrow">CATEGORIES</span>
+                            <h2 class="lmsout-sec__title" style="font-size: 17px;">Explore top categories</h2>
+                        </div>
+                        <div class="d-flex flex-column gap-2">
+                            @foreach($topCategories->take(5) as $catItem)
+                                <a href="{{ route('courses', ['category' => $catItem['name']]) }}" class="lmsout-cat-item p-2">
+                                    <div class="lmsout-cat-item__left">
+                                        <span class="lmsout-cat-item__icon"><i class="{{ $catItem['icon_class'] }}"></i></span>
+                                        <div>
+                                            <h3 class="lmsout-cat-item__name" style="font-size: 13px;">{{ $catItem['name'] }}</h3>
+                                            <p class="lmsout-cat-item__count" style="font-size: 11px;">{{ $catItem['courses_count'] }} {{ $catItem['courses_count'] === 1 ? 'course' : 'courses' }}</p>
+                                        </div>
+                                    </div>
+                                    <i class="fa-solid fa-chevron-right lmsout-cat-item__arrow"></i>
+                                </a>
+                            @endforeach
+
+                            <a href="{{ route('courses') }}" class="lmsout-cat-item lmsout-cat-item--highlight p-2">
+                                <div class="lmsout-cat-item__left">
+                                    <span class="lmsout-cat-item__icon"><i class="fa-solid fa-table-cells-large"></i></span>
+                                    <div>
+                                        <h3 class="lmsout-cat-item__name" style="font-size: 13px;">Browse All Categories</h3>
+                                        <p class="lmsout-cat-item__count" style="font-size: 11px;">Explore full catalog &rarr;</p>
+                                    </div>
+                                </div>
+                                <i class="fa-solid fa-chevron-right lmsout-cat-item__arrow"></i>
                             </a>
-                        @endforeach
-                    </div>
-
-                    <div class="lmsout-home-hero__trust">
-                        <div class="lmsout-home-hero__avatars">
-                            <span class="lmsout-home-hero__avatar-dot" style="background: #10b981;">AL</span>
-                            <span class="lmsout-home-hero__avatar-dot" style="background: #f59e0b;">MK</span>
-                            <span class="lmsout-home-hero__avatar-dot" style="background: #ec4899;">SR</span>
-                            <span class="lmsout-home-hero__avatar-dot" style="background: #6366f1;">JD</span>
-                        </div>
-                        <div class="lmsout-home-hero__trust-text">
-                            <span class="lmsout-home-hero__trust-stars">
-                                <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
-                            </span>
-                            <strong>4.9/5</strong> from {{ number_format(max(120, $stats['students'] * 15)) }}+ learners
                         </div>
                     </div>
+                </aside>
 
-                    <div class="lmsout-home-hero__mini-stats">
-                        <div class="lmsout-home-hero__mini-stat">
-                            <span class="lmsout-home-hero__mini-stat-icon"><i class="fa-solid fa-book-open"></i></span>
+                <!-- Right Main Content: Featured + Most Popular Courses -->
+                <div class="col-lg-9 col-xl-9">
+                    <!-- Handpicked For You: Featured courses -->
+                    <div class="mb-5">
+                        <div class="lmsout-sec__header-row mb-3">
                             <div>
-                                <strong>{{ number_format($stats['courses']) }}+</strong>
-                                <span>{{ __('frontend.courses') }}</span>
+                                <span class="lmsout-sec__eyebrow">HANDPICKED FOR YOU</span>
+                                <h2 class="lmsout-sec__title">Featured courses</h2>
                             </div>
+                            <a href="{{ route('courses') }}" class="lmsout-sec__link">
+                                View all <i class="fa-solid fa-arrow-right"></i>
+                            </a>
                         </div>
-                        <div class="lmsout-home-hero__mini-stat">
-                            <span class="lmsout-home-hero__mini-stat-icon"><i class="fa-solid fa-user-graduate"></i></span>
+                        <div class="row g-3">
+                            @include('courses.partials.course-list', [
+                                'courses' => $featuredCourses,
+                                'colClass' => 'col-xl-4 col-md-6',
+                            ])
+                        </div>
+                    </div>
+
+                    <!-- Trending Now: Most popular -->
+                    <div>
+                        <div class="lmsout-sec__header-row mb-3">
                             <div>
-                                <strong>{{ number_format($stats['students']) }}+</strong>
-                                <span>{{ __('frontend.students') }}</span>
+                                <span class="lmsout-sec__eyebrow">TRENDING NOW</span>
+                                <h2 class="lmsout-sec__title">Most popular</h2>
                             </div>
+                            <a href="{{ route('courses', ['sort' => 'popular']) }}" class="lmsout-sec__link">
+                                See all <i class="fa-solid fa-arrow-right"></i>
+                            </a>
                         </div>
-                        <div class="lmsout-home-hero__mini-stat">
-                            <span class="lmsout-home-hero__mini-stat-icon"><i class="fa-solid fa-chalkboard-user"></i></span>
-                            <div>
-                                <strong>{{ number_format($stats['instructors']) }}+</strong>
-                                <span>{{ __('frontend.instructors') }}</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-lg-6">
-                    <div class="lmsout-home-hero__visual">
-                        <div class="lmsout-home-hero__callout lmsout-home-hero__callout--tr">
-                            <span class="lmsout-home-hero__callout-icon" style="background: rgba(1, 59, 166, 0.1); color: var(--theme);">
-                                <i class="fa-solid fa-award"></i>
-                            </span>
-                            <div>
-                                <div class="fw-bold" style="font-size: 11px;">Verified Certificate</div>
-                                <div class="text-muted" style="font-size: 10px;">QR-enabled on completion</div>
-                            </div>
-                        </div>
-
-                        <div class="lmsout-home-hero__card">
-                            <div class="lmsout-home-hero__card-thumb">
-                                <img src="{{ $showcaseCourse ? $showcaseCourse->thumbnail : asset('assets/front/img/home-1/courses/courses-01.jpg') }}"
-                                     alt="{{ $showcaseCourse ? $showcaseCourse->title : site_name() }}">
-                                <a href="{{ $showcaseCourse ? route('courses.show', $showcaseCourse->id) : route('courses') }}" class="lmsout-home-hero__card-play" aria-label="View Course">
-                                    <i class="fa-solid fa-play"></i>
-                                </a>
-                            </div>
-                            <div class="lmsout-home-hero__card-body">
-                                <a href="{{ $showcaseCourse ? route('courses.show', $showcaseCourse->id) : route('courses') }}" class="lmsout-home-hero__card-title">
-                                    {{ $showcaseCourse ? $showcaseCourse->title : 'Full-Stack Web Engineering Bootcamp' }}
-                                </a>
-                                <div class="lmsout-home-hero__card-meta">
-                                    <span><i class="fa-regular fa-user me-1"></i> {{ $showcaseCourse?->instructor?->name ?? 'Expert Instructor' }}</span>
-                                    <span class="fw-bold" style="color: #f59e0b;"><i class="fa-solid fa-star"></i> {{ number_format($showcaseCourse?->average_rating ?? 5.0, 1) }}</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="lmsout-home-hero__callout lmsout-home-hero__callout--bl">
-                            <span class="lmsout-home-hero__callout-icon" style="background: #dcfce7; color: #059669;">
-                                <i class="fa-solid fa-circle-check"></i>
-                            </span>
-                            <div>
-                                <div class="fw-bold" style="font-size: 11px;">{{ number_format($stats['enrollments']) }}+ Enrolled</div>
-                                <div class="text-muted" style="font-size: 10px;">Active learning community</div>
-                            </div>
-                        </div>
-
-                        <div class="lmsout-home-hero__callout lmsout-home-hero__callout--br">
-                            <span class="lmsout-home-hero__callout-icon" style="background: #fef3c7; color: #d97706;">
-                                <i class="fa-solid fa-bolt"></i>
-                            </span>
-                            <div>
-                                <div class="fw-bold" style="font-size: 11px;">Verified Certificates</div>
-                                <div class="text-muted" style="font-size: 10px;">Official course credentials</div>
-                            </div>
+                        <div class="row g-3">
+                            @include('courses.partials.course-list', [
+                                'courses' => $popularCourses ?? $featuredCourses,
+                                'colClass' => 'col-xl-4 col-md-6',
+                            ])
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 2. Why learn with us -->
-    <section class="lmsout-sec">
-        <div class="container">
-            <div class="text-center mb-4">
-                <h2 class="lmsout-sec__title">Why learn with us</h2>
-            </div>
-            <div class="row g-3">
-                <div class="col-lg-3 col-md-6">
-                    <div class="lmsout-why-card">
-                        <div class="lmsout-why-card__icon"><i class="fa-solid fa-chalkboard-user"></i></div>
-                        <h3 class="lmsout-why-card__title">Expert Instructors</h3>
-                        <p class="lmsout-why-card__desc">Learn directly from seasoned industry practitioners and domain specialists.</p>
-                    </div>
-                </div>
-                <div class="col-lg-3 col-md-6">
-                    <div class="lmsout-why-card">
-                        <div class="lmsout-why-card__icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
-                        <h3 class="lmsout-why-card__title">Self-Paced & Live</h3>
-                        <p class="lmsout-why-card__desc">Study on your schedule with lifetime video access and interactive live classes.</p>
-                    </div>
-                </div>
-                <div class="col-lg-3 col-md-6">
-                    <div class="lmsout-why-card">
-                        <div class="lmsout-why-card__icon"><i class="fa-solid fa-certificate"></i></div>
-                        <h3 class="lmsout-why-card__title">Verified Certificates</h3>
-                        <p class="lmsout-why-card__desc">Earn shareable QR-verified certificates upon completing your courses.</p>
-                    </div>
-                </div>
-                <div class="col-lg-3 col-md-6">
-                    <div class="lmsout-why-card">
-                        <div class="lmsout-why-card__icon"><i class="fa-solid fa-layer-group"></i></div>
-                        <h3 class="lmsout-why-card__title">Hands-On Projects</h3>
-                        <p class="lmsout-why-card__desc">Reinforce every concept with real-world assignments, quizzes, and feedback.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 3. Explore top categories -->
-    <section class="lmsout-sec lmsout-sec--gray">
-        <div class="container">
-            <div class="mb-4">
-                <span class="lmsout-sec__eyebrow">CATEGORIES</span>
-                <h2 class="lmsout-sec__title">Explore top categories</h2>
-            </div>
-            <div class="row g-3">
-                @foreach($topCategories->take(5) as $catItem)
-                    <div class="col-lg-4 col-md-6">
-                        <a href="{{ route('courses', ['category' => $catItem['name']]) }}" class="lmsout-cat-item">
-                            <div class="lmsout-cat-item__left">
-                                <span class="lmsout-cat-item__icon"><i class="{{ $catItem['icon_class'] }}"></i></span>
-                                <div>
-                                    <h3 class="lmsout-cat-item__name">{{ $catItem['name'] }}</h3>
-                                    <p class="lmsout-cat-item__count">{{ $catItem['courses_count'] }} {{ $catItem['courses_count'] === 1 ? 'course' : 'courses' }}</p>
-                                </div>
-                            </div>
-                            <i class="fa-solid fa-chevron-right lmsout-cat-item__arrow"></i>
-                        </a>
-                    </div>
-                @endforeach
-
-                <div class="col-lg-4 col-md-6">
-                    <a href="{{ route('courses') }}" class="lmsout-cat-item lmsout-cat-item--highlight">
-                        <div class="lmsout-cat-item__left">
-                            <span class="lmsout-cat-item__icon"><i class="fa-solid fa-table-cells-large"></i></span>
-                            <div>
-                                <h3 class="lmsout-cat-item__name">Browse All Categories</h3>
-                                <p class="lmsout-cat-item__count">Explore full catalog &rarr;</p>
-                            </div>
-                        </div>
-                        <i class="fa-solid fa-chevron-right lmsout-cat-item__arrow"></i>
-                    </a>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 4. Featured courses (4-Column Grid) -->
-    <section class="lmsout-sec">
-        <div class="container">
-            <div class="lmsout-sec__header-row">
-                <div>
-                    <span class="lmsout-sec__eyebrow">HANDPICKED FOR YOU</span>
-                    <h2 class="lmsout-sec__title">Featured courses</h2>
-                </div>
-                <a href="{{ route('courses') }}" class="lmsout-sec__link">
-                    View all <i class="fa-solid fa-arrow-right"></i>
-                </a>
-            </div>
-            <div class="row g-4">
-                @include('courses.partials.course-list', [
-                    'courses' => $featuredCourses,
-                    'colClass' => 'col-xl-3 col-lg-4 col-md-6',
-                ])
-            </div>
-        </div>
-    </section>
-
-    <!-- 5. Most popular (4-Column Grid) -->
-    <section class="lmsout-sec lmsout-sec--gray">
-        <div class="container">
-            <div class="lmsout-sec__header-row">
-                <div>
-                    <span class="lmsout-sec__eyebrow">TRENDING NOW</span>
-                    <h2 class="lmsout-sec__title">Most popular</h2>
-                </div>
-                <a href="{{ route('courses', ['sort' => 'popular']) }}" class="lmsout-sec__link">
-                    See all <i class="fa-solid fa-arrow-right"></i>
-                </a>
-            </div>
-            <div class="row g-4">
-                @include('courses.partials.course-list', [
-                    'courses' => $popularCourses ?? $featuredCourses,
-                    'colClass' => 'col-xl-3 col-lg-4 col-md-6',
-                ])
             </div>
         </div>
     </section>
