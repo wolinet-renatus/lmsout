@@ -981,10 +981,9 @@
                     if (selected === 'pesapal') {
                         $('#offlinePaymentSection').addClass('d-none').removeClass('is-visible');
                         $('#transaction_id, #receipt_file').prop('required', false);
-                        $('#pesapalEmbeddedPanel').removeClass('d-none');
-                        $('#pesapalSidebarHint').removeClass('d-none');
-                        $('#mainSubmitWrap, #sidebarSubmitBtn').addClass('d-none');
-                        initPesapalIframe(false);
+                        $('#pesapalEmbeddedPanel').addClass('d-none');
+                        $('#pesapalSidebarHint').addClass('d-none');
+                        $('#mainSubmitWrap, #sidebarSubmitBtn').removeClass('d-none');
                     } else if (selected === 'offline') {
                         $('#pesapalEmbeddedPanel').addClass('d-none');
                         $('#pesapalSidebarHint').addClass('d-none');
@@ -1097,10 +1096,7 @@
                 $('#checkoutForm').on('submit', function(e) {
                     const paymentMethod = $('input[name="payment_method"]:checked').val();
 
-                    if (effectivePrice > 0 && paymentMethod === 'pesapal') {
-                        e.preventDefault();
-                        initPesapalIframe(true);
-                    } else if (effectivePrice > 0 && paymentMethod === 'paypal') {
+                    if (effectivePrice > 0 && (paymentMethod === 'pesapal' || paymentMethod === 'paypal')) {
                         e.preventDefault();
                         handleRedirectGatewayCheckout();
                     }
