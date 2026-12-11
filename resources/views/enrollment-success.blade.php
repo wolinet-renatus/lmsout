@@ -1,163 +1,151 @@
 @extends('layouts.app')
 
-@section('breadcrumb')
-    @php
-        $page_title = __('frontend.enrollment_successful');
-        $base_url = route('home');
-    @endphp
-    @include('partials.breadcrumb')
-@endsection
-
 @section('content')
     <script>
         if (window.top && window.top !== window.self) {
             window.top.location.href = window.location.href;
         }
     </script>
-    <!-- Success Section Start -->
-    <section class="mhq-hero-section fix mhq-hero-1 bg-cover py-2 hero-bg-default">
-        <div class="hero-shape-1 float-bob-x">
-            <img src="{{ asset('assets/front/img/home-1/hero/shape-01.png') }}" alt="img">
-        </div>
-        <div class="hero-shape-2 float-bob-y">
-            <img src="{{ asset('assets/front/img/home-1/hero/shape-02.png') }}" alt="img">
-        </div>
-        <div class="hero-shape-3 float-bob-y">
-            <img src="{{ asset('assets/front/img/home-1/hero/shape-03.png') }}" alt="img">
-        </div>
+
+    @php
+        $isApproved = $enrollment->isApproved();
+        $unlockedTopic = $enrollment->course_topic_id ? \App\Models\CourseTopic::find($enrollment->course_topic_id) : null;
+    @endphp
+
+    <section class="py-4 py-md-5" style="background: #f8fafc; min-height: 62vh;">
         <div class="container">
-            <div class="row justify-content-center align-items-center min-vh-100 py-5">
-                <div class="col-lg-8 col-md-10">
-                    <div class="success-wrapper bg-white wow fadeInUp" data-wow-delay=".3s">
-                        <div class="success-icon mb-4">
-                            <div class="success-checkmark">
-                                <div class="check-icon">
-                                    <span class="icon-line line-tip"></span>
-                                    <span class="icon-line line-long"></span>
-                                    <div class="icon-circle"></div>
-                                    <div class="icon-fix"></div>
-                                </div>
+            <div class="mx-auto bg-white border shadow-sm overflow-hidden" style="max-width: 680px; border-radius: 16px; border-color: #e2e8f0 !important;">
+                {{-- Compact Status Header --}}
+                <div class="px-4 py-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2"
+                     style="background: {{ $isApproved ? '#f0fdf4' : '#fffbeb' }}; border-color: {{ $isApproved ? '#bbf7d0' : '#fde68a' }} !important;">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+                             style="width: 42px; height: 42px; background: {{ $isApproved ? '#16a34a' : '#d97706' }}; color: #fff; font-size: 18px;">
+                            <i class="fa-solid {{ $isApproved ? 'fa-check' : 'fa-clock' }}"></i>
+                        </div>
+                        <div>
+                            <h1 class="h5 fw-bold mb-0 text-dark" style="font-size: 17px;">
+                                @if ($isApproved)
+                                    {{ __('frontend.enrollment_successful_title') }}
+                                @else
+                                    {{ __('frontend.enrollment_request_submitted') }}
+                                @endif
+                            </h1>
+                            <div class="small text-muted">
+                                Reference #ENR-{{ $enrollment->id }} &bull; {{ $enrollment->created_at?->format('M d, Y H:i') }}
                             </div>
                         </div>
+                    </div>
+                    <span class="badge rounded-pill px-3 py-2"
+                          style="font-size: 11px; background: {{ $isApproved ? '#16a34a' : '#d97706' }}; color: #fff;">
+                        {{ $isApproved ? 'Active & Unlocked' : 'Pending Verification' }}
+                    </span>
+                </div>
 
-                        <h2 class="mb-3 wow fadeInUp" data-wow-delay=".4s">
-                            @if ($enrollment->isApproved())
-                                {{ __('frontend.enrollment_successful_title') }}
+                <div class="p-4">
+                    <p class="text-secondary mb-3" style="font-size: 14px; line-height: 1.55;">
+                        @if ($bundle)
+                            @if ($isApproved)
+                                {{ __('frontend.congratulations_enrolled') }}
+                                <strong class="text-dark">{{ $bundle->title }}</strong> bundle.
                             @else
-                                {{ __('frontend.enrollment_request_submitted') }}
+                                Your enrollment request for <strong class="text-dark">{{ $bundle->title }}</strong> bundle
+                                {{ __('frontend.submitted_successfully') }}
                             @endif
-                        </h2>
-
-                        <p class="mb-4 wow fadeInUp" data-wow-delay=".5s">
-                            @if ($bundle)
-                                @if ($enrollment->isApproved())
-                                    {{ __('frontend.congratulations_enrolled') }}
-                                    <strong>{{ $bundle->title }}</strong> bundle.
-                                @else
-                                    Your enrollment request for <strong>{{ $bundle->title }}</strong> bundle
-                                    {{ __('frontend.submitted_successfully') }}
-                                @endif
+                        @else
+                            @if ($isApproved)
+                                {{ __('frontend.congratulations_enrolled') }}
+                                <strong class="text-dark">{{ $enrollment->course->title }}</strong>@if ($unlockedTopic) — <strong class="text-primary">{{ $unlockedTopic->title }}</strong>@endif.
                             @else
-                                @if ($enrollment->isApproved())
-                                    {{ __('frontend.congratulations_enrolled') }}
-                                    <strong>{{ $enrollment->course->title }}</strong>.
-                                @else
-                                    {{ __('frontend.enrollment_request_for') }} <strong>{{ $enrollment->course->title }}</strong> {{ __('frontend.submitted_successfully') }}
-                                    @if ($enrollment->payment && $enrollment->payment->isOffline())
-                                        {{ __('frontend.payment_pending_verification') }}
-                                    @endif
+                                {{ __('frontend.enrollment_request_for') }} <strong class="text-dark">{{ $enrollment->course->title }}</strong>@if ($unlockedTopic) (<strong class="text-primary">{{ $unlockedTopic->title }}</strong>)@endif {{ __('frontend.submitted_successfully') }}
+                                @if ($enrollment->payment && $enrollment->payment->isOffline())
+                                    {{ __('frontend.payment_pending_verification') }}
                                 @endif
                             @endif
-                        </p>
+                        @endif
+                    </p>
 
-                        {{-- ===== BUNDLE: Show all courses in the bundle ===== --}}
-                        @if ($bundle && $bundleCourses->isNotEmpty())
-                            <div class="mb-4 wow fadeInUp" data-wow-delay=".55s">
-                                <h5 class="mb-3">
-                                    <i class="fa-solid fa-layer-group me-2 text-success"></i>
-                                    Courses Included in This Bundle
-                                </h5>
-
+                    {{-- Bundle Courses List --}}
+                    @if ($bundle && $bundleCourses->isNotEmpty())
+                        <div class="border rounded-3 overflow-hidden mb-4" style="border-color: #e2e8f0 !important;">
+                            <div class="px-3 py-2 bg-light border-bottom d-flex align-items-center justify-content-between small fw-semibold text-dark">
+                                <span><i class="fa-solid fa-layer-group me-1 text-primary"></i> Courses Included ({{ $bundleCourses->count() }})</span>
                                 @if ($enrollment->payment)
-                                    <p class="small text-muted mb-3">
-                                        <strong>Amount Paid: {{ currency_format($enrollment->payment->amount) }}</strong>
-                                    </p>
+                                    <span class="text-success">{{ currency_format($enrollment->payment->amount) }}</span>
                                 @endif
-
-                                <div class="list-group">
-                                    @foreach ($bundleCourses as $bundleCourse)
-                                        <div class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
-                                            @if ($bundleCourse->featured_image)
-                                                <img src="{{ asset('storage/' . $bundleCourse->featured_image) }}"
-                                                    alt="{{ $bundleCourse->title }}"
-                                                    class="course-thumb-xs rounded"
-                                                    style="width:56px;height:44px;object-fit:cover;">
-                                            @else
-                                                <img src="{{ asset('assets/front/img/inner/courses-details/courses-details.jpg') }}"
-                                                    alt="{{ $bundleCourse->title }}"
-                                                    class="course-thumb-xs rounded"
-                                                    style="width:56px;height:44px;object-fit:cover;">
-                                            @endif
-                                            <div class="flex-grow-1">
-                                                <div class="fw-semibold">{{ $bundleCourse->title }}</div>
-                                                @if ($bundleCourse->instructor)
-                                                    <small class="text-muted">{{ __('frontend.instructor_label') }} {{ $bundleCourse->instructor->name }}</small>
-                                                @endif
-                                            </div>
-                                            @if ($enrollment->isApproved())
-                                                <a href="{{ route('student.courses.access', $bundleCourse->id) }}"
-                                                    class="btn btn-sm btn-outline-success">
-                                                    Access <i class="fa-solid fa-arrow-up-right ms-1"></i>
-                                                </a>
+                            </div>
+                            <div class="list-group list-group-flush">
+                                @foreach ($bundleCourses as $bundleCourse)
+                                    <div class="list-group-item d-flex align-items-center gap-3 py-2 px-3">
+                                        <img src="{{ $bundleCourse->thumbnail }}"
+                                             alt="{{ $bundleCourse->title }}"
+                                             class="rounded flex-shrink-0"
+                                             style="width: 52px; height: 38px; object-fit: cover;">
+                                        <div class="flex-grow-1 min-w-0">
+                                            <div class="fw-semibold text-dark text-truncate" style="font-size: 13.5px;">{{ $bundleCourse->title }}</div>
+                                            @if ($bundleCourse->instructor)
+                                                <div class="small text-muted">{{ $bundleCourse->instructor->name }}</div>
                                             @endif
                                         </div>
-                                    @endforeach
-                                </div>
-                            </div>
-
-                        {{-- ===== SINGLE COURSE: existing card ===== --}}
-                        @else
-                            <div class="course-details mb-4 wow fadeInUp course-details-card" data-wow-delay=".6s">
-                                <div class="d-flex align-items-start mb-3">
-                                    @if ($enrollment->course->featured_image)
-                                        <img src="{{ asset('storage/' . $enrollment->course->featured_image) }}"
-                                            alt="{{ $enrollment->course->title }}" class="me-3 course-thumb-sm">
-                                    @else
-                                        <img src="{{ asset('assets/front/img/inner/courses-details/courses-details.jpg') }}"
-                                            alt="{{ $enrollment->course->title }}" class="me-3 course-thumb-sm">
-                                    @endif
-                                    <div>
-                                        <h5 class="mb-1">{{ $enrollment->course->title }}</h5>
-                                        @if ($enrollment->course->instructor)
-                                            <p class="mb-1 small text-muted">{{ __('frontend.instructor_label') }}
-                                                {{ $enrollment->course->instructor->name }}</p>
-                                        @endif
-                                        @if ($enrollment->payment)
-                                            <p class="mb-0 small"><strong>{{ __('frontend.amount_paid') }}
-                                                    {{ currency_format($enrollment->payment->amount) }}</strong></p>
+                                        @if ($isApproved)
+                                            <a href="{{ route('student.courses.access', $bundleCourse->id) }}"
+                                               class="btn btn-sm btn-outline-primary py-1 px-2 fw-semibold" style="font-size: 12px;">
+                                                Open <i class="fa-solid fa-arrow-right ms-1"></i>
+                                            </a>
                                         @endif
                                     </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @else
+                        {{-- Single Course / Single Module Summary --}}
+                        <div class="d-flex align-items-center gap-3 p-3 rounded-3 border mb-4" style="background: #f8fafc; border-color: #e2e8f0 !important;">
+                            <img src="{{ $enrollment->course->thumbnail }}"
+                                 alt="{{ $enrollment->course->title }}"
+                                 class="rounded flex-shrink-0"
+                                 style="width: 84px; height: 60px; object-fit: cover;">
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="fw-bold text-dark mb-1" style="font-size: 14.5px;">{{ $enrollment->course->title }}</div>
+                                @if ($unlockedTopic)
+                                    <div class="small text-primary fw-semibold mb-1">
+                                        <i class="fa-solid fa-cube me-1"></i>{{ $unlockedTopic->title }}
+                                    </div>
+                                @endif
+                                <div class="d-flex flex-wrap align-items-center gap-3 small text-muted">
+                                    @if ($enrollment->course->instructor)
+                                        <span><i class="fa-regular fa-user me-1"></i>{{ $enrollment->course->instructor->name }}</span>
+                                    @endif
+                                    @if ($enrollment->payment)
+                                        <span class="fw-semibold text-dark">
+                                            <i class="fa-solid fa-receipt me-1 text-primary"></i>{{ __('frontend.amount_paid') }} {{ currency_format($enrollment->payment->amount) }}
+                                        </span>
+                                    @endif
                                 </div>
                             </div>
-                        @endif
-
-                        <div class="action-buttons wow fadeInUp" data-wow-delay=".7s">
-                            @if ($enrollment->isApproved() && !$bundle)
-                                <a href="{{ route('student.courses.access', $enrollment->course->id) }}"
-                                    class="theme-btn me-3 mb-2">
-                                    {{ __('frontend.access_course') }}
-                                    <i class="fa-solid fa-arrow-up-right"></i>
-                                </a>
-                            @endif
-                            <a href="{{ route('courses') }}" class="theme-btn style-2 mb-2">
-                                {{ __('frontend.browse_more_courses') }}
-                                <i class="fa-solid fa-arrow-up-right"></i>
-                            </a>
                         </div>
+                    @endif
+
+                    {{-- Clean Action Buttons --}}
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        @if ($isApproved && ! $bundle)
+                            <a href="{{ route('student.courses.access', $enrollment->course->id) }}"
+                               class="btn btn-primary px-4 py-2 fw-semibold" style="border-radius: 10px; background: #013BA6; border-color: #013BA6; font-size: 13.5px;">
+                                <i class="fa-solid fa-play me-1"></i>{{ __('frontend.access_course') }}
+                            </a>
+                        @endif
+                        @if (Auth::check() && Auth::user()->role === 'student')
+                            <a href="{{ route('student.my-courses') }}"
+                               class="btn btn-outline-primary px-3 py-2 fw-semibold" style="border-radius: 10px; font-size: 13.5px;">
+                                <i class="fa-solid fa-graduation-cap me-1"></i>My Courses
+                            </a>
+                        @endif
+                        <a href="{{ route('courses') }}"
+                           class="btn btn-outline-secondary px-3 py-2 fw-semibold" style="border-radius: 10px; font-size: 13.5px;">
+                            {{ __('frontend.browse_more_courses') }}
+                        </a>
                     </div>
                 </div>
             </div>
         </div>
     </section>
-
 @endsection
