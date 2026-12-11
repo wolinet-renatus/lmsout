@@ -1,6 +1,6 @@
 @php($mobileMenu = $frontendMenus['mobile-navigation'] ?? ($frontendMenus['main-navigation'] ?? []))
 @php($siteName = site_name())
-@php($mobileLogo = branding_asset(['dark_logo_path', 'primary_logo_path', 'logos.secondary', 'logos.primary'], 'assets/front/img/logo/black-logo.svg'))
+@php($mobileLogo = branding_asset(['dark_logo_path', 'primary_logo_path', 'logos.secondary', 'logos.primary'], 'assets/front/img/logo/brand-logo-v3.png'))
 <!-- Offcanvas Area Start -->
 <div class="fix-area">
     <div class="offcanvas__info">

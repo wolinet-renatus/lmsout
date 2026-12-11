@@ -10,15 +10,10 @@
     <div class="container">
         <div class="mega-menu-wrapper">
             <div class="header-main lmsout-navbar__inner">
-                <!-- Left: Fitted Brand Logo & Name -->
+                <!-- Left: Official Logo Only (No Redundant Brand Text) -->
                 <div class="logo lmsout-navbar__logo-wrap">
-                    <a href="{{ route('home') }}" class="lmsout-header-brand">
-                        <span class="lmsout-header-brand__badge">
-                            <img src="{{ $logoUrl }}" alt="{{ $siteName }} logo" class="lmsout-header-brand__img">
-                        </span>
-                        <span class="lmsout-header-brand__name">
-                            {{ $siteName }}<span class="lmsout-header-brand__dot">.</span>
-                        </span>
+                    <a href="{{ route('home') }}" class="lmsout-header-brand" aria-label="The Open University of Tanzania">
+                        <img src="{{ $logoUrl }}" alt="The Open University of Tanzania" style="height: 44px; width: auto; max-width: 170px; object-fit: contain; display: block;">
                     </a>
                 </div>
 

@@ -1173,12 +1173,8 @@
         <div class="container-fluid lmsout-wide">
             <div class="row align-items-center g-3">
                 <div class="col-lg-6">
-                    <div class="lmsout-home-hero__eyebrow">
-                        <span class="lmsout-home-hero__eyebrow-dot"></span>
-                        <span>{{ site_name() }} &bull; The Open University of Tanzania</span>
-                    </div>
                     <h1 class="lmsout-home-hero__title">
-                        Unified Short Courses <span>Learning Management System</span>
+                        Unified Short Course <span>Learning Management System</span>
                     </h1>
                 </div>
 
