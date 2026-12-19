@@ -200,7 +200,9 @@ fi
 if [[ "${NO_GIT}" != "true" ]] && [[ -d "${APP_DIR}/.git" ]]; then
   log "Fetching and syncing git origin/${BRANCH}..."
   git config --global --add safe.directory "${APP_DIR}" >/dev/null 2>&1 || true
-  git fetch origin "${BRANCH}" --prune
+  if ! GIT_TERMINAL_PROMPT=0 git -c credential.helper= fetch origin "${BRANCH}" --prune 2>/dev/null; then
+    GIT_TERMINAL_PROMPT=0 git fetch origin "${BRANCH}" --prune
+  fi
   git checkout -B "${BRANCH}" "origin/${BRANCH}"
   git reset --hard "origin/${BRANCH}"
 fi
