@@ -1820,7 +1820,7 @@
                                 <button type="button" class="lmsout-cd-sidebar__btn-outline mb-0 flex-grow-1" style="height: 36px; font-size: 12px;" onclick="ToastMagic?.info('Added to your wishlist!');">
                                     <i class="fa-regular fa-heart"></i> Wishlist
                                 </button>
-                                <a href="{{ auth()->check() ? route('courses.checkout', $course->id) : route('login') }}" class="lmsout-cd-sidebar__btn-outline mb-0 flex-grow-1" style="height: 36px; font-size: 12px;">
+                                <a href="{{ auth()->check() ? route('courses.checkout', $course->id) : route('login', ['redirect' => route('courses.checkout', $course->id)]) }}" class="lmsout-cd-sidebar__btn-outline mb-0 flex-grow-1" style="height: 36px; font-size: 12px;">
                                     <i class="fa-solid fa-gift"></i> Gift
                                 </a>
                             </div>

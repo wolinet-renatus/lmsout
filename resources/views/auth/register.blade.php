@@ -97,8 +97,22 @@
                 <p class="out-auth-form-sub">Join thousands of students and start learning today.</p>
             </div>
 
+            @php
+                $redirectTarget = old('redirect', request()->query('redirect') ?: session('url.intended'));
+            @endphp
+
+            @if ($redirectTarget)
+                <div class="alert alert-info py-2 px-3 mb-3 small d-flex align-items-center gap-2" style="border-radius: 9px;">
+                    <i class="fa-solid fa-graduation-cap text-primary"></i>
+                    <span>Create your account to continue directly with your selected course enrollment.</span>
+                </div>
+            @endif
+
             <form action="{{ route('register') }}" method="POST" id="outRegisterForm">
                 @csrf
+                @if ($redirectTarget)
+                    <input type="hidden" name="redirect" value="{{ $redirectTarget }}">
+                @endif
 
                 <!-- First & Last Name (2 Columns) -->
                 <div class="row g-2 mb-3">
@@ -225,7 +239,7 @@
                     <p class="mb-1 small text-muted">
                         <i class="fa-solid fa-bolt text-warning mr-1"></i> Testing the platform or need instant demo access?
                     </p>
-                    <a href="{{ route('login') }}" class="font-weight-bold" style="color: #013ba6; font-size: 12px; text-decoration: none;">
+                    <a href="{{ route('login', $redirectTarget ? ['redirect' => $redirectTarget] : []) }}" class="font-weight-bold" style="color: #013ba6; font-size: 12px; text-decoration: none;">
                         Try One-Click Demo Login as Admin, Instructor or Student &rarr;
                     </a>
                 </div>
@@ -236,7 +250,7 @@
         <div class="out-auth-form-footer">
             <p class="out-auth-switch-text">
                 Already have an account?
-                <a href="{{ route('login') }}" class="out-auth-switch-link">Sign in here</a>
+                <a href="{{ route('login', $redirectTarget ? ['redirect' => $redirectTarget] : []) }}" class="out-auth-switch-link">Sign in here</a>
             </p>
             <p class="out-auth-copy-text">
                 &copy; {{ date('Y') }} The Open University of Tanzania. All rights reserved.

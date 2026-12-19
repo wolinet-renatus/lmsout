@@ -30,9 +30,58 @@ class LoginController extends Controller
     /**
      * Display the login form
      */
-    public function showLoginForm()
+    public function showLoginForm(Request $request)
     {
+        $safeRedirect = $this->resolveSafeRedirectUrl($request, $request->query('redirect'));
+        if ($safeRedirect !== null) {
+            $request->session()->put('url.intended', $safeRedirect);
+        }
+
         return view('auth.login');
+    }
+
+    /**
+     * Resolve a safe same-origin post-auth redirect URL (prevents open redirects & auth loops).
+     */
+    protected function resolveSafeRedirectUrl(Request $request, ?string $candidate): ?string
+    {
+        $candidate = trim((string) $candidate);
+        if ($candidate === '') {
+            return null;
+        }
+
+        // Relative path starting with single '/'
+        if (str_starts_with($candidate, '/') && ! str_starts_with($candidate, '//')) {
+            $path = (string) parse_url($candidate, PHP_URL_PATH);
+            if (in_array(rtrim($path, '/'), ['/login', '/register', '/logout', '/login/otp'], true)) {
+                return null;
+            }
+            return $candidate;
+        }
+
+        $parsed = parse_url($candidate);
+        if (! is_array($parsed) || empty($parsed['host'])) {
+            return null;
+        }
+
+        $allowedHosts = array_filter([
+            $request->getHost(),
+            parse_url((string) config('app.url'), PHP_URL_HOST),
+        ]);
+
+        if (! in_array(strtolower($parsed['host']), array_map('strtolower', $allowedHosts), true)) {
+            return null;
+        }
+
+        $path = $parsed['path'] ?? '/';
+        if (in_array(rtrim($path, '/'), ['/login', '/register', '/logout', '/login/otp'], true)) {
+            return null;
+        }
+
+        $query = isset($parsed['query']) && $parsed['query'] !== '' ? '?' . $parsed['query'] : '';
+        $fragment = isset($parsed['fragment']) && $parsed['fragment'] !== '' ? '#' . $parsed['fragment'] : '';
+
+        return $path . $query . $fragment;
     }
 
     /**
@@ -128,6 +177,11 @@ class LoginController extends Controller
             ])->onlyInput('email');
         }
 
+        $explicitRedirect = $this->resolveSafeRedirectUrl($request, $request->input('redirect'));
+        if ($explicitRedirect !== null) {
+            $request->session()->put('url.intended', $explicitRedirect);
+        }
+
         if ($this->otpService->enabled()) {
             $this->otpService->send($user);
 
@@ -179,14 +233,24 @@ class LoginController extends Controller
             ToastMagic::success('Welcome back! ' . $user->name);
 
             /** @var User $user */
+            $defaultRoute = $user->isAdmin()
+                ? route('admin.dashboard')
+                : ($user->isInstructor() ? route('instructor.dashboard') : route('student.dashboard'));
 
-            if ($user->isAdmin()) {
-                return redirect()->route('admin.dashboard');
-            } elseif ($user->isInstructor()) {
-                return redirect()->route('instructor.dashboard');
-            } else {
-                return redirect()->route('student.dashboard');
+            $intendedTarget = $this->resolveSafeRedirectUrl(
+                $request,
+                $request->input('redirect') ?: $request->session()->pull('url.intended')
+            );
+
+            if ($intendedTarget !== null) {
+                $request->session()->forget('url.intended');
+                $isStudentPortalUrl = str_starts_with($intendedTarget, '/student/');
+                if (! $isStudentPortalUrl || (! $user->isAdmin() && ! $user->isInstructor())) {
+                    return redirect()->to($intendedTarget);
+                }
             }
+
+            return redirect()->to($defaultRoute);
         }
 
         ToastMagic::warning('Invalid credentials. Please try again.');

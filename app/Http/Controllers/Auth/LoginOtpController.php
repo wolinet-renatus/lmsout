@@ -165,15 +165,20 @@ class LoginOtpController extends Controller
      */
     protected function redirectAfterLogin(User $user)
     {
-        if ($user->isAdmin()) {
-            return redirect()->route('admin.dashboard');
+        $defaultRoute = $user->isAdmin()
+            ? route('admin.dashboard')
+            : ($user->isInstructor() ? route('instructor.dashboard') : route('student.dashboard'));
+
+        $intended = session()->pull('url.intended');
+        if (is_string($intended) && $intended !== '') {
+            $path = (string) parse_url($intended, PHP_URL_PATH);
+            $isStudentPortalUrl = str_starts_with($path, '/student/');
+            if (! $isStudentPortalUrl || (! $user->isAdmin() && ! $user->isInstructor())) {
+                return redirect()->to($intended);
+            }
         }
 
-        if ($user->isInstructor()) {
-            return redirect()->route('instructor.dashboard');
-        }
-
-        return redirect()->route('student.dashboard');
+        return redirect()->to($defaultRoute);
     }
 
     /**

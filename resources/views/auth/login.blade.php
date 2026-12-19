@@ -53,8 +53,22 @@
                 </div>
             @endif
 
+            @php
+                $redirectTarget = old('redirect', request()->query('redirect') ?: session('url.intended'));
+            @endphp
+
+            @if ($redirectTarget)
+                <div class="alert alert-info py-2 px-3 mb-3 small d-flex align-items-center gap-2" style="border-radius: 9px;">
+                    <i class="fa-solid fa-graduation-cap text-primary"></i>
+                    <span>Sign in to continue directly with your selected course enrollment.</span>
+                </div>
+            @endif
+
             <form action="{{ route('login') }}" method="POST" id="outLoginForm">
                 @csrf
+                @if ($redirectTarget)
+                    <input type="hidden" name="redirect" value="{{ $redirectTarget }}">
+                @endif
 
                 <!-- Email Input -->
                 <div class="out-form-group">
@@ -213,7 +227,7 @@
         <div class="out-auth-form-footer">
             <p class="out-auth-switch-text">
                 Don't have an account?
-                <a href="{{ route('register') }}" class="out-auth-switch-link">Create one free</a>
+                <a href="{{ route('register', $redirectTarget ? ['redirect' => $redirectTarget] : []) }}" class="out-auth-switch-link">Create one free</a>
             </p>
             <p class="out-auth-copy-text">
                 &copy; {{ date('Y') }} The Open University of Tanzania. All rights reserved.

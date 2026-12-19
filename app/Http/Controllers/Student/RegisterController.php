@@ -36,9 +36,57 @@ class RegisterController extends Controller
     /**
      * Display the student registration form
      */
-    public function showRegistrationForm()
+    public function showRegistrationForm(Request $request)
     {
+        $safeRedirect = $this->resolveSafeRedirectUrl($request, $request->query('redirect'));
+        if ($safeRedirect !== null) {
+            $request->session()->put('url.intended', $safeRedirect);
+        }
+
         return view('auth.register');
+    }
+
+    /**
+     * Resolve a safe same-origin post-registration redirect URL.
+     */
+    protected function resolveSafeRedirectUrl(Request $request, ?string $candidate): ?string
+    {
+        $candidate = trim((string) $candidate);
+        if ($candidate === '') {
+            return null;
+        }
+
+        if (str_starts_with($candidate, '/') && ! str_starts_with($candidate, '//')) {
+            $path = (string) parse_url($candidate, PHP_URL_PATH);
+            if (in_array(rtrim($path, '/'), ['/login', '/register', '/logout', '/login/otp'], true)) {
+                return null;
+            }
+            return $candidate;
+        }
+
+        $parsed = parse_url($candidate);
+        if (! is_array($parsed) || empty($parsed['host'])) {
+            return null;
+        }
+
+        $allowedHosts = array_filter([
+            $request->getHost(),
+            parse_url((string) config('app.url'), PHP_URL_HOST),
+        ]);
+
+        if (! in_array(strtolower($parsed['host']), array_map('strtolower', $allowedHosts), true)) {
+            return null;
+        }
+
+        $path = $parsed['path'] ?? '/';
+        if (in_array(rtrim($path, '/'), ['/login', '/register', '/logout', '/login/otp'], true)) {
+            return null;
+        }
+
+        $query = isset($parsed['query']) && $parsed['query'] !== '' ? '?' . $parsed['query'] : '';
+        $fragment = isset($parsed['fragment']) && $parsed['fragment'] !== '' ? '#' . $parsed['fragment'] : '';
+
+        return $path . $query . $fragment;
     }
 
     /**
@@ -98,16 +146,29 @@ class RegisterController extends Controller
                 \Log::error('Registration welcome email failed: ' . $e->getMessage());
             }
 
+            $intendedTarget = $this->resolveSafeRedirectUrl(
+                $request,
+                $request->input('redirect') ?: $request->session()->pull('url.intended')
+            );
+
             if (settings('authentication.security.email_verification_required', false)) {
+                if ($intendedTarget !== null) {
+                    $request->session()->put('url.intended', $intendedTarget);
+                }
                 $user->sendEmailVerificationNotification();
                 ToastMagic::success('Registration successful! Please check your email to verify your account.');
-                return redirect()->route('login');
+                return redirect()->route('login', $intendedTarget ? ['redirect' => $intendedTarget] : []);
             } else {
                 $user->markEmailAsVerified();
                 Auth::login($user);
             }
 
             ToastMagic::success('Registration successful! Welcome to ' . site_name() . '.');
+            if ($intendedTarget !== null) {
+                $request->session()->forget('url.intended');
+                return redirect()->to($intendedTarget);
+            }
+
             return redirect()->route('student.dashboard');
         } catch (\Exception $e) {
             ToastMagic::error('An error occurred during registration. Please try again.');
