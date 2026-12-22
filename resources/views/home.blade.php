@@ -146,11 +146,17 @@
         .lmsout-hero-pill--bottom { left: 12px; }
     }
 
-    /* 2. Full-Width Deep Navy 4-Stat Trust Bar */
+    /* 2. Contained Deep Navy 4-Stat Trust Bar (Aligned with Page Container) */
+    .lmsout-trust-bar-wrap {
+        background: #f8fafc;
+        padding: 24px 0 0;
+    }
     .lmsout-trust-bar {
         background: #0b1e3f;
         color: #ffffff;
-        padding: 26px 0;
+        padding: 26px 24px;
+        border-radius: 16px;
+        box-shadow: 0 10px 26px rgba(11, 30, 63, 0.14);
     }
     .lmsout-trust-stat {
         text-align: center;
@@ -826,34 +832,36 @@
         </div>
     </section>
 
-    <!-- 2. Full-Width Deep Navy 4-Stat Trust Bar (100% Live DB Counts) -->
-    <section class="lmsout-trust-bar">
+    <!-- 2. Contained Deep Navy 4-Stat Trust Bar (100% Live DB Counts) -->
+    <section class="lmsout-trust-bar-wrap">
         <div class="lmsout-container">
-            <div class="row g-3 align-items-center">
-                <div class="col-6 col-md-3">
-                    <div class="lmsout-trust-stat">
-                        <div class="lmsout-trust-stat__num">{{ number_format($stats['courses']) }}+</div>
-                        <p class="lmsout-trust-stat__label">Published Short Courses</p>
-                    </div>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="lmsout-trust-stat">
-                        <div class="lmsout-trust-stat__num">{{ number_format($stats['enrollments']) }}+</div>
-                        <p class="lmsout-trust-stat__label">Course Enrollments</p>
-                    </div>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="lmsout-trust-stat">
-                        <div class="lmsout-trust-stat__num">{{ number_format($stats['instructors']) }}+</div>
-                        <p class="lmsout-trust-stat__label">Approved Facilitators</p>
-                    </div>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="lmsout-trust-stat">
-                        <div class="lmsout-trust-stat__num">
-                            {{ !empty($stats['branches']) ? number_format($stats['branches']) . ' Centers' : 'Online & Campus' }}
+            <div class="lmsout-trust-bar">
+                <div class="row g-3 align-items-center">
+                    <div class="col-6 col-md-3">
+                        <div class="lmsout-trust-stat">
+                            <div class="lmsout-trust-stat__num">{{ number_format($stats['courses']) }}+</div>
+                            <p class="lmsout-trust-stat__label">Published Short Courses</p>
                         </div>
-                        <p class="lmsout-trust-stat__label">Flexible Delivery Across Regions</p>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="lmsout-trust-stat">
+                            <div class="lmsout-trust-stat__num">{{ number_format($stats['enrollments']) }}+</div>
+                            <p class="lmsout-trust-stat__label">Course Enrollments</p>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="lmsout-trust-stat">
+                            <div class="lmsout-trust-stat__num">{{ number_format($stats['instructors']) }}+</div>
+                            <p class="lmsout-trust-stat__label">Approved Facilitators</p>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="lmsout-trust-stat">
+                            <div class="lmsout-trust-stat__num">
+                                {{ !empty($stats['branches']) ? number_format($stats['branches']) . ' Centers' : 'Online & Campus' }}
+                            </div>
+                            <p class="lmsout-trust-stat__label">Flexible Delivery Across Regions</p>
+                        </div>
                     </div>
                 </div>
             </div>
