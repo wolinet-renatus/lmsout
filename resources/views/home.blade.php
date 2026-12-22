@@ -12,11 +12,10 @@
         background-color: #ffffff;
     }
     .lmsout-container {
-        width: 100%;
-        max-width: 100%;
+        max-width: 1240px;
         margin: 0 auto;
-        padding-left: clamp(20px, 3vw, 48px);
-        padding-right: clamp(20px, 3vw, 48px);
+        padding-left: 16px;
+        padding-right: 16px;
     }
 
     /* 1. Light 2-Column Split Hero (Ultra-Compact Above the Fold) */
