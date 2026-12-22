@@ -74,6 +74,7 @@ class HomeController extends Controller
                     $iconClass = $defaultCategoryIcons[$index % count($defaultCategoryIcons)] ?? 'fa-solid fa-book';
                 }
                 return [
+                    'id' => $category->id,
                     'name' => $category->name,
                     'slug' => $category->slug,
                     'description' => $category->description ?? 'Discover curated courses created by industry experts.',
@@ -104,6 +105,7 @@ class HomeController extends Controller
             ->with([
                 'instructor:id,name,profile_photo',
                 'categoryRelation:id,name,slug',
+                'defaultBranch:id,name',
                 'topics.lessons',
             ])
             ->withAvg('reviews as average_rating', 'rating')
@@ -124,6 +126,7 @@ class HomeController extends Controller
             ->with([
                 'instructor:id,name,profile_photo',
                 'categoryRelation:id,name,slug',
+                'defaultBranch:id,name',
                 'topics.lessons',
             ])
             ->withAvg('reviews as average_rating', 'rating')
@@ -138,6 +141,39 @@ class HomeController extends Controller
             ->paginate(6, ['*'], 'popular_page')
             ->withQueryString()
             ->through($transformHomeCourse);
+
+        $categoryCourseTabs = $topCategories->take(5)->map(function (array $cat) use ($transformHomeCourse) {
+            $catCourses = Course::query()
+                ->where('status', 'published')
+                ->where('visibility', 'public')
+                ->where(function ($q) use ($cat) {
+                    $q->where('course_category_id', $cat['id'])
+                        ->orWhere('category', $cat['name']);
+                })
+                ->with([
+                    'instructor:id,name,profile_photo',
+                    'categoryRelation:id,name,slug',
+                    'defaultBranch:id,name',
+                    'topics.lessons',
+                ])
+                ->withAvg('reviews as average_rating', 'rating')
+                ->withCount([
+                    'reviews',
+                    'enrollments as students_count' => function ($query) {
+                        $query->whereIn('status', [Enrollment::STATUS_APPROVED, Enrollment::STATUS_COMPLETED]);
+                    },
+                ])
+                ->latest()
+                ->take(6)
+                ->get()
+                ->map($transformHomeCourse);
+
+            return [
+                'slug' => $cat['slug'] ?: Str::slug($cat['name']),
+                'name' => $cat['name'],
+                'courses' => $catCourses,
+            ];
+        })->filter(fn (array $tab) => $tab['courses']->isNotEmpty())->values();
 
         $featuredInstructors = User::query()
             ->where('role', 'instructor')
@@ -234,6 +270,7 @@ class HomeController extends Controller
             'hero' => $hero,
             'stats' => $stats,
             'topCategories' => $topCategories,
+            'categoryCourseTabs' => $categoryCourseTabs,
             'featuredCourses' => $featuredCourses,
             'popularCourses' => $popularCourses,
             'featuredInstructors' => $featuredInstructors,

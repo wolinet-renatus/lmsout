@@ -4,560 +4,301 @@
 @push('styles')
 <style>
     /* ==========================================================================
-       Home Page Redesign (Matching Modern LMS Reference Layout & Brand Palette)
+       Stakeholder 8-Section Homepage Layout (OUT / Unified Short Course LMS)
        ========================================================================== */
     .lmsout-home {
         font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
         color: #0f172a;
         background-color: #ffffff;
     }
+    .lmsout-container {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding-left: 16px;
+        padding-right: 16px;
+    }
 
-    /* 1. Compact Gradient Hero Strip (Above-the-fold Courses) */
-    .lmsout-home-hero {
-        background: linear-gradient(135deg, var(--theme) 0%, var(--theme-2, #228ddd) 100%);
-        padding: 14px 0 16px;
-        color: #ffffff;
-        position: relative;
-        overflow: hidden;
-    }
-    .lmsout-home-hero__eyebrow {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background: rgba(255, 255, 255, 0.14);
-        border: 1px solid rgba(255, 255, 255, 0.24);
-        color: #ffffff;
-        font-size: 10.5px;
-        font-weight: 600;
-        padding: 3px 10px;
-        border-radius: 999px;
-        margin-bottom: 8px;
-    }
-    .lmsout-home-hero__eyebrow-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: var(--theme-yellow, #f4ed2d);
-    }
-    .lmsout-home-hero__title {
-        font-size: clamp(20px, 1.9vw, 25px);
-        font-weight: 800;
-        line-height: 1.22;
-        letter-spacing: -0.02em;
-        color: #ffffff;
-        margin: 0;
-    }
-    .lmsout-home-hero__title span {
-        color: var(--theme-yellow, #f4ed2d);
-        display: inline;
-    }
-    .lmsout-home-hero__desc {
-        font-size: 12.5px;
-        color: rgba(255, 255, 255, 0.88);
-        line-height: 1.45;
-        margin: 0;
-        max-width: 540px;
-    }
-    .lmsout-home-hero__search {
-        background: #ffffff;
-        border-radius: 999px;
-        padding: 4px 4px 4px 16px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        width: 100%;
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
-        margin-bottom: 8px;
-    }
-    .lmsout-home-hero__search i {
-        color: #94a3b8;
-        font-size: 13px;
-    }
-    .lmsout-home-hero__search input {
-        flex: 1;
-        border: 0;
-        outline: none;
-        font-size: 13px;
-        color: #0f172a;
-        background: transparent;
-        min-width: 0;
-    }
-    .lmsout-home-hero__search button {
-        background: var(--theme);
-        color: #ffffff;
-        border: 0;
-        border-radius: 999px;
-        padding: 7px 18px;
-        font-size: 12px;
-        font-weight: 700;
-        cursor: pointer;
-        transition: opacity 0.15s ease;
-    }
-    .lmsout-home-hero__search button:hover {
-        opacity: 0.92;
-    }
-    .lmsout-sidebar-stack {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-        height: 100%;
-    }
-    .lmsout-sidebar-box {
-        background: #ffffff;
-        border: 1px solid #cbd5e1;
-        border-radius: 16px;
-        padding: 18px 20px;
-        box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
-        flex: 1 1 auto;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-    }
-    .lmsout-why-list {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        flex: 1 1 auto;
-        gap: 4px;
-    }
-    .lmsout-why-row {
-        display: flex;
-        align-items: flex-start;
-        gap: 10px;
-        padding: 9px 0;
+    /* 1. Light 2-Column Split Hero */
+    .lmsout-split-hero {
+        background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+        padding: 44px 0 48px;
         border-bottom: 1px solid #f1f5f9;
     }
-    .lmsout-why-row:last-child {
-        border-bottom: 0;
-        padding-bottom: 0;
-    }
-    .lmsout-why-row__icon {
-        width: 32px;
-        height: 32px;
-        border-radius: 8px;
-        background: rgba(1, 59, 166, 0.08);
-        color: var(--theme);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 13px;
-        flex-shrink: 0;
-        margin-top: 2px;
-    }
-    .lmsout-why-row__title {
-        font-size: 13px;
-        font-weight: 700;
-        color: #0f172a;
-        margin: 0 0 2px;
-    }
-    .lmsout-why-row__desc {
+    .lmsout-split-hero__eyebrow {
+        display: inline-block;
         font-size: 11.5px;
-        color: #64748b;
-        line-height: 1.4;
-        margin: 0;
-    }
-    .lmsout-wide {
-        max-width: 100%;
-        padding-left: 32px;
-        padding-right: 32px;
-    }
-    @media (max-width: 991.98px) {
-        .lmsout-wide { padding-left: 16px; padding-right: 16px; }
-    }
-    .lmsout-home-pagination nav { width: 100%; }
-    .lmsout-home-pagination nav > div.d-sm-flex { width: 100%; justify-content: space-between !important; align-items: center; gap: 10px; }
-    .lmsout-home-pagination nav p.small { margin-bottom: 0; }
-    .lmsout-home-catalog-panel {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        padding: 20px;
-        box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
-    }
-    .lmsout-home-catalog-panel .course-card,
-    .lmsout-home-catalog-panel .mz-course-card,
-    .lmsout-home-catalog-panel .lmsout-course-card {
-        border: 1px solid #cbd5e1 !important;
-        border-radius: 14px !important;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05) !important;
-        overflow: hidden;
-        height: 100%;
-        background: #ffffff;
-        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-    }
-    .lmsout-home-catalog-panel .course-card:hover,
-    .lmsout-home-catalog-panel .mz-course-card:hover,
-    .lmsout-home-catalog-panel .lmsout-course-card:hover {
-        border-color: var(--theme) !important;
-        box-shadow: 0 10px 24px rgba(1, 59, 166, 0.12) !important;
-        transform: translateY(-2px);
-    }
-    .lmsout-home-pagination {
-        margin-top: 18px;
-        padding-top: 14px;
-        border-top: 1px solid #f1f5f9;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 10px;
-    }
-    .lmsout-home-pagination .pagination {
-        margin-bottom: 0;
-        gap: 4px;
-    }
-    .lmsout-home-pagination .page-link {
-        border-radius: 8px !important;
-        font-size: 12.5px;
-        font-weight: 600;
-        padding: 5px 11px;
-        color: #334155;
-        border-color: #e2e8f0;
-    }
-    .lmsout-home-pagination .page-item.active .page-link {
-        background-color: var(--theme);
-        border-color: var(--theme);
-        color: #ffffff;
-    }
-    .lmsout-home-hero__tags {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 7px;
-        margin: 0;
-        font-size: 11.5px;
-        color: rgba(255, 255, 255, 0.85);
-    }
-    .lmsout-home-hero__tags > span {
-        font-weight: 700;
-        letter-spacing: 0.02em;
-        opacity: 0.9;
-        margin-right: 2px;
-    }
-    .lmsout-home-hero__tag {
-        background: rgba(255, 255, 255, 0.16);
-        border: 1px solid rgba(255, 255, 255, 0.28);
-        color: #ffffff;
-        padding: 4px 11px;
-        border-radius: 999px;
-        font-size: 11.5px;
-        font-weight: 600;
-        line-height: 1.2;
-        text-decoration: none;
-        white-space: nowrap;
-        transition: background-color 0.15s ease, border-color 0.15s ease;
-    }
-    .lmsout-home-hero__tag:hover {
-        background: rgba(255, 255, 255, 0.28);
-        border-color: rgba(255, 255, 255, 0.48);
-        color: #ffffff;
-    }
-    .lmsout-home-hero__trust {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 20px;
-    }
-    .lmsout-home-hero__avatars {
-        display: flex;
-        align-items: center;
-    }
-    .lmsout-home-hero__avatar-dot {
-        width: 26px;
-        height: 26px;
-        border-radius: 50%;
-        border: 2px solid #ffffff;
-        color: #ffffff;
-        font-size: 10px;
-        font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        margin-left: -7px;
-    }
-    .lmsout-home-hero__avatar-dot:first-child {
-        margin-left: 0;
-    }
-    .lmsout-home-hero__trust-text {
-        font-size: 12px;
-        color: rgba(255, 255, 255, 0.92);
-    }
-    .lmsout-home-hero__trust-stars {
-        color: #fbbf24;
-        font-size: 11px;
-        margin-right: 4px;
-    }
-    .lmsout-home-hero__mini-stats {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 22px;
-        padding-top: 8px;
-    }
-    .lmsout-home-hero__mini-stat {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 12px;
-        color: rgba(255, 255, 255, 0.85);
-    }
-    .lmsout-home-hero__mini-stat-icon {
-        width: 28px;
-        height: 28px;
-        border-radius: 8px;
-        background: rgba(255, 255, 255, 0.16);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 12px;
-        color: #ffffff;
-    }
-    .lmsout-home-hero__mini-stat strong {
-        display: block;
-        font-size: 13px;
         font-weight: 800;
-        color: #ffffff;
-        line-height: 1.1;
-    }
-
-    /* Right Hero Showcase Card */
-    .lmsout-home-hero__visual {
-        position: relative;
-        max-width: 440px;
-        margin: 0 auto;
-    }
-    .lmsout-home-hero__card {
-        background: #ffffff;
-        border-radius: 18px;
-        padding: 12px;
-        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25);
-        transform: rotate(1.5deg);
-        color: #0f172a;
-    }
-    .lmsout-home-hero__card-thumb {
-        position: relative;
-        height: 200px;
-        border-radius: 12px;
-        overflow: hidden;
-        background: #0f172a;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--theme-2, #0284c7);
         margin-bottom: 12px;
     }
-    .lmsout-home-hero__card-thumb img {
+    .lmsout-split-hero__title {
+        font-size: clamp(28px, 3.2vw, 42px);
+        font-weight: 800;
+        line-height: 1.15;
+        letter-spacing: -0.025em;
+        color: #0f172a;
+        margin: 0 0 16px;
+    }
+    .lmsout-split-hero__title span {
+        color: var(--theme, #013ba6);
+    }
+    .lmsout-split-hero__desc {
+        font-size: 15px;
+        line-height: 1.65;
+        color: #475569;
+        max-width: 540px;
+        margin: 0 0 26px;
+    }
+    .lmsout-split-hero__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+    }
+    .lmsout-btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--theme, #013ba6);
+        color: #ffffff !important;
+        font-size: 13.5px;
+        font-weight: 700;
+        padding: 12px 22px;
+        border-radius: 10px;
+        text-decoration: none;
+        box-shadow: 0 6px 18px rgba(1, 59, 166, 0.22);
+        transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .lmsout-btn-primary:hover {
+        filter: brightness(1.06);
+        transform: translateY(-1px);
+    }
+    .lmsout-btn-navy {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #0b1e3f;
+        color: #ffffff !important;
+        font-size: 13.5px;
+        font-weight: 700;
+        padding: 12px 22px;
+        border-radius: 10px;
+        text-decoration: none;
+        transition: background-color 0.15s ease, transform 0.15s ease;
+    }
+    .lmsout-btn-navy:hover {
+        background: #132c58;
+        transform: translateY(-1px);
+    }
+
+    /* Right Hero Visual Frame & Floating Pills */
+    .lmsout-hero-media {
+        position: relative;
+        max-width: 540px;
+        margin-left: auto;
+    }
+    .lmsout-hero-media__frame {
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 20px 44px rgba(15, 23, 42, 0.12);
+        border: 1px solid #e2e8f0;
+        background: #0f172a;
+        aspect-ratio: 16 / 10;
+    }
+    .lmsout-hero-media__frame img {
         width: 100%;
         height: 100%;
         object-fit: cover;
-    }
-    .lmsout-home-hero__card-play {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: 46px;
-        height: 46px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.95);
-        color: var(--theme);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 16px;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-        text-decoration: none;
-    }
-    .lmsout-home-hero__card-body {
-        padding: 4px 6px 6px;
-    }
-    .lmsout-home-hero__card-title {
-        font-size: 14.5px;
-        font-weight: 700;
-        color: #0f172a;
-        margin: 0 0 6px;
-        text-decoration: none;
         display: block;
     }
-    .lmsout-home-hero__card-meta {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-size: 12px;
-        color: #64748b;
-    }
-    .lmsout-home-hero__callout {
+    .lmsout-hero-pill {
         position: absolute;
-        background: #ffffff;
-        color: #0f172a;
-        border-radius: 12px;
-        padding: 8px 12px;
-        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        font-size: 11px;
-        z-index: 3;
+        background: #ffffff;
+        color: #0f172a !important;
+        font-size: 12.5px;
+        font-weight: 700;
+        padding: 9px 15px;
+        border-radius: 12px;
+        box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+        border: 1px solid #e2e8f0;
+        text-decoration: none;
+        z-index: 2;
+        white-space: nowrap;
     }
-    .lmsout-home-hero__callout--tr {
-        top: -12px;
-        right: -10px;
+    .lmsout-hero-pill--top {
+        top: 18px;
+        right: -14px;
     }
-    .lmsout-home-hero__callout--bl {
+    .lmsout-hero-pill--bottom {
         bottom: 18px;
-        left: -18px;
+        left: -14px;
     }
-    .lmsout-home-hero__callout--br {
-        bottom: -14px;
-        right: 12px;
-    }
-    .lmsout-home-hero__callout-icon {
-        width: 26px;
-        height: 26px;
-        border-radius: 7px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 12px;
-        flex-shrink: 0;
+    @media (max-width: 991.98px) {
+        .lmsout-hero-media {
+            margin: 12px auto 0;
+        }
+        .lmsout-hero-pill--top { right: 12px; }
+        .lmsout-hero-pill--bottom { left: 12px; }
     }
 
-    /* Shared Section Headers */
-    .lmsout-sec {
-        padding: 56px 0;
+    /* 2. Full-Width Deep Navy 4-Stat Trust Bar */
+    .lmsout-trust-bar {
+        background: #0b1e3f;
+        color: #ffffff;
+        padding: 26px 0;
     }
-    .lmsout-sec--gray {
-        background-color: #f8fafc;
+    .lmsout-trust-stat {
+        text-align: center;
+        padding: 4px 10px;
     }
-    .lmsout-sec__eyebrow {
-        display: inline-block;
-        font-size: 10.5px;
+    .lmsout-trust-stat__num {
+        font-size: clamp(22px, 2.2vw, 28px);
+        font-weight: 800;
+        line-height: 1.15;
+        color: #ffffff;
+        margin-bottom: 4px;
+    }
+    .lmsout-trust-stat__label {
+        font-size: 12px;
+        font-weight: 500;
+        color: rgba(255, 255, 255, 0.78);
+        margin: 0;
+    }
+
+    /* 3. Two Audience Pathway Cards */
+    .lmsout-audience-sec {
+        background: #f8fafc;
+        padding: 36px 0 18px;
+    }
+    .lmsout-pathway-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 24px 26px;
+        height: 100%;
+        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .lmsout-pathway-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 26px rgba(15, 23, 42, 0.07);
+    }
+    .lmsout-pathway-card--sky {
+        border-left: 4px solid var(--theme-2, #228ddd);
+    }
+    .lmsout-pathway-card--navy {
+        border-left: 4px solid #0b1e3f;
+    }
+    .lmsout-pathway-card__title {
+        font-size: 17px;
+        font-weight: 800;
+        color: #0f172a;
+        margin: 0 0 8px;
+    }
+    .lmsout-pathway-card__desc {
+        font-size: 13.5px;
+        line-height: 1.55;
+        color: #475569;
+        margin: 0 0 16px;
+    }
+    .lmsout-pathway-card__link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
         font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: var(--theme);
-        background: rgba(1, 59, 166, 0.08);
-        padding: 3px 10px;
-        border-radius: 999px;
-        margin-bottom: 8px;
+        text-decoration: none;
     }
-    .lmsout-sec__title {
-        font-size: 22px;
+    .lmsout-pathway-card--sky .lmsout-pathway-card__link {
+        color: var(--theme-2, #0284c7);
+    }
+    .lmsout-pathway-card--navy .lmsout-pathway-card__link {
+        color: #0b1e3f;
+    }
+    .lmsout-pathway-card__link:hover {
+        text-decoration: underline;
+    }
+
+    /* 4. Centered Course Showcase + Category Filter Pills */
+    .lmsout-courses-sec {
+        background: #ffffff;
+        padding: 46px 0 36px;
+    }
+    .lmsout-sec-center-head {
+        text-align: center;
+        max-width: 660px;
+        margin: 0 auto 22px;
+    }
+    .lmsout-sec-center-head__title {
+        font-size: clamp(22px, 2.3vw, 28px);
         font-weight: 800;
         color: #0f172a;
         letter-spacing: -0.02em;
+        margin: 0 0 8px;
+    }
+    .lmsout-sec-center-head__sub {
+        font-size: 14px;
+        color: #64748b;
         margin: 0;
+        line-height: 1.5;
     }
-    .lmsout-sec__header-row {
+    .lmsout-cat-pills {
         display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
         flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 24px;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 28px;
     }
-    .lmsout-sec__link {
+    .lmsout-cat-pill {
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #334155;
+        border-radius: 999px;
+        padding: 7px 16px;
         font-size: 12.5px;
         font-weight: 600;
-        color: var(--theme);
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
+        cursor: pointer;
+        transition: all 0.15s ease;
     }
-    .lmsout-sec__link:hover {
-        text-decoration: underline;
-        color: var(--theme);
+    .lmsout-cat-pill:hover {
+        border-color: var(--theme, #013ba6);
+        color: var(--theme, #013ba6);
     }
-
-    /* 2. Why Learn With Us */
-    .lmsout-why-card {
-        background: #ffffff;
-        border: 1px solid #f1f5f9;
-        border-radius: 14px;
-        padding: 20px;
-        height: 100%;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.02);
-    }
-    .lmsout-why-card__icon {
-        width: 36px;
-        height: 36px;
-        border-radius: 9px;
-        background: rgba(1, 59, 166, 0.08);
-        color: var(--theme);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 15px;
-        margin-bottom: 12px;
-    }
-    .lmsout-why-card__title {
-        font-size: 14px;
-        font-weight: 700;
-        color: #0f172a;
-        margin: 0 0 5px;
-    }
-    .lmsout-why-card__desc {
-        font-size: 12px;
-        color: #64748b;
-        line-height: 1.5;
-        margin: 0;
-    }
-
-    /* 3. Explore Top Categories */
-    .lmsout-cat-item {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        padding: 14px 18px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        text-decoration: none;
-        transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
-    }
-    .lmsout-cat-item:hover {
-        border-color: var(--theme);
-        transform: translateY(-2px);
-        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
-    }
-    .lmsout-cat-item__left {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-    }
-    .lmsout-cat-item__icon {
-        width: 38px;
-        height: 38px;
-        border-radius: 10px;
-        background: rgba(1, 59, 166, 0.08);
-        color: var(--theme);
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 15px;
-        flex-shrink: 0;
-    }
-    .lmsout-cat-item--highlight .lmsout-cat-item__icon {
-        background: var(--theme);
+    .lmsout-cat-pill.is-active {
+        background: var(--theme, #013ba6);
+        border-color: var(--theme, #013ba6);
         color: #ffffff;
+        box-shadow: 0 4px 12px rgba(1, 59, 166, 0.22);
     }
-    .lmsout-cat-item__name {
-        font-size: 13.5px;
+    .lmsout-view-all-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 1.5px solid #cbd5e1;
+        background: #ffffff;
+        color: #0f172a !important;
+        font-size: 13px;
         font-weight: 700;
-        color: #0f172a;
-        margin: 0 0 2px;
+        padding: 10px 22px;
+        border-radius: 10px;
+        text-decoration: none;
+        transition: all 0.15s ease;
     }
-    .lmsout-cat-item--highlight .lmsout-cat-item__name {
-        color: var(--theme);
-    }
-    .lmsout-cat-item__count {
-        font-size: 11.5px;
-        color: #94a3b8;
-        margin: 0;
-    }
-    .lmsout-cat-item__arrow {
-        font-size: 11px;
-        color: #cbd5e1;
+    .lmsout-view-all-btn:hover {
+        border-color: var(--theme, #013ba6);
+        color: var(--theme, #013ba6) !important;
     }
 
-    /* 4 & 5. Course Cards (Featured & Most Popular) */
+    /* Course Cards (used by courses.partials.course-list) */
     .lmsout-catalog-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
@@ -565,17 +306,19 @@
         overflow: hidden;
         display: flex;
         flex-direction: column;
+        width: 100%;
         height: 100%;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
     .lmsout-catalog-card:hover {
         transform: translateY(-3px);
-        box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
+        border-color: var(--theme, #013ba6);
+        box-shadow: 0 12px 24px rgba(1, 59, 166, 0.1);
     }
     .lmsout-catalog-card__thumb {
         position: relative;
-        height: 162px;
+        height: 168px;
         background: #0f172a;
         overflow: hidden;
     }
@@ -593,75 +336,8 @@
     .lmsout-catalog-card:hover .lmsout-catalog-card__thumb-link img {
         transform: scale(1.04);
     }
-    .lmsout-catalog-card__badges-tl {
-        position: absolute;
-        top: 10px;
-        left: 10px;
-        right: 58px;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-        z-index: 2;
-        pointer-events: none;
-    }
-    .lmsout-catalog-card__badge-cat {
-        background: rgba(255, 255, 255, 0.96);
-        color: #0f172a;
-        font-size: 10px;
-        font-weight: 700;
-        padding: 3px 9px;
-        border-radius: 999px;
-    }
-    .lmsout-catalog-card__badge-sub {
-        background: var(--theme);
-        color: #ffffff;
-        font-size: 9.5px;
-        font-weight: 600;
-        padding: 3px 8px;
-        border-radius: 999px;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-    }
-    .lmsout-catalog-card__badges-tr {
-        position: absolute;
-        top: 10px;
-        right: 10px;
-        z-index: 2;
-    }
-    .lmsout-catalog-card__badge-free {
-        background: #10b981;
-        color: #ffffff;
-        font-size: 10px;
-        font-weight: 700;
-        padding: 3px 8px;
-        border-radius: 999px;
-    }
-    .lmsout-catalog-card__badge-discount {
-        background: #ef4444;
-        color: #ffffff;
-        font-size: 10px;
-        font-weight: 700;
-        padding: 3px 8px;
-        border-radius: 999px;
-    }
-    .lmsout-catalog-card__wish-btn {
-        position: absolute;
-        bottom: 10px;
-        left: 10px;
-        width: 26px;
-        height: 26px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.95);
-        color: #0f172a;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 10.5px;
-        text-decoration: none;
-    }
     .lmsout-catalog-card__body {
-        padding: 13px 14px 14px;
+        padding: 14px 16px 16px;
         display: flex;
         flex-direction: column;
         flex: 1;
@@ -691,7 +367,7 @@
         color: #64748b;
     }
     .lmsout-catalog-card__title {
-        font-size: 13.5px;
+        font-size: 14px;
         font-weight: 700;
         line-height: 1.38;
         margin: 0 0 8px;
@@ -700,14 +376,14 @@
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
-        min-height: 38px;
+        min-height: 39px;
     }
     .lmsout-catalog-card__title a {
         color: inherit;
         text-decoration: none;
     }
     .lmsout-catalog-card__title a:hover {
-        color: var(--theme);
+        color: var(--theme, #013ba6);
     }
     .lmsout-catalog-card__instructor {
         display: flex;
@@ -716,22 +392,10 @@
         margin-bottom: 9px;
     }
     .lmsout-catalog-card__avatar {
-        width: 19px;
-        height: 19px;
+        width: 20px;
+        height: 20px;
         border-radius: 50%;
         object-fit: cover;
-    }
-    .lmsout-catalog-card__avatar-initials {
-        width: 19px;
-        height: 19px;
-        border-radius: 50%;
-        background: var(--theme);
-        color: #ffffff;
-        font-size: 8.5px;
-        font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
     }
     .lmsout-catalog-card__instructor-name {
         font-size: 11.5px;
@@ -756,15 +420,9 @@
     .lmsout-catalog-card__footer {
         margin-top: auto;
         display: flex;
-        align-items: flex-end;
+        align-items: center;
         justify-content: space-between;
         gap: 6px;
-    }
-    .lmsout-catalog-card__sub-note {
-        font-size: 10px;
-        font-weight: 600;
-        color: #059669;
-        margin-bottom: 2px;
     }
     .lmsout-catalog-card__price-row {
         display: flex;
@@ -785,723 +443,431 @@
         text-decoration: line-through;
     }
     .lmsout-catalog-card__view-btn {
-        border: 1.5px solid var(--theme);
+        border: 1.5px solid var(--theme, #013ba6);
         background: #ffffff;
-        color: var(--theme);
+        color: var(--theme, #013ba6) !important;
         border-radius: 7px;
         padding: 4px 12px;
         font-size: 11.5px;
-        font-weight: 600;
+        font-weight: 700;
         text-decoration: none;
+        transition: all 0.15s ease;
     }
     .lmsout-catalog-card__view-btn:hover {
-        background: var(--theme);
-        color: #ffffff;
+        background: var(--theme, #013ba6);
+        color: #ffffff !important;
     }
 
-    /* 6. Trusted by learners worldwide */
-    .lmsout-stats-box {
+    /* 5. Warm Highlight Callout Strip */
+    .lmsout-highlight-strip {
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        border-left: 4px solid #f59e0b;
+        border-radius: 14px;
+        padding: 22px 26px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 34px;
+    }
+    .lmsout-highlight-strip__title {
+        font-size: 16.5px;
+        font-weight: 800;
+        color: #0f172a;
+        margin: 0 0 4px;
+    }
+    .lmsout-highlight-strip__desc {
+        font-size: 13px;
+        color: #475569;
+        margin: 0;
+    }
+
+    /* 6. Why Learners Choose Us (4-Column Icon Strip) */
+    .lmsout-why-sec {
         background: #ffffff;
-        border: 1px solid #f1f5f9;
-        border-radius: 16px;
-        padding: 28px 20px;
-        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03);
+        padding: 44px 0 48px;
+        border-top: 1px solid #f1f5f9;
     }
-    .lmsout-stats-item {
+    .lmsout-why-item {
         text-align: center;
-        padding: 8px;
+        padding: 12px 14px;
     }
-    .lmsout-stats-item__icon {
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
-        background: var(--theme);
-        color: #ffffff;
+    .lmsout-why-item__icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 14px;
+        background: rgba(1, 59, 166, 0.08);
+        color: var(--theme, #013ba6);
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 14px;
-        margin-bottom: 10px;
+        font-size: 20px;
+        margin-bottom: 14px;
     }
-    .lmsout-stats-item__num {
-        font-size: 24px;
+    .lmsout-why-item__title {
+        font-size: 15px;
         font-weight: 800;
         color: #0f172a;
-        line-height: 1.15;
-        margin-bottom: 3px;
+        margin: 0 0 6px;
     }
-    .lmsout-stats-item__label {
-        font-size: 11.5px;
+    .lmsout-why-item__desc {
+        font-size: 12.5px;
+        line-height: 1.5;
         color: #64748b;
         margin: 0;
     }
 
-    /* 7. Start learning in 3 simple steps */
-    .lmsout-step-item {
-        text-align: center;
-        padding: 10px 18px;
-    }
-    .lmsout-step-item__icon-wrap {
-        position: relative;
-        width: 48px;
-        height: 48px;
-        border-radius: 50%;
-        background: var(--theme);
-        color: #ffffff;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 17px;
-        margin-bottom: 14px;
-        box-shadow: 0 8px 20px rgba(1, 59, 166, 0.22);
-    }
-    .lmsout-step-item__num {
-        position: absolute;
-        top: -4px;
-        right: -4px;
-        width: 18px;
-        height: 18px;
-        border-radius: 50%;
-        background: #ffffff;
-        color: var(--theme);
-        border: 1.5px solid var(--theme);
-        font-size: 10px;
-        font-weight: 800;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-    }
-    .lmsout-step-item__title {
-        font-size: 14px;
-        font-weight: 700;
-        color: #0f172a;
-        margin: 0 0 5px;
-    }
-    .lmsout-step-item__desc {
-        font-size: 12px;
-        color: #64748b;
-        line-height: 1.5;
-        max-width: 260px;
-        margin: 0 auto;
-    }
-
-    /* 8. Learn from top instructors (4 Columns x Up to 4 Rows Grid) */
-    .lmsout-inst-grid {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 16px;
-        background: transparent;
-        border: 0;
-        box-shadow: none;
-        overflow: visible;
-    }
-    @media (max-width: 991.98px) {
-        .lmsout-inst-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-    }
-    @media (max-width: 575.98px) {
-        .lmsout-inst-grid {
-            grid-template-columns: 1fr;
-        }
-    }
-    .lmsout-inst-cell {
-        background: #ffffff;
-        border: 1px solid #cbd5e1;
-        border-radius: 16px;
-        padding: 22px 20px;
-        text-align: center;
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: space-between;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-    }
-    .lmsout-inst-cell:hover {
-        border-color: var(--theme);
-        box-shadow: 0 10px 24px rgba(1, 59, 166, 0.1);
-        transform: translateY(-2px);
-    }
-    .lmsout-inst-cell__avatar {
-        width: 64px;
-        height: 64px;
-        border-radius: 50%;
-        object-fit: cover;
-        border: 2.5px solid var(--theme);
-        padding: 2px;
-        margin-bottom: 10px;
-    }
-    .lmsout-inst-cell__initials {
-        width: 64px;
-        height: 64px;
-        border-radius: 50%;
-        color: #ffffff;
-        font-size: 20px;
-        font-weight: 800;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        margin-bottom: 10px;
-        border: 2.5px solid rgba(1, 59, 166, 0.2);
-    }
-    .lmsout-inst-cell__name {
-        font-size: 14.5px;
-        font-weight: 700;
-        color: #0f172a;
-        text-decoration: none;
-        display: block;
-        margin-bottom: 3px;
-    }
-    .lmsout-inst-cell__name:hover {
-        color: var(--theme);
-    }
-    .lmsout-inst-cell__role {
-        font-size: 12px;
-        color: #64748b;
-        margin-bottom: 10px;
-    }
-    .lmsout-inst-cell__meta {
-        font-size: 11.5px;
-        font-weight: 600;
-        color: #475569;
+    /* 7. Testimonials (3-Column Horizontal Avatar + Quote Cards) */
+    .lmsout-testi-sec {
         background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 999px;
-        padding: 4px 12px;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
+        padding: 48px 0 44px;
+        border-top: 1px solid #f1f5f9;
     }
-
-    /* 9. What learners say (Full-Width Adaptive Grid) */
-    .lmsout-testi-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-        gap: 16px;
-    }
-    .lmsout-testi-card {
-        background: #ffffff;
-        border: 1px solid #cbd5e1;
-        border-radius: 16px;
-        padding: 20px;
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-    }
-    .lmsout-testi-card__top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 10px;
-    }
-    .lmsout-testi-card__stars {
-        color: #f59e0b;
-        font-size: 11px;
-    }
-    .lmsout-testi-card__quote-icon {
-        color: #e2e8f0;
-        font-size: 18px;
-    }
-    .lmsout-testi-card__text {
-        font-size: 12.5px;
-        color: #475569;
-        line-height: 1.6;
-        margin-bottom: 16px;
-    }
-    .lmsout-testi-card__author {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-    .lmsout-testi-card__avatar {
-        width: 34px;
-        height: 34px;
-        border-radius: 50%;
-        object-fit: cover;
-    }
-    .lmsout-testi-card__initials {
-        width: 34px;
-        height: 34px;
-        border-radius: 50%;
-        background: var(--theme);
-        color: #ffffff;
-        font-size: 11px;
-        font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-    }
-    .lmsout-testi-card__name {
-        font-size: 12.5px;
-        font-weight: 700;
-        color: #0f172a;
-        line-height: 1.2;
-    }
-    .lmsout-testi-card__course {
-        font-size: 11px;
-        color: #94a3b8;
-    }
-
-    /* 11. Inbox Card + Footer Newsletter */
-    .lmsout-inbox-box {
+    .lmsout-story-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 14px;
-        padding: 20px 24px;
+        padding: 20px;
+        height: 100%;
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 16px;
+        align-items: flex-start;
+        gap: 14px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
     }
-    .lmsout-inbox-box__left {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-    }
-    .lmsout-inbox-box__icon {
-        width: 38px;
-        height: 38px;
-        border-radius: 10px;
-        background: var(--theme);
-        color: #ffffff;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 15px;
+    .lmsout-story-card__avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        object-fit: cover;
         flex-shrink: 0;
+        border: 2px solid #e2e8f0;
     }
-    .lmsout-inbox-box__title {
-        font-size: 14.5px;
-        font-weight: 700;
+    .lmsout-story-card__quote {
+        font-size: 13px;
+        line-height: 1.55;
+        color: #334155;
+        margin: 0 0 10px;
+    }
+    .lmsout-story-card__name {
+        font-size: 13px;
+        font-weight: 800;
         color: #0f172a;
-        margin: 0 0 2px;
-    }
-    .lmsout-inbox-box__desc {
-        font-size: 12px;
-        color: #64748b;
         margin: 0;
     }
-    .lmsout-inbox-box__form {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex: 1;
-        max-width: 360px;
+    .lmsout-story-card__course {
+        font-size: 11.5px;
+        color: #64748b;
+        text-decoration: none;
+        display: block;
     }
-    .lmsout-inbox-box__input {
-        flex: 1;
-        height: 38px;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        padding: 0 12px;
-        font-size: 12.5px;
-        outline: none;
-    }
-    .lmsout-inbox-box__btn {
-        height: 38px;
-        padding: 0 18px;
-        border-radius: 8px;
-        border: 0;
-        background: var(--theme);
-        color: #ffffff;
-        font-size: 12.5px;
-        font-weight: 700;
-        cursor: pointer;
+    .lmsout-story-card__course:hover {
+        color: var(--theme, #013ba6);
     }
 
-    .lmsout-newsletter-strip {
-        background: #0b0f19;
-        padding: 36px 0 12px;
+    /* 8. Contained Rounded Deep Royal/Navy Bottom CTA Banner */
+    .lmsout-cta-sec {
+        background: #f8fafc;
+        padding: 12px 0 54px;
     }
-    .lmsout-newsletter-banner {
-        background: linear-gradient(135deg, var(--theme) 0%, var(--theme-2, #228ddd) 100%);
-        border-radius: 16px;
-        padding: 28px 36px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 20px;
+    .lmsout-cta-banner {
+        background: linear-gradient(135deg, #0b1e3f 0%, #013ba6 100%);
+        border-radius: 18px;
+        padding: 40px 28px;
+        text-align: center;
+        color: #ffffff;
+        box-shadow: 0 14px 32px rgba(1, 59, 166, 0.18);
     }
-    .lmsout-newsletter-banner__title {
-        font-size: 20px;
+    .lmsout-cta-banner__title {
+        font-size: clamp(20px, 2.2vw, 26px);
         font-weight: 800;
         color: #ffffff;
-        margin: 0 0 4px;
+        margin: 0 0 10px;
     }
-    .lmsout-newsletter-banner__desc {
-        font-size: 13px;
+    .lmsout-cta-banner__desc {
+        font-size: 14px;
         color: rgba(255, 255, 255, 0.85);
-        margin: 0;
+        max-width: 640px;
+        margin: 0 auto 22px;
+        line-height: 1.55;
     }
-    .lmsout-newsletter-banner__form {
-        display: flex;
+    .lmsout-cta-banner__btn {
+        display: inline-flex;
         align-items: center;
-        gap: 10px;
-        flex: 1;
-        max-width: 440px;
+        gap: 8px;
+        background: var(--theme-yellow, #f4ed2d);
+        color: #0b1e3f !important;
+        font-size: 13.5px;
+        font-weight: 800;
+        padding: 11px 24px;
+        border-radius: 10px;
+        text-decoration: none;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+        transition: transform 0.15s ease, filter 0.15s ease;
     }
-    .lmsout-newsletter-banner__input {
-        flex: 1;
-        height: 42px;
-        border-radius: 8px;
-        border: 0;
-        padding: 0 14px;
-        font-size: 13px;
-        color: #0f172a;
-        background: #ffffff;
-        outline: none;
-    }
-    .lmsout-newsletter-banner__btn {
-        height: 42px;
-        padding: 0 20px;
-        border-radius: 8px;
-        border: 0;
-        background: #ffffff;
-        color: #0f172a;
-        font-size: 13px;
-        font-weight: 700;
-        cursor: pointer;
+    .lmsout-cta-banner__btn:hover {
+        filter: brightness(1.04);
+        transform: translateY(-1px);
     }
 </style>
 @endpush
 
 @section('content')
-@php
-    $showcaseCourse = $featuredCourses->first();
-    $instColors = ['#0d9488', '#013ba6', '#dc2626', '#7c3aed', '#0284c7', '#ea580c'];
-@endphp
-
 <div class="lmsout-home">
-    <!-- 1. Compact Institutional Hero Strip (Courses visible immediately above the fold) -->
-    <section class="lmsout-home-hero">
-        <div class="container-fluid lmsout-wide">
-            <div class="row align-items-center g-3">
+    <!-- 1. Light 2-Column Split Hero -->
+    <section class="lmsout-split-hero">
+        <div class="lmsout-container">
+            <div class="row align-items-center g-4 g-lg-5">
                 <div class="col-lg-6">
-                    <h1 class="lmsout-home-hero__title">
+                    <span class="lmsout-split-hero__eyebrow">
+                        Open &amp; Online Learning &bull; Practical Skills &bull; Short Courses
+                    </span>
+                    <h1 class="lmsout-split-hero__title">
                         Unified Short Course <span>Learning Management System</span>
                     </h1>
+                    <p class="lmsout-split-hero__desc">
+                        Flexible, career-focused short courses, interactive self-paced modules, and practical workshops designed for professionals, students, and institutions across all regions.
+                    </p>
+                    <div class="lmsout-split-hero__actions">
+                        <a href="{{ route('courses') }}" class="lmsout-btn-primary">
+                            <span>Explore All Courses</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                        <a href="{{ route('contact') }}" class="lmsout-btn-navy">
+                            <span>Request Institutional Training</span>
+                        </a>
+                    </div>
                 </div>
 
                 <div class="col-lg-6">
-                    <form action="{{ route('courses') }}" method="GET" class="lmsout-home-hero__search">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                        <input type="text" name="search" placeholder="Search short courses or modules...">
-                        <button type="submit">{{ __('frontend.search') }}</button>
-                    </form>
-                    <div class="lmsout-home-hero__tags">
-                        <span>Popular:</span>
-                        @foreach($topCategories->take(4) as $catChip)
-                            <a href="{{ route('courses', ['category' => $catChip['name']]) }}" class="lmsout-home-hero__tag">
-                                {{ $catChip['name'] }}
-                            </a>
-                        @endforeach
+                    <div class="lmsout-hero-media">
+                        <div class="lmsout-hero-media__frame">
+                            <img src="{{ asset('storage/courses/images/out-computer-apps.jpg') }}"
+                                 onerror="this.onerror=null;this.src='{{ asset('storage/courses/images/out-campus-ict.jpg') }}';"
+                                 alt="Learners studying on the Unified Short Course Learning Management System">
+                        </div>
+
+                        <a href="{{ route('verify-certificate') }}" class="lmsout-hero-pill lmsout-hero-pill--top">
+                            <span>Verified Certificates</span>
+                            <i class="fa-solid fa-trophy" style="color: #f59e0b;"></i>
+                        </a>
+
+                        <div class="lmsout-hero-pill lmsout-hero-pill--bottom">
+                            <i class="fa-solid fa-circle-check" style="color: #10b981;"></i>
+                            <span>100% Practical &amp; Modular</span>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- 2. Two-Column Body: Left Sidebar (Why Learn + Categories) & Right Main (Featured + Most Popular Courses) -->
-    <section class="lmsout-sec py-4" style="background-color: #f8fafc;">
-        <div class="container-fluid lmsout-wide">
+    <!-- 2. Full-Width Deep Navy 4-Stat Trust Bar (100% Live DB Counts) -->
+    <section class="lmsout-trust-bar">
+        <div class="lmsout-container">
+            <div class="row g-3 align-items-center">
+                <div class="col-6 col-md-3">
+                    <div class="lmsout-trust-stat">
+                        <div class="lmsout-trust-stat__num">{{ number_format($stats['courses']) }}+</div>
+                        <p class="lmsout-trust-stat__label">Published Short Courses</p>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="lmsout-trust-stat">
+                        <div class="lmsout-trust-stat__num">{{ number_format($stats['enrollments']) }}+</div>
+                        <p class="lmsout-trust-stat__label">Course Enrollments</p>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="lmsout-trust-stat">
+                        <div class="lmsout-trust-stat__num">{{ number_format($stats['instructors']) }}+</div>
+                        <p class="lmsout-trust-stat__label">Approved Facilitators</p>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="lmsout-trust-stat">
+                        <div class="lmsout-trust-stat__num">
+                            {{ !empty($stats['branches']) ? number_format($stats['branches']) . ' Centers' : 'Online & Campus' }}
+                        </div>
+                        <p class="lmsout-trust-stat__label">Flexible Delivery Across Regions</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Two Side-by-Side Audience Pathway Cards -->
+    <section class="lmsout-audience-sec">
+        <div class="lmsout-container">
             <div class="row g-4 align-items-stretch">
-                <!-- Left Sidebar (Stretched flush top & bottom with Course Cards — Zero Empty Space) -->
-                <aside class="col-lg-3 col-xl-3 d-flex flex-column">
-                    <div class="lmsout-sidebar-stack">
-                        <!-- Why learn with us -->
-                        <div class="lmsout-sidebar-box">
-                            <div class="mb-2">
-                                <span class="lmsout-sec__eyebrow">{{ $featureSettings['eyebrow'] ?? 'WHY SCLMS' }}</span>
-                                <h2 class="lmsout-sec__title" style="font-size: 17px;">{{ $featureSettings['title'] ?? __('frontend.why_learn_with_us') }}</h2>
-                            </div>
-                            <div class="lmsout-why-list">
-                                <div class="lmsout-why-row">
-                                    <div class="lmsout-why-row__icon"><i class="fa-solid fa-chalkboard-user"></i></div>
-                                    <div>
-                                        <h3 class="lmsout-why-row__title">Expert Instructors ({{ number_format($stats['instructors']) }}+)</h3>
-                                        <p class="lmsout-why-row__desc">Learn directly from seasoned industry practitioners and domain specialists.</p>
-                                    </div>
-                                </div>
-                                <div class="lmsout-why-row">
-                                    <div class="lmsout-why-row__icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
-                                    <div>
-                                        <h3 class="lmsout-why-row__title">Self-Paced &amp; Live</h3>
-                                        <p class="lmsout-why-row__desc">Study across {{ number_format($stats['courses']) }} courses on your schedule with adaptive HLS &amp; live classes.</p>
-                                    </div>
-                                </div>
-                                <div class="lmsout-why-row">
-                                    <div class="lmsout-why-row__icon"><i class="fa-solid fa-certificate"></i></div>
-                                    <div>
-                                        <h3 class="lmsout-why-row__title">Verified Certificates</h3>
-                                        <p class="lmsout-why-row__desc">Earn shareable QR-verified certificates upon completing your courses.</p>
-                                    </div>
-                                </div>
-                                <div class="lmsout-why-row">
-                                    <div class="lmsout-why-row__icon"><i class="fa-solid fa-layer-group"></i></div>
-                                    <div>
-                                        <h3 class="lmsout-why-row__title">Hands-On Projects</h3>
-                                        <p class="lmsout-why-row__desc">Reinforce every concept with real-world assignments, quizzes, and feedback.</p>
-                                    </div>
-                                </div>
-                            </div>
+                <div class="col-md-6">
+                    <div class="lmsout-pathway-card lmsout-pathway-card--sky">
+                        <div>
+                            <h2 class="lmsout-pathway-card__title">For Individual Learners &amp; Career Builders</h2>
+                            <p class="lmsout-pathway-card__desc">
+                                Advance your career with self-paced digital modules, hands-on assignments, and accredited short courses you can study from anywhere.
+                            </p>
                         </div>
-
-                        <!-- Explore top categories -->
-                        <div class="lmsout-sidebar-box">
-                            <div class="mb-2">
-                                <span class="lmsout-sec__eyebrow">{{ strtoupper(__('frontend.categories')) }}</span>
-                                <h2 class="lmsout-sec__title" style="font-size: 17px;">{{ __('frontend.explore_top_categories') }}</h2>
-                            </div>
-                            <div class="d-flex flex-column gap-2 justify-content-between flex-grow-1">
-                                @foreach($topCategories->take(6) as $catItem)
-                                    <a href="{{ route('courses', ['category' => $catItem['name']]) }}" class="lmsout-cat-item p-2">
-                                        <div class="lmsout-cat-item__left">
-                                            <span class="lmsout-cat-item__icon"><i class="{{ $catItem['icon_class'] }}"></i></span>
-                                            <div>
-                                                <h3 class="lmsout-cat-item__name" style="font-size: 13px;">{{ $catItem['name'] }}</h3>
-                                                <p class="lmsout-cat-item__count" style="font-size: 11px;">{{ $catItem['courses_count'] }} {{ $catItem['courses_count'] === 1 ? 'course' : 'courses' }}</p>
-                                            </div>
-                                        </div>
-                                        <i class="fa-solid fa-chevron-right lmsout-cat-item__arrow"></i>
-                                    </a>
-                                @endforeach
-
-                                <a href="{{ route('courses') }}" class="lmsout-cat-item lmsout-cat-item--highlight p-2">
-                                    <div class="lmsout-cat-item__left">
-                                        <span class="lmsout-cat-item__icon"><i class="fa-solid fa-table-cells-large"></i></span>
-                                        <div>
-                                            <h3 class="lmsout-cat-item__name" style="font-size: 13px;">{{ __('frontend.browse_all_categories') }}</h3>
-                                            <p class="lmsout-cat-item__count" style="font-size: 11px;">Explore {{ number_format($stats['courses']) }} courses &rarr;</p>
-                                        </div>
-                                    </div>
-                                    <i class="fa-solid fa-chevron-right lmsout-cat-item__arrow"></i>
-                                </a>
-                            </div>
-                        </div>
-
-                        <!-- Trusted by learners worldwide -->
-                        <div class="lmsout-sidebar-box">
-                            <div class="mb-2 d-flex align-items-center justify-content-between gap-2">
-                                <h2 class="lmsout-sec__title" style="font-size: 17px;">{{ $aboutSettings['stats_title'] ?? 'Trusted by learners worldwide' }}</h2>
-                                @if(!empty($stats['branches']))
-                                    <span class="badge bg-primary-subtle text-primary rounded-pill" style="font-size: 10.5px;">{{ $stats['branches'] }} Centers</span>
-                                @endif
-                            </div>
-                            <div class="row g-2 my-auto">
-                                <div class="col-6">
-                                    <div class="p-2 rounded-3 bg-light text-center border h-100">
-                                        <div class="fw-bold text-primary" style="font-size: 18px;">{{ number_format($stats['courses']) }}</div>
-                                        <div class="text-muted" style="font-size: 11px;">{{ __('frontend.courses_published') }}</div>
-                                    </div>
-                                </div>
-                                <div class="col-6">
-                                    <div class="p-2 rounded-3 bg-light text-center border h-100">
-                                        <div class="fw-bold text-primary" style="font-size: 18px;">{{ number_format($stats['students']) }}</div>
-                                        <div class="text-muted" style="font-size: 11px;">Active Learners</div>
-                                    </div>
-                                </div>
-                                <div class="col-6">
-                                    <div class="p-2 rounded-3 bg-light text-center border h-100">
-                                        <div class="fw-bold text-primary" style="font-size: 18px;">{{ number_format($stats['instructors']) }}</div>
-                                        <div class="text-muted" style="font-size: 11px;">{{ __('frontend.expert_instructors') }}</div>
-                                    </div>
-                                </div>
-                                <div class="col-6">
-                                    <div class="p-2 rounded-3 bg-light text-center border h-100">
-                                        <div class="fw-bold text-primary" style="font-size: 18px;">{{ number_format($stats['enrollments']) }}</div>
-                                        <div class="text-muted" style="font-size: 11px;">{{ __('frontend.enrollments_completed') }}</div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- How it works: 3 simple steps -->
-                        <div class="lmsout-sidebar-box">
-                            <div class="mb-2">
-                                <span class="lmsout-sec__eyebrow">HOW IT WORKS</span>
-                                <h2 class="lmsout-sec__title" style="font-size: 17px;">Start learning in 3 simple steps</h2>
-                            </div>
-                            <div class="lmsout-why-list">
-                                <div class="lmsout-why-row">
-                                    <div class="lmsout-why-row__icon fw-bold">1</div>
-                                    <div>
-                                        <h3 class="lmsout-why-row__title">Find your course</h3>
-                                        <p class="lmsout-why-row__desc">Explore {{ number_format($topCategories->count()) }} active subject areas across technology, design, and business.</p>
-                                    </div>
-                                </div>
-                                <div class="lmsout-why-row">
-                                    <div class="lmsout-why-row__icon fw-bold">2</div>
-                                    <div>
-                                        <h3 class="lmsout-why-row__title">Learn at your pace</h3>
-                                        <p class="lmsout-why-row__desc">Watch HD lessons, practice with quizzes, and complete hands-on assignments.</p>
-                                    </div>
-                                </div>
-                                <div class="lmsout-why-row">
-                                    <div class="lmsout-why-row__icon fw-bold">3</div>
-                                    <div>
-                                        <h3 class="lmsout-why-row__title">Get certified</h3>
-                                        <p class="lmsout-why-row__desc">Receive an official verifiable certificate to highlight your new skills.</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        <a href="{{ route('courses') }}" class="lmsout-pathway-card__link">
+                            <span>Browse Short Courses</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </a>
                     </div>
-                </aside>
-
-                <!-- Right Main Content: Featured + Most Popular Courses (Aligned Top & Bottom with Left Sidebar) -->
-                <div class="col-lg-9 col-xl-9 d-flex flex-column gap-3">
-                    <!-- Handpicked For You: Featured courses -->
-                    <div class="lmsout-home-catalog-panel mb-0" id="featured-courses">
-                        <div class="lmsout-sec__header-row mb-3">
-                            <div>
-                                <span class="lmsout-sec__eyebrow">HANDPICKED FOR YOU</span>
-                                <h2 class="lmsout-sec__title">{{ __('frontend.featured_courses') }}</h2>
-                            </div>
-                            <a href="{{ route('courses') }}" class="lmsout-sec__link">
-                                View all <i class="fa-solid fa-arrow-right"></i>
-                            </a>
+                </div>
+                <div class="col-md-6">
+                    <div class="lmsout-pathway-card lmsout-pathway-card--navy">
+                        <div>
+                            <h2 class="lmsout-pathway-card__title">For Institutions, Corporates &amp; Regional Cohorts</h2>
+                            <p class="lmsout-pathway-card__desc">
+                                Upskill staff, educators, and teams through tailored online, hybrid, or face-to-face short-course cohorts across regional centers.
+                            </p>
                         </div>
-                        <div class="row g-3 align-items-stretch">
-                            @include('courses.partials.course-list', [
-                                'courses' => $featuredCourses,
-                                'colClass' => 'col-xl-4 col-md-6 d-flex',
-                            ])
-                        </div>
-                        @if(method_exists($featuredCourses, 'hasPages') && $featuredCourses->hasPages())
-                            <div class="lmsout-home-pagination">
-                                <div>
-                                    {{ $featuredCourses->fragment('featured-courses')->onEachSide(1)->links('pagination::bootstrap-5') }}
-                                </div>
-                            </div>
-                        @endif
-                    </div>
-
-                    <!-- Trending Now: Most popular -->
-                    <div class="lmsout-home-catalog-panel flex-grow-1" id="popular-courses">
-                        <div class="lmsout-sec__header-row mb-3">
-                            <div>
-                                <span class="lmsout-sec__eyebrow">TRENDING NOW</span>
-                                <h2 class="lmsout-sec__title">{{ __('frontend.most_popular') }}</h2>
-                            </div>
-                            <a href="{{ route('courses', ['sort' => 'popular']) }}" class="lmsout-sec__link">
-                                See all <i class="fa-solid fa-arrow-right"></i>
-                            </a>
-                        </div>
-                        <div class="row g-3 align-items-stretch">
-                            @include('courses.partials.course-list', [
-                                'courses' => $popularCourses ?? $featuredCourses,
-                                'colClass' => 'col-xl-4 col-md-6 d-flex',
-                            ])
-                        </div>
-                        @if(isset($popularCourses) && method_exists($popularCourses, 'hasPages') && $popularCourses->hasPages())
-                            <div class="lmsout-home-pagination">
-                                <div>
-                                    {{ $popularCourses->fragment('popular-courses')->onEachSide(1)->links('pagination::bootstrap-5') }}
-                                </div>
-                            </div>
-                        @endif
+                        <a href="{{ route('contact') }}" class="lmsout-pathway-card__link">
+                            <span>Explore Institutional Training</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </a>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- 8. Learn from top instructors (Dynamic DB Instructors, Zero Empty Space) -->
-    @if($featuredInstructors->isNotEmpty())
-    <section class="lmsout-sec py-4">
-        <div class="container-fluid lmsout-wide">
-            <div class="lmsout-sec__header-row mb-3">
-                <div>
-                    <span class="lmsout-sec__eyebrow">{{ $instructorSettings['eyebrow'] ?? 'INSTRUCTORS' }}</span>
-                    <h2 class="lmsout-sec__title">{{ $instructorSettings['title'] ?? __('frontend.learn_from_top_instructors') }}</h2>
+    <!-- 4. Centered Course Showcase with Category Filter Pills + 3x2 Course Grid -->
+    <section class="lmsout-courses-sec" id="featured-courses">
+        <div class="lmsout-container">
+            <div class="lmsout-sec-center-head">
+                <h2 class="lmsout-sec-center-head__title">Explore Our Short Courses</h2>
+                <p class="lmsout-sec-center-head__sub">
+                    Select a category or browse our latest self-paced, modular, and campus short courses.
+                </p>
+            </div>
+
+            <!-- Interactive Category Filter Pills -->
+            <div class="lmsout-cat-pills" role="tablist" aria-label="Course Categories">
+                <button type="button" class="lmsout-cat-pill is-active" data-home-cat-btn="all" role="tab" aria-selected="true">
+                    All Courses
+                </button>
+                @foreach(($categoryCourseTabs ?? collect()) as $tab)
+                    <button type="button" class="lmsout-cat-pill" data-home-cat-btn="{{ $tab['slug'] }}" role="tab" aria-selected="false">
+                        {{ $tab['name'] }}
+                    </button>
+                @endforeach
+            </div>
+
+            <!-- All Courses Tab Pane (3 Columns x 2 Rows = 6 Cards) -->
+            <div data-home-cat-pane="all">
+                <div class="row g-4 align-items-stretch">
+                    @include('courses.partials.course-list', [
+                        'courses' => $featuredCourses,
+                        'colClass' => 'col-lg-4 col-md-6 d-flex',
+                    ])
                 </div>
-                <a href="{{ route('instructors.index') }}" class="lmsout-sec__link">
-                    View all ({{ number_format($stats['instructors']) }}) <i class="fa-solid fa-arrow-right"></i>
+            </div>
+
+            <!-- Per-Category Instant Tab Panes -->
+            @foreach(($categoryCourseTabs ?? collect()) as $tab)
+                <div data-home-cat-pane="{{ $tab['slug'] }}" class="d-none">
+                    <div class="row g-4 align-items-stretch">
+                        @include('courses.partials.course-list', [
+                            'courses' => $tab['courses'],
+                            'colClass' => 'col-lg-4 col-md-6 d-flex',
+                        ])
+                    </div>
+                </div>
+            @endforeach
+
+            <div class="text-center mt-4">
+                <a href="{{ route('courses') }}" class="lmsout-view-all-btn">
+                    <span>View All {{ number_format($stats['courses']) }}+ Courses</span>
+                    <i class="fa-solid fa-arrow-right"></i>
                 </a>
             </div>
-            <div class="lmsout-inst-grid">
-                @foreach($featuredInstructors as $instIdx => $instructor)
-                    @php
-                        $instInitials = collect(explode(' ', trim($instructor['name'])))
-                            ->filter()
-                            ->map(fn($part) => mb_strtoupper(mb_substr($part, 0, 1)))
-                            ->take(2)
-                            ->implode('');
-                        $instBg = $instColors[$instIdx % count($instColors)];
-                    @endphp
-                    <div class="lmsout-inst-cell">
-                        <div>
-                            <img src="{{ !empty($instructor['avatar']) ? $instructor['avatar'] : asset('assets/admin/img/avatar/avatar-1.png') }}" alt="{{ $instructor['name'] }}" class="lmsout-inst-cell__avatar">
-                            <a href="{{ route('instructors.show', $instructor['id']) }}" class="lmsout-inst-cell__name">
-                                {{ $instructor['name'] }}
-                            </a>
-                            <div class="lmsout-inst-cell__role">{{ $instructor['headline'] }}</div>
-                        </div>
-                        <div class="lmsout-inst-cell__meta">
-                            <span>{{ $instructor['courses_count'] }} {{ $instructor['courses_count'] === 1 ? 'course' : 'courses' }}</span>
-                            <span>&bull;</span>
-                            <span>{{ number_format($instructor['students_count']) }} {{ $instructor['students_count'] === 1 ? 'student' : 'students' }}</span>
-                            @if(!empty($instructor['rating']))
-                                <span>&bull;</span>
-                                <span style="color:#d97706;"><i class="fa-solid fa-star"></i> {{ number_format($instructor['rating'], 1) }}</span>
-                            @endif
-                        </div>
-                    </div>
-                @endforeach
+
+            <!-- 5. Warm Highlight Callout Banner -->
+            <div class="lmsout-highlight-strip">
+                <div>
+                    <h3 class="lmsout-highlight-strip__title">
+                        Start With Free Introductory Modules &mdash; Unlock Paid Modules as You Progress
+                    </h3>
+                    <p class="lmsout-highlight-strip__desc">
+                        Preview foundational lessons for free and choose flexible pay-per-module or full-course enrollment.
+                    </p>
+                </div>
+                <a href="{{ route('courses') }}" class="lmsout-btn-navy" style="padding: 10px 18px; font-size: 12.5px;">
+                    <span>Start Learning Today</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </a>
             </div>
         </div>
     </section>
-    @endif
 
-    <!-- 9. What learners say (Real DB Reviews & Ratings, Zero Empty Space) -->
-    @if($testimonials->isNotEmpty())
-    <section class="lmsout-sec lmsout-sec--gray py-4">
-        <div class="container-fluid lmsout-wide">
-            <div class="lmsout-sec__header-row mb-3">
-                <div>
-                    <span class="lmsout-sec__eyebrow">{{ $testimonialSettings['eyebrow'] ?? 'TESTIMONIALS' }}</span>
-                    <h2 class="lmsout-sec__title">{{ $testimonialSettings['title'] ?? __('frontend.what_learners_say') }}</h2>
-                </div>
-                <span class="small text-muted fw-semibold">{{ number_format($stats['enrollments']) }} verified course enrollments</span>
+    <!-- 6. Why Learners Choose Us (4-Column Icon Feature Strip) -->
+    <section class="lmsout-why-sec">
+        <div class="lmsout-container">
+            <div class="lmsout-sec-center-head mb-4">
+                <h2 class="lmsout-sec-center-head__title">Why Learners Choose Us</h2>
             </div>
-            <div class="lmsout-testi-grid">
-                @foreach($testimonials as $tIdx => $testi)
-                    @php
-                        $tInitials = collect(explode(' ', trim($testi['student_name'])))
-                            ->filter()
-                            ->map(fn($part) => mb_strtoupper(mb_substr($part, 0, 1)))
-                            ->take(2)
-                            ->implode('');
-                        $realRating = (int) ($testi['rating'] ?? 5);
-                    @endphp
-                    <div class="lmsout-testi-card">
-                        <div>
-                            <div class="lmsout-testi-card__top">
-                                <div class="lmsout-testi-card__stars" aria-label="{{ $realRating }} out of 5 stars">
-                                    @for($s = 1; $s <= 5; $s++)
-                                        <i class="fa-solid fa-star" style="{{ $s <= $realRating ? 'color:#f59e0b;' : 'color:#e2e8f0;' }}"></i>
-                                    @endfor
-                                </div>
-                                <i class="fa-solid fa-quote-right lmsout-testi-card__quote-icon"></i>
-                            </div>
-                            <p class="lmsout-testi-card__text">"{{ $testi['comment'] }}"</p>
-                        </div>
-                        <div class="lmsout-testi-card__author pt-2 border-top">
-                            <img src="{{ !empty($testi['student_avatar']) ? $testi['student_avatar'] : asset('assets/front/img/home-2/testimonial/client-01.png') }}" alt="{{ $testi['student_name'] }}" class="lmsout-testi-card__avatar">
+
+            <div class="row g-4">
+                <div class="col-lg-3 col-sm-6">
+                    <div class="lmsout-why-item">
+                        <div class="lmsout-why-item__icon"><i class="fa-solid fa-book-open-reader"></i></div>
+                        <h3 class="lmsout-why-item__title">Guided Practical Modules</h3>
+                        <p class="lmsout-why-item__desc">Step-by-step lessons, labs, and real-world assessments.</p>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-sm-6">
+                    <div class="lmsout-why-item">
+                        <div class="lmsout-why-item__icon"><i class="fa-solid fa-laptop-code"></i></div>
+                        <h3 class="lmsout-why-item__title">Interactive Digital Campus</h3>
+                        <p class="lmsout-why-item__desc">Quizzes, flashcards, discussion forums, and live sessions.</p>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-sm-6">
+                    <div class="lmsout-why-item">
+                        <div class="lmsout-why-item__icon"><i class="fa-solid fa-award"></i></div>
+                        <h3 class="lmsout-why-item__title">Verifiable Certificates</h3>
+                        <p class="lmsout-why-item__desc">QR-authenticated credentials shareable with employers.</p>
+                    </div>
+                </div>
+                <div class="col-lg-3 col-sm-6">
+                    <div class="lmsout-why-item">
+                        <div class="lmsout-why-item__icon"><i class="fa-solid fa-mobile-screen-button"></i></div>
+                        <h3 class="lmsout-why-item__title">Learn Anytime, Anywhere</h3>
+                        <p class="lmsout-why-item__desc">Responsive access across computer, tablet, and mobile.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. What Our Learners Say (3-Column Horizontal Avatar + Quote Cards, 100% DB-Backed) -->
+    @if($testimonials->isNotEmpty())
+    <section class="lmsout-testi-sec">
+        <div class="lmsout-container">
+            <div class="lmsout-sec-center-head mb-4">
+                <h2 class="lmsout-sec-center-head__title">
+                    {{ $testimonialSettings['title'] ?? 'What Our Learners Say' }}
+                </h2>
+            </div>
+
+            <div class="row g-4 justify-content-center align-items-stretch">
+                @foreach($testimonials as $testi)
+                    <div class="col-lg-4 col-md-6 d-flex">
+                        <div class="lmsout-story-card w-100">
+                            <img src="{{ !empty($testi['student_avatar']) ? $testi['student_avatar'] : asset('assets/admin/img/avatar/avatar-1.png') }}"
+                                 alt="{{ $testi['student_name'] }}"
+                                 class="lmsout-story-card__avatar">
                             <div class="min-w-0">
-                                <div class="lmsout-testi-card__name">{{ $testi['student_name'] }}</div>
+                                <p class="lmsout-story-card__quote">&ldquo;{{ Str::limit($testi['comment'], 135) }}&rdquo;</p>
+                                <div class="lmsout-story-card__name">{{ $testi['student_name'] }}</div>
                                 @if(!empty($testi['course_id']) && !empty($testi['course_title']))
-                                    <a href="{{ route('courses.show', $testi['course_id']) }}" class="lmsout-testi-card__course text-decoration-none d-block text-truncate">
+                                    <a href="{{ route('courses.show', $testi['course_id']) }}" class="lmsout-story-card__course text-truncate">
                                         {{ $testi['course_title'] }}
                                     </a>
-                                @else
-                                    <div class="lmsout-testi-card__course">{{ $testi['date'] ?? '' }}</div>
+                                @elseif(!empty($testi['date']))
+                                    <span class="lmsout-story-card__course">{{ $testi['date'] }}</span>
                                 @endif
                             </div>
                         </div>
@@ -1512,81 +878,45 @@
     </section>
     @endif
 
-    <!-- 11. Compact Newsletter Inbox Banner (DB-Backed Stats & Settings) -->
-    <section class="lmsout-sec py-3" id="newsletter-box">
-        <div class="container-fluid lmsout-wide">
-            <div class="lmsout-inbox-box" style="border: 1px solid #cbd5e1; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);">
-                <div class="lmsout-inbox-box__left">
-                    <span class="lmsout-inbox-box__icon"><i class="fa-regular fa-envelope"></i></span>
-                    <div>
-                        <h3 class="lmsout-inbox-box__title">{{ $newsletterSettings['title'] ?? 'Get new courses in your inbox' }}</h3>
-                        <p class="lmsout-inbox-box__desc">
-                            {{ $newsletterSettings['description'] ?? 'Stay updated across all ' . number_format($stats['courses']) . ' published courses, study guides, and member offers.' }}
-                        </p>
-                    </div>
-                </div>
-                <div class="d-flex flex-column align-items-end gap-2" style="min-width: 300px; flex: 1; max-width: 480px;">
-                    <form action="{{ route('newsletter.subscribe') }}" method="POST" id="homeNewsletterForm" class="lmsout-inbox-box__form w-100">
-                        @csrf
-                        <input type="email" name="email" id="homeNewsletterEmail" class="lmsout-inbox-box__input" placeholder="Enter your email..." required>
-                        <button type="submit" id="homeNewsletterBtn" class="lmsout-inbox-box__btn">{{ __('frontend.subscribe') }}</button>
-                    </form>
-                    <div id="homeNewsletterFeedback" class="w-100 {{ session('newsletter_success') || $errors->has('email') ? '' : 'd-none' }}">
-                        @if(session('newsletter_success'))
-                            <div class="alert alert-success py-2 px-3 mb-0 small fw-semibold rounded-3">
-                                <i class="fa-solid fa-circle-check me-1"></i> {{ session('newsletter_success') }}
-                            </div>
-                        @elseif($errors->has('email'))
-                            <div class="alert alert-danger py-2 px-3 mb-0 small fw-semibold rounded-3">
-                                <i class="fa-solid fa-circle-exclamation me-1"></i> {{ $errors->first('email') }}
-                            </div>
-                        @endif
-                    </div>
-                </div>
+    <!-- 8. Contained Rounded Deep Royal/Navy Bottom CTA Banner -->
+    <section class="lmsout-cta-sec">
+        <div class="lmsout-container">
+            <div class="lmsout-cta-banner">
+                <h2 class="lmsout-cta-banner__title">
+                    Need a Tailor-Made Short-Course Program for Your Team or Institution?
+                </h2>
+                <p class="lmsout-cta-banner__desc">
+                    Partner with us for customized workshops, digital literacy cohorts, and flexible online or regional-center training.
+                </p>
+                <a href="{{ route('contact') }}" class="lmsout-cta-banner__btn">
+                    <span>Request Training Inquiry</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </a>
             </div>
         </div>
     </section>
 </div>
+
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const form = document.getElementById('homeNewsletterForm');
-    if (!form) return;
-    form.addEventListener('submit', async function (e) {
-        e.preventDefault();
-        const emailInput = document.getElementById('homeNewsletterEmail');
-        const btn = document.getElementById('homeNewsletterBtn');
-        const fb = document.getElementById('homeNewsletterFeedback');
-        const email = (emailInput?.value || '').trim();
-        if (!email) return;
+    const buttons = document.querySelectorAll('[data-home-cat-btn]');
+    const panes = document.querySelectorAll('[data-home-cat-pane]');
+    if (!buttons.length || !panes.length) return;
 
-        btn.disabled = true;
-        btn.textContent = '...';
-        try {
-            const res = await fetch(form.action, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': form.querySelector('input[name="_token"]')?.value || ''
-                },
-                body: JSON.stringify({ email: email, source: 'homepage' })
+    buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const target = btn.getAttribute('data-home-cat-btn');
+            buttons.forEach(function (b) {
+                const active = b.getAttribute('data-home-cat-btn') === target;
+                b.classList.toggle('is-active', active);
+                b.setAttribute('aria-selected', active ? 'true' : 'false');
             });
-            const data = await res.json();
-            fb.classList.remove('d-none');
-            if (res.ok && data.success) {
-                fb.innerHTML = '<div class="alert alert-success py-2 px-3 mb-0 small fw-semibold rounded-3"><i class="fa-solid fa-circle-check me-1"></i>' + (data.message || 'Subscribed successfully!') + '</div>';
-                if (!data.already_subscribed) emailInput.value = '';
-            } else {
-                const errMsg = data?.errors?.email?.[0] || data?.message || 'Please enter a valid email address.';
-                fb.innerHTML = '<div class="alert alert-danger py-2 px-3 mb-0 small fw-semibold rounded-3"><i class="fa-solid fa-circle-exclamation me-1"></i>' + errMsg + '</div>';
-            }
-        } catch (err) {
-            form.submit();
-        } finally {
-            btn.disabled = false;
-            btn.textContent = @json(__('frontend.subscribe'));
-        }
+            panes.forEach(function (pane) {
+                const match = pane.getAttribute('data-home-cat-pane') === target;
+                pane.classList.toggle('d-none', !match);
+            });
+        });
     });
 });
 </script>

@@ -129,6 +129,32 @@
             </div>
         </div>
     @endforeach
+    @once
+        <style>
+            .lmsout-card-share-icon {
+                position: absolute;
+                right: 10px;
+                bottom: 10px;
+                width: 30px;
+                height: 30px;
+                border-radius: 50%;
+                border: 0;
+                background: rgba(15, 23, 42, 0.68);
+                color: #ffffff;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 12px;
+                cursor: pointer;
+                z-index: 3;
+                transition: background-color 0.15s ease, transform 0.15s ease;
+            }
+            .lmsout-card-share-icon:hover {
+                background: #013ba6;
+                transform: scale(1.08);
+            }
+        </style>
+    @endonce
 @else
     <div class="col-12">
         <div class="lmsout-catalog-empty text-center py-5">
