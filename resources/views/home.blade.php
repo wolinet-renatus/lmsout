@@ -18,44 +18,44 @@
         padding-right: 16px;
     }
 
-    /* 1. Light 2-Column Split Hero (Compact so courses appear above the fold) */
+    /* 1. Light 2-Column Split Hero (Ultra-Compact Above the Fold) */
     .lmsout-split-hero {
         background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
-        padding: 20px 0 22px;
+        padding: 14px 0 16px;
         border-bottom: 1px solid #f1f5f9;
     }
     .lmsout-split-hero__eyebrow {
         display: inline-block;
-        font-size: 11.5px;
+        font-size: 10.5px;
         font-weight: 800;
         letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--theme-2, #0284c7);
-        margin-bottom: 12px;
+        margin-bottom: 6px;
     }
     .lmsout-split-hero__title {
-        font-size: clamp(28px, 3.2vw, 42px);
+        font-size: clamp(22px, 2.3vw, 31px);
         font-weight: 800;
         line-height: 1.15;
         letter-spacing: -0.025em;
         color: #0f172a;
-        margin: 0 0 16px;
+        margin: 0 0 8px;
     }
     .lmsout-split-hero__title span {
         color: var(--theme, #013ba6);
     }
     .lmsout-split-hero__desc {
-        font-size: 15px;
-        line-height: 1.65;
+        font-size: 13.5px;
+        line-height: 1.5;
         color: #475569;
         max-width: 540px;
-        margin: 0 0 26px;
+        margin: 0 0 14px;
     }
     .lmsout-split-hero__actions {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
     }
     .lmsout-btn-primary {
         display: inline-flex;
@@ -63,12 +63,12 @@
         gap: 8px;
         background: var(--theme, #013ba6);
         color: #ffffff !important;
-        font-size: 13.5px;
+        font-size: 12.5px;
         font-weight: 700;
-        padding: 12px 22px;
-        border-radius: 10px;
+        padding: 9px 18px;
+        border-radius: 9px;
         text-decoration: none;
-        box-shadow: 0 6px 18px rgba(1, 59, 166, 0.22);
+        box-shadow: 0 4px 12px rgba(1, 59, 166, 0.2);
         transition: transform 0.15s ease, filter 0.15s ease;
     }
     .lmsout-btn-primary:hover {
@@ -81,10 +81,10 @@
         gap: 8px;
         background: #0b1e3f;
         color: #ffffff !important;
-        font-size: 13.5px;
+        font-size: 12.5px;
         font-weight: 700;
-        padding: 12px 22px;
-        border-radius: 10px;
+        padding: 9px 18px;
+        border-radius: 9px;
         text-decoration: none;
         transition: background-color 0.15s ease, transform 0.15s ease;
     }
@@ -96,16 +96,16 @@
     /* Right Hero Visual Frame & Floating Pills */
     .lmsout-hero-media {
         position: relative;
-        max-width: 540px;
+        max-width: 460px;
         margin-left: auto;
     }
     .lmsout-hero-media__frame {
-        border-radius: 20px;
+        border-radius: 16px;
         overflow: hidden;
-        box-shadow: 0 20px 44px rgba(15, 23, 42, 0.12);
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
         border: 1px solid #e2e8f0;
         background: #0f172a;
-        aspect-ratio: 16 / 10;
+        height: 192px;
     }
     .lmsout-hero-media__frame img {
         width: 100%;
@@ -117,60 +117,63 @@
         position: absolute;
         display: inline-flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         background: #ffffff;
         color: #0f172a !important;
-        font-size: 12.5px;
+        font-size: 11px;
         font-weight: 700;
-        padding: 9px 15px;
-        border-radius: 12px;
-        box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+        padding: 6px 11px;
+        border-radius: 10px;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
         border: 1px solid #e2e8f0;
         text-decoration: none;
         z-index: 2;
         white-space: nowrap;
     }
     .lmsout-hero-pill--top {
-        top: 18px;
-        right: -14px;
+        top: 10px;
+        right: -10px;
     }
     .lmsout-hero-pill--bottom {
-        bottom: 18px;
-        left: -14px;
+        bottom: 10px;
+        left: -10px;
     }
     @media (max-width: 991.98px) {
         .lmsout-hero-media {
-            margin: 12px auto 0;
+            margin: 8px auto 0;
         }
-        .lmsout-hero-pill--top { right: 12px; }
-        .lmsout-hero-pill--bottom { left: 12px; }
+        .lmsout-hero-media__frame {
+            height: 180px;
+        }
+        .lmsout-hero-pill--top { right: 8px; }
+        .lmsout-hero-pill--bottom { left: 8px; }
     }
 
-    /* 2. Contained Deep Navy 4-Stat Trust Bar (Aligned with Page Container) */
+    /* 2. Contained Deep Navy 4-Stat Trust Bar (Tightened & Aligned) */
     .lmsout-trust-bar-wrap {
         background: #f8fafc;
-        padding: 16px 0 18px;
+        padding: 10px 0 0;
     }
     .lmsout-trust-bar {
         background: #0b1e3f;
         color: #ffffff;
-        padding: 18px 22px;
-        border-radius: 16px;
-        box-shadow: 0 10px 26px rgba(11, 30, 63, 0.14);
+        padding: 11px 18px;
+        border-radius: 12px;
+        box-shadow: 0 6px 16px rgba(11, 30, 63, 0.12);
     }
     .lmsout-trust-stat {
         text-align: center;
-        padding: 4px 10px;
+        padding: 2px 6px;
     }
     .lmsout-trust-stat__num {
-        font-size: clamp(22px, 2.2vw, 28px);
+        font-size: clamp(18px, 1.8vw, 22px);
         font-weight: 800;
-        line-height: 1.15;
+        line-height: 1.1;
         color: #ffffff;
-        margin-bottom: 4px;
+        margin-bottom: 1px;
     }
     .lmsout-trust-stat__label {
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 500;
         color: rgba(255, 255, 255, 0.78);
         margin: 0;
@@ -233,10 +236,26 @@
         text-decoration: underline;
     }
 
-    /* 3. Centered Course Showcase + Category Filter Pills (Above the Fold) */
+    /* 3. Clean Compact Course Toolbar + 3x2 Course Grid (Above the Fold) */
     .lmsout-courses-sec {
-        background: #ffffff;
-        padding: 26px 0 32px;
+        background: #f8fafc;
+        padding: 14px 0 28px;
+    }
+    .lmsout-courses-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px 16px;
+        margin-bottom: 14px;
+    }
+    .lmsout-courses-toolbar__title {
+        font-size: 19px;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.015em;
+        margin: 0;
+        white-space: nowrap;
     }
     .lmsout-sec-center-head {
         text-align: center;
@@ -259,21 +278,28 @@
     .lmsout-cat-pills {
         display: flex;
         flex-wrap: wrap;
-        justify-content: center;
+        justify-content: flex-end;
         align-items: center;
-        gap: 8px;
-        margin-bottom: 18px;
+        gap: 6px;
+        margin: 0;
     }
     .lmsout-cat-pill {
         border: 1px solid #cbd5e1;
         background: #ffffff;
         color: #334155;
         border-radius: 999px;
-        padding: 7px 16px;
-        font-size: 12.5px;
+        padding: 5px 12px;
+        font-size: 11.5px;
         font-weight: 600;
+        line-height: 1.2;
         cursor: pointer;
+        white-space: nowrap;
         transition: all 0.15s ease;
+    }
+    @media (max-width: 767.98px) {
+        .lmsout-cat-pills {
+            justify-content: flex-start;
+        }
     }
     .lmsout-cat-pill:hover {
         border-color: var(--theme, #013ba6);
@@ -868,26 +894,23 @@
         </div>
     </section>
 
-    <!-- 3. Centered Course Showcase with Category Filter Pills + 3x2 Course Grid (Above the Fold) -->
+    <!-- 3. Clean Compact Course Toolbar + 3x2 Course Grid (Above the Fold, Zero Noise) -->
     <section class="lmsout-courses-sec" id="featured-courses">
         <div class="lmsout-container">
-            <div class="lmsout-sec-center-head">
-                <h2 class="lmsout-sec-center-head__title">Explore Our Short Courses</h2>
-                <p class="lmsout-sec-center-head__sub">
-                    Select a category or browse our latest self-paced, modular, and campus short courses.
-                </p>
-            </div>
+            <div class="lmsout-courses-toolbar">
+                <h2 class="lmsout-courses-toolbar__title">Short Courses</h2>
 
-            <!-- Interactive Category Filter Pills -->
-            <div class="lmsout-cat-pills" role="tablist" aria-label="Course Categories">
-                <button type="button" class="lmsout-cat-pill is-active" data-home-cat-btn="all" role="tab" aria-selected="true">
-                    All Courses
-                </button>
-                @foreach(($categoryCourseTabs ?? collect()) as $tab)
-                    <button type="button" class="lmsout-cat-pill" data-home-cat-btn="{{ $tab['slug'] }}" role="tab" aria-selected="false">
-                        {{ $tab['name'] }}
+                <!-- Interactive Category Filter Pills -->
+                <div class="lmsout-cat-pills" role="tablist" aria-label="Course Categories">
+                    <button type="button" class="lmsout-cat-pill is-active" data-home-cat-btn="all" role="tab" aria-selected="true">
+                        All
                     </button>
-                @endforeach
+                    @foreach(($categoryCourseTabs ?? collect()) as $tab)
+                        <button type="button" class="lmsout-cat-pill" data-home-cat-btn="{{ $tab['slug'] }}" role="tab" aria-selected="false">
+                            {{ $tab['name'] }}
+                        </button>
+                    @endforeach
+                </div>
             </div>
 
             <!-- All Courses Tab Pane (3 Columns x 2 Rows = 6 Cards) -->
