@@ -81,6 +81,12 @@
         width: 100%;
         height: 100%;
     }
+    .lmsout-navbar .container,
+    .lmsout-brand-footer > .container {
+        max-width: 100% !important;
+        padding-left: clamp(20px, 3vw, 48px) !important;
+        padding-right: clamp(20px, 3vw, 48px) !important;
+    }
     .lmsout-navbar .header-main.lmsout-navbar__inner {
         display: flex !important;
         align-items: center !important;
