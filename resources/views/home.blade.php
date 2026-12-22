@@ -18,10 +18,10 @@
         padding-right: 16px;
     }
 
-    /* 1. Light 2-Column Split Hero */
+    /* 1. Light 2-Column Split Hero (Compact so courses appear above the fold) */
     .lmsout-split-hero {
         background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
-        padding: 44px 0 48px;
+        padding: 20px 0 22px;
         border-bottom: 1px solid #f1f5f9;
     }
     .lmsout-split-hero__eyebrow {
@@ -149,12 +149,12 @@
     /* 2. Contained Deep Navy 4-Stat Trust Bar (Aligned with Page Container) */
     .lmsout-trust-bar-wrap {
         background: #f8fafc;
-        padding: 24px 0 0;
+        padding: 16px 0 18px;
     }
     .lmsout-trust-bar {
         background: #0b1e3f;
         color: #ffffff;
-        padding: 26px 24px;
+        padding: 18px 22px;
         border-radius: 16px;
         box-shadow: 0 10px 26px rgba(11, 30, 63, 0.14);
     }
@@ -176,10 +176,10 @@
         margin: 0;
     }
 
-    /* 3. Two Audience Pathway Cards */
+    /* 4. Two Audience Pathway Cards (Below Course Grid) */
     .lmsout-audience-sec {
         background: #f8fafc;
-        padding: 36px 0 18px;
+        padding: 28px 0 28px;
     }
     .lmsout-pathway-card {
         background: #ffffff;
@@ -233,15 +233,15 @@
         text-decoration: underline;
     }
 
-    /* 4. Centered Course Showcase + Category Filter Pills */
+    /* 3. Centered Course Showcase + Category Filter Pills (Above the Fold) */
     .lmsout-courses-sec {
         background: #ffffff;
-        padding: 46px 0 36px;
+        padding: 26px 0 32px;
     }
     .lmsout-sec-center-head {
         text-align: center;
         max-width: 660px;
-        margin: 0 auto 22px;
+        margin: 0 auto 14px;
     }
     .lmsout-sec-center-head__title {
         font-size: clamp(22px, 2.3vw, 28px);
@@ -262,7 +262,7 @@
         justify-content: center;
         align-items: center;
         gap: 8px;
-        margin-bottom: 28px;
+        margin-bottom: 18px;
     }
     .lmsout-cat-pill {
         border: 1px solid #cbd5e1;
@@ -868,43 +868,7 @@
         </div>
     </section>
 
-    <!-- 3. Two Side-by-Side Audience Pathway Cards -->
-    <section class="lmsout-audience-sec">
-        <div class="lmsout-container">
-            <div class="row g-4 align-items-stretch">
-                <div class="col-md-6">
-                    <div class="lmsout-pathway-card lmsout-pathway-card--sky">
-                        <div>
-                            <h2 class="lmsout-pathway-card__title">For Individual Learners &amp; Career Builders</h2>
-                            <p class="lmsout-pathway-card__desc">
-                                Advance your career with self-paced digital modules, hands-on assignments, and accredited short courses you can study from anywhere.
-                            </p>
-                        </div>
-                        <a href="{{ route('courses') }}" class="lmsout-pathway-card__link">
-                            <span>Browse Short Courses</span>
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </a>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="lmsout-pathway-card lmsout-pathway-card--navy">
-                        <div>
-                            <h2 class="lmsout-pathway-card__title">For Institutions, Corporates &amp; Regional Cohorts</h2>
-                            <p class="lmsout-pathway-card__desc">
-                                Upskill staff, educators, and teams through tailored online, hybrid, or face-to-face short-course cohorts across regional centers.
-                            </p>
-                        </div>
-                        <a href="{{ route('contact') }}" class="lmsout-pathway-card__link">
-                            <span>Explore Institutional Training</span>
-                            <i class="fa-solid fa-arrow-right"></i>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 4. Centered Course Showcase with Category Filter Pills + 3x2 Course Grid -->
+    <!-- 3. Centered Course Showcase with Category Filter Pills + 3x2 Course Grid (Above the Fold) -->
     <section class="lmsout-courses-sec" id="featured-courses">
         <div class="lmsout-container">
             <div class="lmsout-sec-center-head">
@@ -956,9 +920,45 @@
                     <i class="fa-solid fa-arrow-right"></i>
                 </a>
             </div>
+        </div>
+    </section>
+
+    <!-- 4. Two Side-by-Side Audience Pathway Cards (Below Course Grid) -->
+    <section class="lmsout-audience-sec">
+        <div class="lmsout-container">
+            <div class="row g-4 align-items-stretch">
+                <div class="col-md-6">
+                    <div class="lmsout-pathway-card lmsout-pathway-card--sky">
+                        <div>
+                            <h2 class="lmsout-pathway-card__title">For Individual Learners &amp; Career Builders</h2>
+                            <p class="lmsout-pathway-card__desc">
+                                Advance your career with self-paced digital modules, hands-on assignments, and accredited short courses you can study from anywhere.
+                            </p>
+                        </div>
+                        <a href="{{ route('courses') }}" class="lmsout-pathway-card__link">
+                            <span>Browse Short Courses</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="lmsout-pathway-card lmsout-pathway-card--navy">
+                        <div>
+                            <h2 class="lmsout-pathway-card__title">For Institutions, Corporates &amp; Regional Cohorts</h2>
+                            <p class="lmsout-pathway-card__desc">
+                                Upskill staff, educators, and teams through tailored online, hybrid, or face-to-face short-course cohorts across regional centers.
+                            </p>
+                        </div>
+                        <a href="{{ route('contact') }}" class="lmsout-pathway-card__link">
+                            <span>Explore Institutional Training</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
 
             <!-- 5. Warm Highlight Callout Banner -->
-            <div class="lmsout-highlight-strip">
+            <div class="lmsout-highlight-strip mt-4">
                 <div>
                     <h3 class="lmsout-highlight-strip__title">
                         Start With Free Introductory Modules &mdash; Unlock Paid Modules as You Progress
