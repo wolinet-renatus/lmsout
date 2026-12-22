@@ -27,7 +27,80 @@
                 ->implode('');
 
             $cardCourseUrl = route('courses.show', $course->id);
+            $effectivePrice = $hasDiscount ? (float) $course->sale_price : (float) ($course->regular_price ?? 0);
+            $isCompactCard = ($cardStyle ?? 'default') === 'compact-horizontal';
+            $catBadgeColors = [
+                'background:#0d9488;color:#fff;',
+                'background:#0284c7;color:#fff;',
+                'background:#d97706;color:#fff;',
+                'background:#013ba6;color:#fff;',
+                'background:#475569;color:#fff;',
+                'background:#7c3aed;color:#fff;',
+            ];
+            $catColorStyle = $catBadgeColors[$loop->index % count($catBadgeColors)];
         @endphp
+        @if($isCompactCard)
+            <div class="{{ $colClass ?? 'col-lg-4 col-md-6 d-flex' }}">
+                <article class="lmsout-hc-card position-relative">
+                    <div class="lmsout-hc-card__top">
+                        <div class="lmsout-hc-card__thumb">
+                            <img src="{{ $course->thumbnail }}" alt="{{ $course->title }}" loading="lazy">
+                        </div>
+                        <div class="lmsout-hc-card__content">
+                            <div class="lmsout-hc-card__meta-top">
+                                @if($course->category)
+                                    <span class="lmsout-hc-card__badge" style="{{ $catColorStyle }}">{{ \Illuminate\Support\Str::limit($course->category, 20) }}</span>
+                                @elseif($course->isFaceToFace())
+                                    <span class="lmsout-hc-card__badge" style="background:#013ba6;color:#fff;">Face-to-Face</span>
+                                @elseif($course->isHybrid())
+                                    <span class="lmsout-hc-card__badge" style="background:#0284c7;color:#fff;">Hybrid</span>
+                                @else
+                                    <span class="lmsout-hc-card__badge" style="{{ $catColorStyle }}">Short Course</span>
+                                @endif
+
+                                @if($roundedStars > 0)
+                                    <span class="lmsout-hc-card__stars" title="{{ number_format($avgRating, 1) }} out of 5">
+                                        @for($i = 1; $i <= 5; $i++)
+                                            <i class="fa-solid fa-star {{ $i <= $roundedStars ? 'is-filled' : 'is-empty' }}"></i>
+                                        @endfor
+                                    </span>
+                                @endif
+                            </div>
+
+                            <h3 class="lmsout-hc-card__title">
+                                <a href="{{ $cardCourseUrl }}" class="stretched-link">{{ $course->title }}</a>
+                            </h3>
+
+                            <div class="lmsout-hc-card__info">
+                                <i class="fa-regular fa-calendar"></i>
+                                <span>{{ $course->duration_label ?: $durationText }}</span>
+                                @if(!$isFree)
+                                    <span class="lmsout-hc-card__dot">&bull;</span>
+                                    <span>USD / TZS</span>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lmsout-hc-card__footer">
+                        <div class="lmsout-hc-card__price">
+                            @if($isFree)
+                                <strong class="is-free">{{ __('frontend.free') }}</strong>
+                            @else
+                                <strong>{{ $course->formatPrice($effectivePrice, 2, 'symbol', 'USD') }}</strong>
+                                <span class="lmsout-hc-card__price-tzs">&middot; {{ $course->formatPrice($effectivePrice, 0, 'code', 'TZS') }}</span>
+                            @endif
+                        </div>
+
+                        @if($course->requiresApplicantForm())
+                            <a href="{{ route('courses.apply', $course->id) }}" class="lmsout-hc-card__cta position-relative" style="z-index: 3;">Apply Now</a>
+                        @else
+                            <a href="{{ $cardCourseUrl }}" class="lmsout-hc-card__cta position-relative" style="z-index: 3;">Enroll Now</a>
+                        @endif
+                    </div>
+                </article>
+            </div>
+        @else
         <div class="{{ $colClass ?? 'col-xl-4 col-md-6' }}">
             <div class="lmsout-catalog-card position-relative" style="cursor: pointer;">
                 {{-- Clean Thumbnail Only: Previews & Video Playback happen on Course Details page; Entire Card Clickable --}}
@@ -128,6 +201,7 @@
                 </div>
             </div>
         </div>
+        @endif
     @endforeach
     @once
         <style>

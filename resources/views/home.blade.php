@@ -298,7 +298,170 @@
         color: var(--theme, #013ba6) !important;
     }
 
-    /* Course Cards (used by courses.partials.course-list) */
+    /* Horizontal Compact Course Cards (Exact Stakeholder Grid Mockup) */
+    .lmsout-hc-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .lmsout-hc-card:hover {
+        transform: translateY(-2px);
+        border-color: #0d9488;
+        box-shadow: 0 12px 24px rgba(15, 23, 42, 0.09);
+    }
+    .lmsout-hc-card__top {
+        display: flex;
+        align-items: stretch;
+        flex: 1 1 auto;
+        min-height: 122px;
+    }
+    .lmsout-hc-card__thumb {
+        width: 118px;
+        min-width: 118px;
+        max-width: 118px;
+        background: #0f172a;
+        overflow: hidden;
+        position: relative;
+    }
+    .lmsout-hc-card__thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transition: transform 0.35s ease;
+    }
+    .lmsout-hc-card:hover .lmsout-hc-card__thumb img {
+        transform: scale(1.05);
+    }
+    .lmsout-hc-card__content {
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    .lmsout-hc-card__meta-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-bottom: 7px;
+    }
+    .lmsout-hc-card__badge {
+        display: inline-block;
+        font-size: 9px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 3px 8px;
+        border-radius: 999px;
+        line-height: 1.1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 145px;
+    }
+    .lmsout-hc-card__stars {
+        display: inline-flex;
+        align-items: center;
+        gap: 1px;
+        font-size: 9.5px;
+        flex-shrink: 0;
+    }
+    .lmsout-hc-card__stars .is-filled { color: #f59e0b; }
+    .lmsout-hc-card__stars .is-empty { color: #e2e8f0; }
+    .lmsout-hc-card__title {
+        font-size: 13.5px;
+        font-weight: 800;
+        line-height: 1.32;
+        color: #0f172a;
+        margin: 0 0 8px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .lmsout-hc-card__title a {
+        color: inherit;
+        text-decoration: none;
+    }
+    .lmsout-hc-card__title a:hover {
+        color: var(--theme, #013ba6);
+    }
+    .lmsout-hc-card__info {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 5px;
+        font-size: 11px;
+        color: #64748b;
+        margin-top: auto;
+    }
+    .lmsout-hc-card__info i {
+        font-size: 10.5px;
+        color: #94a3b8;
+    }
+    .lmsout-hc-card__dot {
+        color: #cbd5e1;
+    }
+    .lmsout-hc-card__footer {
+        border-top: 1px solid #f1f5f9;
+        padding: 9px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        background: #ffffff;
+    }
+    .lmsout-hc-card__price {
+        font-size: 12px;
+        color: #475569;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .lmsout-hc-card__price strong {
+        font-size: 12.5px;
+        font-weight: 800;
+        color: #0f172a;
+    }
+    .lmsout-hc-card__price strong.is-free {
+        color: #059669;
+    }
+    .lmsout-hc-card__price-tzs {
+        font-size: 11.5px;
+        color: #64748b;
+        font-weight: 500;
+    }
+    .lmsout-hc-card__cta {
+        font-size: 12px;
+        font-weight: 700;
+        color: #0d9488 !important;
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .lmsout-hc-card__cta:hover {
+        color: #0f766e !important;
+        text-decoration: underline;
+    }
+    @media (max-width: 575.98px) {
+        .lmsout-hc-card__thumb {
+            width: 104px;
+            min-width: 104px;
+            max-width: 104px;
+        }
+    }
+
+    /* Course Cards (used by courses.partials.course-list default mode) */
     .lmsout-catalog-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
@@ -757,10 +920,11 @@
 
             <!-- All Courses Tab Pane (3 Columns x 2 Rows = 6 Cards) -->
             <div data-home-cat-pane="all">
-                <div class="row g-4 align-items-stretch">
+                <div class="row g-3 align-items-stretch">
                     @include('courses.partials.course-list', [
                         'courses' => $featuredCourses,
                         'colClass' => 'col-lg-4 col-md-6 d-flex',
+                        'cardStyle' => 'compact-horizontal',
                     ])
                 </div>
             </div>
@@ -768,10 +932,11 @@
             <!-- Per-Category Instant Tab Panes -->
             @foreach(($categoryCourseTabs ?? collect()) as $tab)
                 <div data-home-cat-pane="{{ $tab['slug'] }}" class="d-none">
-                    <div class="row g-4 align-items-stretch">
+                    <div class="row g-3 align-items-stretch">
                         @include('courses.partials.course-list', [
                             'courses' => $tab['courses'],
                             'colClass' => 'col-lg-4 col-md-6 d-flex',
+                            'cardStyle' => 'compact-horizontal',
                         ])
                     </div>
                 </div>
